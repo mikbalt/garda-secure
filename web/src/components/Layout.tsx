@@ -380,7 +380,7 @@ function LangToggle() {
           key={l}
           type="button"
           aria-pressed={lang === l}
-          aria-label={l === 'id' ? t('lang.id') : t('lang.en')}
+          aria-label={`${l.toUpperCase()} - ${l === 'id' ? t('lang.id') : t('lang.en')}`}
           onClick={() => setLang(l)}
           className={`rounded-md px-2 py-1 text-xs font-semibold uppercase transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
             lang === l ? 'bg-surface text-gray-900 shadow-card' : 'text-gray-600 hover:text-gray-900'
