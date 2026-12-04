@@ -167,11 +167,11 @@ function UserPanel() {
         <button
           type="button"
           onClick={toggle}
-          aria-label={t('user.menu')}
+          aria-label={`${t('user.menu')}: ${user.username} ${roleLabel}`}
           {...aria}
           className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-700 text-xs font-semibold text-white ring-1 ring-white/10">
+          <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-700 text-xs font-semibold text-white ring-1 ring-white/10">
             {initials(user.username)}
           </span>
           <span className="min-w-0 flex-1">
@@ -317,7 +317,7 @@ function SitePicker() {
         <button
           type="button"
           onClick={toggle}
-          aria-label={`${t('shell.switchSite')}: ${site?.name ?? ''}`}
+          aria-label={`${t('shell.switchSite')}: ${[site?.name, site?.address].filter(Boolean).join(' ')}`}
           {...aria}
           className="flex max-w-[18rem] items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
         >
