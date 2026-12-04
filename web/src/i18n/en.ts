@@ -5,6 +5,7 @@ import { adminEn } from './admin.en'
 import { platformEn } from './platform.en'
 import { flagsEn } from './flags.en'
 import { proofpackEn } from './proofpack.en'
+import { exportsEn } from './exports.en'
 import { usersEn } from './users.en'
 import { patrol2En } from './patrol2.en'
 import { pushEn } from './push.en'
@@ -85,6 +86,10 @@ export const en = {
 
   // language & organisation
   'lang.label': 'Language',
+  'theme.label': 'Theme: {mode} (click to change)',
+  'theme.system': 'Follow system',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
   'lang.id': 'Bahasa Indonesia',
   'lang.en': 'English',
   'org.choose': 'Choose organisation',
@@ -384,13 +389,13 @@ export const en = {
   'rule.event': 'Event',
   'rule.channel': 'Channel',
   'rule.recipient': 'Recipient',
-  'rule.recipientHintEmail': 'E-mail address',
+  'rule.recipientHintEmail': 'Email address',
   'rule.recipientHintWa': 'Phone in international format, e.g. 62812…',
   'rule.enabled': 'Enabled',
   'rule.new': 'Add rule',
   'rule.empty': 'No notification rules for this site.',
   'rule.created': 'Rule added.',
-  'channel.email': 'E-mail',
+  'channel.email': 'Email',
   'channel.whatsapp': 'WhatsApp',
   'event.sos': 'SOS alert',
   'event.sla_missed': 'Checkpoint SLA missed',
@@ -399,7 +404,7 @@ export const en = {
   'event.incident_high': 'High/critical incident',
   'event.defect_opened': 'Defect reported',
   'event.monthly_recap': 'Monthly recap',
-  'ch.smtp': 'SMTP (e-mail)',
+  'ch.smtp': 'SMTP (email)',
   'ch.host': 'Host',
   'ch.port': 'Port',
   'ch.user': 'User',
@@ -440,6 +445,7 @@ export const en = {
   ...platformEn,
   ...flagsEn,
   ...proofpackEn,
+  ...exportsEn,
   ...usersEn,
   ...patrol2En,
   ...pushEn,
