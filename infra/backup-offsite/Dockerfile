@@ -19,7 +19,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-w -s -X github.com/rclone/rclone
  && sh collect-licenses.sh /in/restic /out/licenses/restic \
  && mkdir /out/licenses/go && cp "$(go env GOROOT)/LICENSE" /out/licenses/go/
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates tzdata
 

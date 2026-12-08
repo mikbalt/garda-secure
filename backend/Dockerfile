@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # ── Stage 2: Run ─────────────────────────────────────────────────────────────
 # Alpine (not distroless) because the worker runs pg_dump for backups (D-015);
 # pg_dump must match the server's major version (PostgreSQL 16).
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Base image packages lag behind security fixes: upgrade them at build time
 # (Trivy fails the build on fixable HIGH/CRITICAL findings).
