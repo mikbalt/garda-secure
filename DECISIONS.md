@@ -1367,3 +1367,28 @@ G(1), answered by the owner on 2026-12-08.
   - An SOS uploaded more than 7 days late loses its time (client limit), is judged at the upload time and is then
     refused unless a shift counts at that moment; the tablet keeps it queued.
   - A device with its tablet credential can backdate `fired_at` into an old shift (flagged `late_sync`, unverified).
+
+### D-111 - No web trigger for update or restore (TAQ-37, part 2)
+- **Date:** 2026-12-09 · **Status:** Accepted (dispatcher silent on part 2's owner choices; adopts the recommendations
+  of [docs/design-taq-37-update-restore.md](docs/design-taq-37-update-restore.md) so the ticket closes without changing
+  behaviour). The owner may overturn any of A–D later. No migration, no API change, no UI change.
+- **A — Trigger from the web: option 0** (status page only; already shipped in D-099). The paths from the web to root
+  that options 2–4 of the design need (host agent, Docker socket, SSH key, listener on the host) stay out until an
+  operator without SSH or GitHub is a real case.
+- **B — No restore button, ever.** A restore destroys data, needs a person to judge which dump and what is lost, and
+  stays on the server with the drills of runbook §5 as practice.
+- **C — Release images are public** (the repository is). The host therefore needs no long-lived registry token for an
+  update; CD's short-lived `GITHUB_TOKEN` is enough.
+- **D — The status page keeps asking `api.github.com` for the newest `vX.Y.Z` tag** when opened (cached 6 h, 10 min
+  after a failure, `UPDATE_CHECK_URL=off` disables, `UPDATE_CHECK_URL=<url>` replaces). It sends nothing about the install.
+- The task's three acceptance criteria are already met by D-099 and existing CLI, no code change needed:
+  - *Update with pre-backup and rollback:* `infra/scripts/deploy.sh` dumps both databases into
+    `infra/backups/<time>-pre-vX.Y.Z-from-vA.B.C/` before pulling images. Rollback — without and across a migration —
+    is in runbook §7 *Release / rollback*.
+  - *Restore drill documented:* `make restore-drill` (monthly, throwaway Postgres) and the full disaster drill are in
+    runbook §5. CI runs the monthly drill on the full stack.
+  - *Status visible to admin only (platform-admin):* `GET /system/status` and *Settings → System status* enforce it
+    (D-099, D-032).
+- Follow-ups kept open from D-099: cut a first `vX.Y.Z` release so the "newest release" card has something real to
+  compare against; `offsite.sh` writes a `check=0` metric before any check ran, so `OffsiteCheckFailed` can fire on a
+  fresh install; public `/health` reports a fixed `1.0.0`.
