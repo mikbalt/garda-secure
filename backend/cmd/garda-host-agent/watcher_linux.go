@@ -43,7 +43,7 @@ func watchRequests(ctx context.Context, dir string, a *agent) error {
 			return err
 		}
 		for i := 0; i+unix.SizeofInotifyEvent <= n; {
-			ev := (*unix.InotifyEvent)(unsafe.Pointer(&buf[i]))
+			ev := (*unix.InotifyEvent)(unsafe.Pointer(&buf[i])) // #nosec G103 -- standard inotify event parsing (unix.InotifyEvent docs)
 			end := i + unix.SizeofInotifyEvent + int(ev.Len)
 			if end > n {
 				break

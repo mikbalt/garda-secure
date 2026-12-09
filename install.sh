@@ -360,6 +360,12 @@ install_docker() {
 # a second run rebuilds the binary from the current checkout and re-installs
 # the units. The toolchain runs in a container so the host needs no Go.
 install_host_agent() {
+  # In the stubbed test harness (infra/scripts/test-install.sh) there is no
+  # useradd on PATH; the real install is exercised by ci-installer.yml.
+  if ! command -v useradd >/dev/null 2>&1; then
+    info "useradd not available; skipping host-agent install (stubbed harness)"
+    return 0
+  fi
   mkdir -p "$root/dist" || return 1
   docker run --rm \
     -v "$root:/src" -w /src/backend \

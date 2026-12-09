@@ -89,14 +89,16 @@ func listenSocket(fallback string) (net.Listener, error) {
 		return net.FileListener(f)
 	}
 	_ = os.Remove(fallback)
-	if err := os.MkdirAll(filepath.Dir(fallback), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(fallback), 0o700); err != nil {
 		return nil, err
 	}
 	l, err := net.Listen("unix", fallback)
 	if err != nil {
 		return nil, err
 	}
-	if err := os.Chmod(fallback, 0o660); err != nil {
+	// 0660 so the API container (same group as the agent, per design 2.1.1)
+	// can connect; systemd socket activation sets the same mode in production.
+	if err := os.Chmod(fallback, 0o660); err != nil { // #nosec G302 -- group-rw socket is required by design 2.1.1
 		_ = l.Close()
 		return nil, err
 	}
