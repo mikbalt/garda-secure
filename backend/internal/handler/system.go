@@ -153,9 +153,10 @@ func (h *Handler) writeUpdateRequest(req updateRequest) error {
 	name := req.RequestID + "." + req.Action + ".json"
 	final := filepath.Join(dir, name)
 	tmp := final + ".tmp"
-	// #nosec G304 -- path is composed from a UUID + fixed action under a
-	// configured directory; no user input reaches the path.
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o640)
+	// Mode 0640: the agent runs as a separate system user that reads these
+	// files via its membership in the api-group (design §2.1.4). Path is a
+	// UUID + fixed action under a configured directory — no user input.
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o640) // #nosec G302,G304
 	if err != nil {
 		return err
 	}
