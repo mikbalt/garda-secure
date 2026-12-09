@@ -428,32 +428,27 @@ create_env() {
   # Again: Docker may only just have been installed over an old data directory.
   orphans=$(orphaned_data)
   [ -z "$orphans" ] || { echo "$orphans" >&2; return 1; }
+  # TAQ-37 Part 2 PR 3 (D-117): the GHCR read:packages PAT is required at
+  # first install so docker pull can reach the private registry. A missing
+  # flag prompts /dev/tty (interactive = controlling terminal writable; a
+  # bare `-e /dev/tty` is not enough because CI runners pass that check but
+  # the open fails). Non-interactive without the flag is a fail-closed die.
+  if [ -z "$ghcr_token" ]; then
+    if { : > /dev/tty; } 2>/dev/null; then
+      printf 'GHCR read:packages token (one line, hidden): ' > /dev/tty
+      stty -echo < /dev/tty 2>/dev/null || true
+      IFS= read -r ghcr_token < /dev/tty || ghcr_token=''
+      stty echo < /dev/tty 2>/dev/null || true
+      printf '\n' > /dev/tty
+    fi
+    [ -n "$ghcr_token" ] || die "--ghcr-token is required on a first non-interactive install: the per-customer GHCR read:packages PAT (D-117). Pass it on the command line (installers via curl | sudo sh can also use -s -- --ghcr-token <token>)."
+  fi
   make -C "$root/infra" env SERVER_HOST="$host" >/dev/null || return 1
   [ -z "$offsite" ] || set_env OFFSITE_BACKUP_REPO "$offsite" || return 1
   [ -z "$subnet" ] || set_env SP_DOCKER_SUBNET "$subnet" || return 1
   set_env GHCR_TOKEN "$ghcr_token" || return 1
   chmod 600 "$envfile" || return 1
   mkdir -p "$(env_value OFFSITE_BACKUP_REPO)"
-}
-
-# TAQ-37 Part 2 PR 3 (D-117): the GHCR read:packages PAT is required at first
-# install so docker pull can reach the private registry. A re-run keeps the
-# token already in .env; rotations are done via the web UI (design 2.3.4).
-# Interactive = a controlling terminal is actually writable; CI runners pass
-# the -e /dev/tty check but open fails, so a bare `-e` is not enough.
-ensure_ghcr_token() {
-  [ -f "$envfile" ] && return 0
-  [ -n "$ghcr_token" ] && return 0
-  if { : > /dev/tty; } 2>/dev/null; then
-    printf 'GHCR read:packages token (one line, hidden): ' > /dev/tty
-    stty -echo < /dev/tty 2>/dev/null || true
-    IFS= read -r ghcr_token < /dev/tty || ghcr_token=''
-    stty echo < /dev/tty 2>/dev/null || true
-    printf '\n' > /dev/tty
-  fi
-  if [ -z "$ghcr_token" ]; then
-    die "--ghcr-token is required on a first non-interactive install: the per-customer GHCR read:packages PAT (D-117). Pass it on the command line (installers via curl | sudo sh can also use -s -- --ghcr-token <token>)."
-  fi
 }
 
 create_certificates() {
@@ -565,7 +560,6 @@ main() {
   step "installing missing packages" install_packages
   step "installing Docker" install_docker
   step "getting the source into $root" fetch_source
-  step "checking the GHCR registry token" ensure_ghcr_token
   step "creating infra/.env" create_env
   step "creating the TLS certificate" create_certificates
   step "preflight checks" make -C "$root/infra" preflight

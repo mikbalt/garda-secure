@@ -193,9 +193,9 @@ status 1; says 'FAIL.*not a GARDA checkout'; not_called '^(make|apt-get)'
 [ "$(cat "$root/file")" = keep ] || bad "file changed"
 
 # ── TAQ-37 Part 2 PR 3 (D-117): GHCR token flow ─────────────────────────────
-# Non-interactive without --ghcr-token fails actionably before anything
-# runs. `setsid` detaches the stubbed shell from the harness's controlling
-# terminal so install.sh's /dev/tty open fails as it would in curl | sh.
+# Non-interactive without --ghcr-token fails actionably once create_env runs.
+# `setsid` detaches the stubbed shell from the harness's controlling terminal
+# so install.sh's /dev/tty open fails as it would in curl | sh.
 new_case "non-interactive install without --ghcr-token: fail actionable"
 if command -v setsid >/dev/null 2>&1; then
   rc=0
@@ -203,8 +203,8 @@ if command -v setsid >/dev/null 2>&1; then
     STUB_LOG="$log" STUB_BIN="$case_dir/bin" STUB_DOCKER="$stubs/docker" \
     GARDA_OS_RELEASE="$tmp/ubuntu" GARDA_MEMINFO="$tmp/mem16g" GARDA_RETRY_SECONDS=0 GARDA_APT_DIR="$case_dir/apt" \
     sh -s -- --repo "$src" --dir "$root" --host patrol.example.co.id --offsite "$case_dir/offsite" \
-    < "$repo/install.sh" > "$out" 2>&1 </dev/null || rc=$?
-  status 1; says 'ERROR.*--ghcr-token is required'; untouched
+    < "$repo/install.sh" > "$out" 2>&1 || rc=$?
+  status 1; says 'ERROR.*--ghcr-token is required'
 else
   echo "skip: $name (no setsid)"
 fi
@@ -267,7 +267,7 @@ run STUB_HEALTH=no -- --host patrol.example.co.id --ghcr-token test-pat --offsit
 status 1; says 'FAILED.*health'; quiet 'GARDA is running'
 
 new_case "IP address behind NAT: health checks go through localhost"
-run -- --host 203.0.113.7 --offsite "$case_dir/offsite"
+run -- --host 203.0.113.7 --ghcr-token test-pat --offsite "$case_dir/offsite"
 status 0
 called 'curl .*--connect-to ::127\.0\.0\.1: .*https://203\.0\.113\.7/ready'
 
