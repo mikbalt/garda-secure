@@ -59,7 +59,9 @@ func swapCosign(t *testing.T, mode string) {
 	t.Cleanup(func() { cosignBinary = prevBin; execCommand = prevExec })
 }
 
-func runtimeIsWindows() bool { return strings.Contains(strings.ToLower(os.Getenv("OS")), "windows") || os.PathSeparator == '\\' }
+func runtimeIsWindows() bool {
+	return strings.Contains(strings.ToLower(os.Getenv("OS")), "windows") || os.PathSeparator == '\\'
+}
 
 func TestVerifyImage_EmptyRefFails(t *testing.T) {
 	if err := verifyImage(context.Background(), ""); err == nil {
