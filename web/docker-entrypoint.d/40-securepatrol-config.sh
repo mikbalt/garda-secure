@@ -8,7 +8,7 @@
 #   KEYCLOAK_URL        Keycloak base URL              (default /auth)
 #   KEYCLOAK_CLIENT_ID  public web client              (default securepatrol-web)
 #   KEYCLOAK_REALMS     comma list "realm:Label,..."   (default securepatrol)
-#                       After TAQ-25 (D-111): list only the vendor realm here —
+#                       After TAQ-25 (D-113): list only the vendor realm here —
 #                       the list is shown on the login picker and would leak
 #                       dedicated clients. Dedicated-realm clients reach their
 #                       own login by deep link https://host/?realm=<their-id>.

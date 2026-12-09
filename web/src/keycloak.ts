@@ -6,7 +6,7 @@ import { readStored, STORAGE_KEYS, writeStored } from './lib/storage'
  * One Keycloak realm per client company (D-005). The realm is chosen before
  * Keycloak is initialised; with a single configured realm it is implicit.
  *
- * Realm list leak (D-111 / TAQ-25): after enabling client companies, operators
+ * Realm list leak (D-113 / TAQ-25): after enabling client companies, operators
  * trim KEYCLOAK_REALMS to the vendor realm only so the login picker does not
  * enumerate every customer. Dedicated-realm customers reach their own login by
  * deep link `?realm=<id>`; Keycloak enforces authentication for that realm, so
