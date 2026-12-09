@@ -434,7 +434,10 @@ create_env() {
   # bare `-e /dev/tty` is not enough because CI runners pass that check but
   # the open fails). Non-interactive without the flag is a fail-closed die.
   if [ -z "$ghcr_token" ]; then
-    if { : > /dev/tty; } 2>/dev/null; then
+    # Parens (subshell) — a failed > /dev/tty inside `{ }` terminates a
+    # non-interactive dash under `set -e` (POSIX "redirect error" rule),
+    # bypassing the if-condition's -e exemption; a subshell contains it.
+    if ( : > /dev/tty ) 2>/dev/null; then
       printf 'GHCR read:packages token (one line, hidden): ' > /dev/tty
       stty -echo < /dev/tty 2>/dev/null || true
       IFS= read -r ghcr_token < /dev/tty || ghcr_token=''
