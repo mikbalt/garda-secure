@@ -456,6 +456,18 @@ dump manual
 [ "$(count -install-rerun)" = 1 ] || bad "another dump removed the re-run dump"
 [ "$(count Z-)" = 11 ] || bad "other labels are no longer limited to 10: $(count Z-)"
 
+# ── drift: TAQ-10 PR 3 (D-130) systemd renew timer is wired ─────────────────
+# The real install is exercised by ci-installer.yml (useradd is absent from the
+# stubbed harness, so install_certs_renew short-circuits). Here: confirm the
+# units + wrapper exist and install.sh wires the function into the install flow.
+new_case "certs-renew systemd units and wrapper exist and are wired"
+[ -f "$repo/infra/systemd/garda-certs-renew.service" ] || bad "garda-certs-renew.service missing"
+[ -f "$repo/infra/systemd/garda-certs-renew.timer" ] || bad "garda-certs-renew.timer missing"
+[ -x "$repo/infra/scripts/certs-renew-if-due.sh" ] || bad "certs-renew-if-due.sh missing or not executable"
+grep -q 'RandomizedDelaySec=4h' "$repo/infra/systemd/garda-certs-renew.timer" || bad "timer lacks RandomizedDelaySec=4h"
+grep -qE '^install_certs_renew\(\)' "$repo/install.sh" || bad "install.sh does not define install_certs_renew"
+grep -qE 'step .*install_certs_renew' "$repo/install.sh" || bad "install.sh does not call install_certs_renew from the flow"
+
 # ── drift: the port list follows the compose files ──────────────────────────
 new_case "every published port is checked"
 : > "$out"

@@ -1,0 +1,18 @@
+# GARDA leaf-certificate renewal (TAQ-10 PR 3, D-130). Oneshot driven by the
+# paired .timer unit: checks the live leaf's expiry and, if <30 days remain,
+# rotates it via the hardened infra/scripts/certs.sh (D-129: cp -> prev/,
+# atomic mv) and reloads nginx. Fail-closed: a failed rotation aborts before
+# reload, so nginx keeps serving the previous leaf.
+[Unit]
+Description=GARDA leaf certificate renewal
+Documentation=https://github.com/mikbalt/garda-secure
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/securepatrol
+ExecStart=/bin/sh /opt/securepatrol/infra/scripts/certs-renew-if-due.sh
+
+[Install]
+WantedBy=multi-user.target

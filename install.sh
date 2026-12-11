@@ -402,6 +402,26 @@ install_host_agent() {
   systemctl enable --now garda-host-agent.socket garda-host-agent.service
 }
 
+# TAQ-10 PR 3 (D-130): install the leaf-renewal systemd timer. Daily tick,
+# randomised 4 h window; the service calls infra/scripts/certs-renew-if-due.sh
+# which runs `make certs-renew` (D-129 hardened path) + `nginx -s reload` when
+# <30 days remain on the leaf, and exits 0 silently otherwise.
+install_certs_renew() {
+  # Same stub gate as install_host_agent: useradd is absent from the test
+  # harness in infra/scripts/test-install.sh; the real install runs under
+  # ci-installer.yml.
+  if ! command -v useradd >/dev/null 2>&1; then
+    info "useradd not available; skipping certs-renew timer install (stubbed harness)"
+    return 0
+  fi
+  install -m 0644 "$root/infra/systemd/garda-certs-renew.service" \
+    /etc/systemd/system/garda-certs-renew.service || return 1
+  install -m 0644 "$root/infra/systemd/garda-certs-renew.timer" \
+    /etc/systemd/system/garda-certs-renew.timer || return 1
+  systemctl daemon-reload || return 1
+  systemctl enable --now garda-certs-renew.timer
+}
+
 # Clone next to the target and rename, so a failed clone leaves nothing behind.
 fetch_source() {
   is_garda "$root" && return 0
@@ -578,6 +598,7 @@ main() {
   step "preflight checks" make -C "$root/infra" preflight
   backup_before_update
   step "installing the host agent" install_host_agent
+  step "installing the certs-renew timer" install_certs_renew
   step "building and start of the stack (first run: several minutes)" make -C "$root/infra" up
   step "health checks" check_health
   summary
