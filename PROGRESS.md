@@ -19,6 +19,7 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 | TAQ-25 PR 6: web client screens + realm-list leak fix (TBD #1 option a) | `mikbalt/taq-25-pr6-web` | 2026-12-09 | PR #134 (D-113; renumbered from D-111 after rebase, see D-112's reference to the closed PR #130); web + i18n only, no migration; `lint/typecheck/test/build` green; follow-ups: manual pass in `dev:demo` + against a real stack before merge |
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
+| TAQ-7: CI smoke for real SMTP + WhatsApp delivery (gated on provider secrets, skips cleanly when absent) | `mikbalt/taq-7` | 2026-12-11 | Pipeline is already real end-to-end (SMTP + Meta Graph Cloud API in `backend/internal/notification/channels.go`; SOS/missed-SLA/monthly-recap triggers wired; retry schedule in `worker.go:39-66`; dry run in `dryrun_test.go`). This PR only adds the `smoke` CI job and flips PROGRESS.md line 85, closes GH#37. No migration |
 
 ## Migration numbers
 
