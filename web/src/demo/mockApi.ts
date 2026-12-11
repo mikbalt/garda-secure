@@ -797,7 +797,7 @@ on('GET', '/reports/guards/kpi', ({ query }): { site_id?: string; rows: GuardKpi
 }))
 
 // Administration
-on('GET', '/notifications/event-types', () => ({ event_types: ['sos', 'sos_unacknowledged', 'sla_missed', 'absent', 'late_clock_in', 'incident_high', 'incident_filed', 'defect_opened', 'monthly_recap', 'patrol_not_started'], channels: ['email', 'whatsapp'] }))
+on('GET', '/notifications/event-types', () => ({ event_types: ['sos', 'sos_unacknowledged', 'sla_missed', 'absent', 'late_clock_in', 'incident_high', 'incident_filed', 'defect_opened', 'monthly_recap', 'patrol_not_started', 'chain_anchor'], channels: ['email', 'whatsapp'] }))
 on('GET', '/notifications/channels', () => [
   { name: 'email', configured: !!w.channels.smtp?.host },
   { name: 'whatsapp', configured: !!w.channels.whatsapp?.phone_number_id },

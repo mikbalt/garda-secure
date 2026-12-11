@@ -35,6 +35,12 @@ terakhir, untuk catatan yang perubahannya ada di luar file, atau untuk rentang t
 PDF bukti bulanan mengulang pemeriksaan ini dan mencetak langkahnya, tetapi itu server yang memeriksa dirinya sendiri. Yang menentukan adalah
 pemeriksaan klien sendiri **[P1]**.
 
+**Salinan di kotak surat Anda sendiri.** Bila dinyalakan, Garda mengirim email sekali sehari berisi sidik jari catatan bertanda tangan
+terbaru tiap lokasi (termasuk absensi dan patroli Satpam). Simpan email-email itu. `garda-verify --anchor` membandingkannya dengan
+ekspor di kemudian hari, sehingga rantai catatan yang dipotong, atau ditulis ulang sampai entri di email, setelah email terkirim akan
+ketahuan, sekalipun ditandatangani lagi **[G9]**. Email saja tidak memeriksa catatan yang lebih lama: untuk itu ekspornya harus
+mencakup hari catatan itu dimasukkan. Apa pun sesudah email yang Anda pegang tidak tercakup.
+
 ## Yang TIDAK dibuktikan
 
 | | |
