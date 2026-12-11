@@ -220,6 +220,8 @@ export const adminId: Record<keyof typeof adminEn, string> = {
   'adm.ev.defectDesc': 'Satpam melaporkan kerusakan seperti lampu mati, CCTV rusak, atau pintu tidak terkunci.',
   'adm.ev.recap': 'Rekap bulanan',
   'adm.ev.recapDesc': 'Ringkasan kehadiran dan patroli bulan lalu, dikirim setiap tanggal 1 — berguna untuk HR dan klien.',
+  'adm.ev.anchor': 'Anchor harian',
+  'adm.ev.anchorDesc': 'Ujung rantai catatan yang sudah ditandatangani, dikirim sekali sehari sebagai salinan di luar server — untuk arsip klien.',
 
   'adm.rule.intro': 'Pilih siapa yang diberi tahu di {site} dan lewat apa. Setiap kejadian bisa dikirim ke beberapa orang, lewat email atau WhatsApp.',
   'adm.rule.introNoSite': 'Pilih siapa yang diberi tahu saat terjadi sesuatu di sebuah lokasi, lewat email atau WhatsApp.',

@@ -27,6 +27,9 @@ const (
 	StatusRangeNotAuth = "range_not_authenticated"     // everything holds, but the range is only the exporter's claim
 	StatusUnverifiedOK = "unverified_records_accepted" // as StatusUnverified, accepted with a flag: still not plain valid
 	StatusRange        = "range_mismatch"              // the bundle does not cover the range the caller expects
+	// Comparison with an e-mailed anchor (TAQ-22).
+	StatusAnchorMismatch   = "anchor_mismatch"    // the bundle contradicts the anchor
+	StatusAnchorNotCovered = "anchor_not_covered" // everything holds, but the bundle does not reach the anchor
 )
 
 // Where a break is (Break.Class). The CLI exit code follows the class.
@@ -75,6 +78,8 @@ type Result struct {
 	// warning only and never change Status or the exit code.
 	KeyWarnings  []string `json:"key_warnings,omitempty"`
 	UnpinnedKeys []string `json:"unpinned_keys,omitempty"`
+	// Anchors is the outcome of comparing each anchor of Options.Anchors.
+	Anchors []AnchorCheck `json:"anchors,omitempty"`
 }
 
 // Exit codes of garda-verify, one per failure class.
@@ -92,6 +97,9 @@ const (
 	CodeRange        = 10
 	CodeRangeNotAuth = 11
 	CodeUnverifiedOK = 12
+
+	CodeAnchorMismatch   = 13
+	CodeAnchorNotCovered = 14
 )
 
 // Code is the process exit code for the result.
@@ -115,6 +123,10 @@ func (r Result) Code() int {
 		return CodeRangeNotAuth
 	case StatusUnverifiedOK:
 		return CodeUnverifiedOK
+	case StatusAnchorMismatch:
+		return CodeAnchorMismatch
+	case StatusAnchorNotCovered:
+		return CodeAnchorNotCovered
 	}
 	if r.Break == nil {
 		return CodeChain
@@ -145,6 +157,8 @@ type Options struct {
 	// NoRangeCheck accepts the range as the exporter states it (no expected
 	// range given): the result is a valid with RangeNotChecked set.
 	NoRangeCheck bool
+	// Anchors are the signed heads the client received by e-mail (ParseAnchors).
+	Anchors []Head
 }
 
 // Genesis is the value the first entry of a site links to.
@@ -188,6 +202,14 @@ func chainBreak(e Entry, class, format string, a ...any) *Break {
 // returns the first problem by seq. A broken chain or head outranks UNSIGNED
 // and STALE, which are only reported for a chain that is otherwise intact.
 func Verify(b *Bundle, o Options) Result {
+	res := verifyBundle(b, o)
+	if len(o.Anchors) == 0 {
+		return res
+	}
+	return applyAnchors(res, checkAnchors(b, o.Anchors, o.Pins))
+}
+
+func verifyBundle(b *Bundle, o Options) Result {
 	m := b.Manifest
 	res := Result{Status: StatusBroken, SiteID: m.SiteID, AnchorSeq: m.AnchorSeq}
 	bundleBad := func(format string, a ...any) Result {

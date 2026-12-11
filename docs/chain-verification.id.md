@@ -44,6 +44,8 @@ tambahkan `--no-range-check`: hasilnya ditulis `VALID (range not checked)`.
 | `RANGE MISMATCH` | 10 | Bundel tidak mencakup rentang yang Anda isi di `--expect-from` / `--expect-to`: dibuat untuk tanggal lain, mulai dari tanda tangan yang dibuat setelah rentang Anda dimulai, atau tanda tangan terbarunya lebih tua dari akhir rentang Anda. **Tidak valid.** |
 | `RANGE NOT AUTHENTICATED` | 11 | Rantai dan tanda tangan benar, tetapi Anda tidak mengisi `--expect-from` / `--expect-to`, jadi rentangnya hanya kata pembuat bundel (bundel yang dipotong di tanda tangan lama, dimulai terlambat, atau bundel lama yang asli tampak sama). Isi rentangnya, atau terima dengan sadar lewat `--no-range-check` (kode 0, ditulis `VALID (range not checked)`). **Tidak valid.** |
 | `UNVERIFIED RECORDS ACCEPTED` | 12 | Seperti 8, tetapi Anda memakai `--allow-unverified-records`. Sengaja bukan kode 0: opsi yang ditambahkan karena kebiasaan tidak boleh mengubahnya jadi lolos. |
+| `ANCHOR MISMATCH` | 13 | Bundel bertentangan dengan email anchor yang Anda berikan lewat `--anchor`: entri pada nomor itu berbeda (masa lalu ditulis ulang), rantai sekarang lebih pendek daripada dulu, atau anchor itu milik lokasi lain, sudah disunting, atau ditandatangani kunci yang tidak Anda pin. **Tidak valid.** |
+| `ANCHOR NOT COVERED` | 14 | Isi bundel benar, tetapi bundel tidak sampai ke entri anchor (dibuat untuk hari yang lebih awal atau lebih akhir). Ekspor rentang yang memuat tanggal anchor. **Tidak valid.** |
 
 Selain hasil, alat menampilkan kapan tanda tangan terbaru dibuat dan kapan bundel diekspor (menurut jam pembuat bundel), dan memberi peringatan bila bundel lebih tua dari `--max-age`: bundel lama tetap "valid" untuk isinya, tetapi tidak berkata apa-apa tentang kejadian sesudahnya. Opsi lain: `--json` (hasil untuk mesin), `--max-age 48h` (atau `0` untuk mematikan pemeriksaan ini), `--trust-first-use`
 (menerima kunci pertama di bundel bila Anda tidak punya fingerprint; lebih lemah karena bundel menjamin dirinya sendiri).
@@ -53,6 +55,75 @@ Selain hasil, alat menampilkan kapan tanda tangan terbaru dibuat dan kapan bunde
 Periksa sehari setelah harinya lewat (ekspor lagi setelah tengah malam: kepala rantai barunya ditandatangani setelah hari itu berakhir), atau pakai `--no-range-check` dengan sadar.
 
 Catat **sha256 bundel** yang ditampilkan alat. Jika nanti Anda menerima rentang yang sama, hash yang sama berarti bundel yang sama.
+
+## Email anchor harian
+
+Sekali sehari, mulai pukul 06.00 waktu lokasi, GARDA dapat mengirim **anchor** sebuah lokasi ke alamat yang Anda pilih: kepala rantai
+catatan terbaru yang sudah ditandatangani (lokasi, nomor entri, hash, waktu tanda tangan, sidik jari kunci signer, tanda tangan).
+Itu salinan yang tinggal di kotak surat Anda, di luar server. Hanya lewat email. Nyalakan di *Pengaturan -> Aturan peringatan ->
+Email anchor harian*, per lokasi.
+
+**Simpan email-emailnya** (satu folder di kotak surat sudah cukup). Untuk membandingkan kelak:
+
+1. Minta bundel ekspor lokasi itu yang memuat **tanggal yang disebut email pada petunjuk pemeriksaannya**: hari catatan yang
+   di-anchor dimasukkan. Itu belum tentu tanggal emailnya: di lokasi yang sepi, catatan terakhir bisa beberapa hari lebih tua. (Email
+   dengan `PERINGATAN` hanya bisa menyebut hari entri itu ditandatangani, dan menyatakannya.)
+2. Simpan email sebagai berkas (`.eml`, "unduh asli"), atau salin teksnya dari `-----BEGIN GARDA ANCHOR-----` sampai
+   `-----END GARDA ANCHOR-----` ke berkas teks.
+3. Jalankan (ini perintah yang ada di email):
+
+```
+garda-verify --pin <fingerprint> --no-range-check --anchor anchor.eml garda-chain-...zip
+```
+
+**Pemeriksaan lolos hanya jika keduanya muncul:** `RESULT: VALID (range not checked)` **dan** `Anchor ... MATCH`. Salah satu saja
+tidak cukup: rantai yang rusak sesudah entri anchor mencetak `MATCH` dan `RESULT: BROKEN`.
+
+**Apa yang diperiksa, dan apa yang tidak.** `MATCH` menunjukkan bahwa rantai sampai nomor entri di email adalah rantai yang ada saat
+email dikirim. `MATCH` tidak memeriksa catatan yang lebih lama: ekspor dimulai dari tanda tangan sebelum hari pertamanya, dan hanya
+catatan di dalamnya yang dicocokkan dengan hash-nya. Catatan dari hari sebelumnya yang diubah di basis data lolos dari perintah di atas.
+
+**Untuk memeriksa catatan yang lebih lama,** minta ekspor yang **mulai dari hari catatan itu dimasukkan dan berakhir pada tanggal yang
+disebut email**, lalu jalankan perintah yang sama; hasilnya harus lolos dengan cara yang sama. Satu ekspor mencakup paling banyak
+93 hari. Untuk periode yang lebih panjang, ambil ekspor sebanyak yang diperlukan tanpa ada hari yang terlewat (mulai tiap ekspor pada
+hari terakhir ekspor sebelumnya): yang memuat tanggal di email diperiksa dengan perintah di atas, yang lain tanpa `--anchor`
+(`garda-verify --pin <fingerprint> --no-range-check older.zip`), dan semuanya harus berbunyi `RESULT: VALID (range not checked)`.
+Hanya ekspor yang sampai ke entri di email yang dibandingkan dengan email itu, dan alat ini tidak memeriksa apakah dua ekspor
+tersambung.
+
+Koreksi yang dibuat lewat GARDA ditambahkan sebagai entri baru sesudah entri di email, sehingga tidak mengubah `MATCH`.
+
+Untuk sekaligus membuktikan suatu periode, ganti `--no-range-check` dengan tanggalnya, misalnya:
+
+```
+garda-verify --pin <fingerprint> --expect-from 2026-11-01 --expect-to 2026-11-30 --anchor anchor.eml garda-chain-...zip
+```
+
+Rentang yang diharapkan hanya bisa lolos bila bundel memuat tanda tangan yang dibuat **setelah** `--expect-to` berakhir. Di lokasi yang
+tidak mencatat apa pun sesudahnya, tanda tangan seperti itu tidak ada dan jawabannya `RANGE MISMATCH` walaupun anchor berbunyi `MATCH`:
+akhiri rentang sehari lebih awal, atau pakai `--no-range-check`. Dengan rentang yang diharapkan, baris lolosnya `RESULT: VALID`.
+
+`--anchor` boleh diulang, satu untuk tiap email. Masing-masing dilaporkan di baris `Anchor` sendiri sebagai `MATCH`, `MISMATCH`,
+`NOT COVERED`, atau `NOT CHECKED` (bundel tidak bisa dipakai, atau rantainya rusak pada atau sebelum entri anchor, sehingga kecocokan
+tidak bisa dinyatakan). Pakai fingerprint yang Anda terima saat pemasangan, **bukan** yang tertulis di email.
+
+Tambahannya: rantai absensi dan patroli Satpam yang dipotong, atau ditulis ulang sampai entri di email, **setelah email terkirim**,
+bahkan oleh orang yang memegang kunci signer dan menandatanganinya lagi, tidak lagi cocok dengan email itu. Yang tidak dijamin:
+
+* Catatan sesudah anchor terakhir yang Anda pegang tidak tercakup olehnya.
+* Email yang tidak datang tidak membuktikan apa pun, tetapi layak ditanyakan: worker berhenti, gangguan email, atau ada yang mengubah
+  penerima tampak sama. Hari tanpa catatan baru tetap mendapat email, dengan nomor entri yang sama.
+* Email memberi tahu bila ada entri lebih baru daripada anchor yang belum ditandatangani (biasanya signer sedang mati).
+* Bila basis data dipulihkan dari cadangan, catatan sesudah cadangan itu hilang dan anchor yang terkirim di antaranya menjadi
+  `MISMATCH`. Itu benar: minta vendor menjelaskannya secara tertulis.
+* Sebuah pesan bisa datang dua kali (server berhenti di antara menyerahkannya ke server email dan mencatatnya).
+* Lokasi atau klien yang dinonaktifkan, atau penerima yang dihapus, tidak mendapat apa-apa, juga untuk email yang sudah menunggu
+  dikirim ulang.
+* Penerima hanyalah alamat email. **Menonaktifkan akun pengguna tidak menghentikan email**: hanya menghapus aturannya, atau
+  menonaktifkan lokasi atau kliennya, yang menghentikan.
+* Bila entri bertanda tangan tidak lagi ada di catatan seperti saat ditandatangani (dihapus atau diubah), email menyatakannya dengan
+  `PERINGATAN`.
+* Hari ketika worker server mati dari pukul 06.00 sampai tengah malam tidak mendapat email, dan tidak dikirim susulan.
 
 ## Arti hasil VALID
 
@@ -106,6 +177,11 @@ Setiap bundel dan paket bukti (dibuat atas permintaan, dibaca dari salinan tersi
 `signing` (cara mendapat kepala rantai baru: `signed`, `reused`, `unreachable`, `refused`, `not_configured`, atau `stored`) dan keterangan singkat. Tidak ada isi catatan dan tidak pernah teks kesalahan dari signer. Permintaan yang ditolak karena pengguna sudah menjalankan ekspor atau terlalu banyak dalam semenit bukan ekspor dan tidak dicatat. Baris penjadwal bulanan (kind `scheduled`, actor `system`) hanya paket bukti akhir yang disimpan dan kegagalan; baris itu tidak ditampilkan di daftar kecuali diminta (`kind=scheduled` atau `include_system=true`; `actor` dan `kind` juga menyaring).
 `GET /api/v1/sites/<lokasi>/chain/exports` menampilkan barisnya (admin dan supervisor dari realm lokasi itu; lokasi realm lain 404). Bundel tidak dikirim
 bila barisnya gagal ditulis.
+
+Setiap percobaan pengiriman email anchor harian juga satu baris (kind `anchor`, actor `system`, hasil `ok` atau `failed`), dengan
+penerima, nomor entri, hash, dan nomor percobaan di keterangan. Percobaan yang gagal diulang setelah 30 detik, 2, 10, dan 30 menit,
+lalu tiap jam, 24 percobaan seluruhnya (sekitar 20 jam). Seperti baris penjadwal bulanan, baris ini ditampilkan dengan `kind=anchor`
+atau `include_system=true`.
 
 ## Format bundel (`garda-chain-bundle/v1`)
 

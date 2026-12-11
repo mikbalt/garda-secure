@@ -5,6 +5,9 @@
 //
 //	garda-verify --pin <fingerprint> --expect-from 2026-11-01 --expect-to 2026-11-30 [--max-age 26h] [--json] bundle.zip
 //
+// With --anchor <file> (the daily anchor e-mail, saved as .eml or copied into a
+// text file; repeatable) the bundle is also compared with what was e-mailed.
+//
 // Exit codes: 0 valid; 1 an entry or record was changed or deleted; 2 bad
 // arguments; 3 the bundle is unreadable or fails its integrity check; 4 a
 // signed head, key or signature does not hold (also a wrong fingerprint);
@@ -16,7 +19,8 @@
 // you gave no --expect-from/--expect-to, so the range is only the exporter's
 // claim: --no-range-check accepts that knowingly and exits 0 as "VALID (range
 // not checked)"); 12 records NOT checked (--allow-unverified-records accepted
-// them: still not plain valid).
+// them: still not plain valid); 13 ANCHOR MISMATCH (the bundle contradicts an
+// e-mailed anchor); 14 ANCHOR NOT COVERED (the bundle does not reach it).
 //
 // VALID does not prove that nothing is missing, see docs/chain-verification.md.
 package main
@@ -49,6 +53,11 @@ func (p *pins) Set(v string) error {
 	return nil
 }
 
+type files []string
+
+func (f *files) String() string     { return strings.Join(*f, ",") }
+func (f *files) Set(v string) error { *f = append(*f, v); return nil }
+
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, time.Now())) }
 
 func run(args []string, stdout, stderr io.Writer, now time.Time) int {
@@ -62,9 +71,11 @@ func run(args []string, stdout, stderr io.Writer, now time.Time) int {
 	expTo := fs.String("expect-to", "", "the last day you expect the bundle to cover (YYYY-MM-DD, site time, included)")
 	allowUnv := fs.Bool("allow-unverified-records", false, "accept records that changed again outside the bundle: they stay unchecked and the exit code stays non-zero (12)")
 	noRange := fs.Bool("no-range-check", false, "no --expect-from/--expect-to: accept the range as the exporter states it (exit 0, printed as \"VALID (range not checked)\")")
+	var anchorFiles files
+	fs.Var(&anchorFiles, "anchor", "a daily anchor e-mail you kept (`file`: .eml or the copied text; repeatable): the bundle must match it")
 	asJSON := fs.Bool("json", false, "print the result as JSON")
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "usage: garda-verify --pin <fingerprint> --expect-from YYYY-MM-DD --expect-to YYYY-MM-DD [--max-age 26h] [--json] bundle.zip\n       (without --expect-*: --no-range-check, exit 11 otherwise)")
+		fmt.Fprintln(stderr, "usage: garda-verify --pin <fingerprint> --expect-from YYYY-MM-DD --expect-to YYYY-MM-DD [--anchor mail.eml] [--max-age 26h] [--json] bundle.zip\n       (without --expect-*: --no-range-check, exit 11 otherwise)")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -107,7 +118,20 @@ func run(args []string, stdout, stderr io.Writer, now time.Time) int {
 			return chainproof.CodeUsage
 		}
 	}
-	res := chainproof.Verify(b, chainproof.Options{Pins: pin, MaxAge: *maxAge, Now: now, ExpectFrom: *expFrom, ExpectTo: *expTo, AllowUnverified: *allowUnv, NoRangeCheck: *noRange})
+	var anchors []chainproof.Head
+	for _, name := range anchorFiles {
+		data, err := os.ReadFile(name) // #nosec G304 -- the user names the file to check
+		if err == nil {
+			var got []chainproof.Head
+			got, err = chainproof.ParseAnchors(data)
+			anchors = append(anchors, got...)
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "garda-verify: --anchor %s: %v\n", name, err)
+			return chainproof.CodeUsage
+		}
+	}
+	res := chainproof.Verify(b, chainproof.Options{Anchors: anchors, Pins: pin, MaxAge: *maxAge, Now: now, ExpectFrom: *expFrom, ExpectTo: *expTo, AllowUnverified: *allowUnv, NoRangeCheck: *noRange})
 
 	for _, w := range res.KeyWarnings {
 		fmt.Fprintln(stderr, "WARNING:", w)
@@ -156,6 +180,12 @@ func report(w io.Writer, b *chainproof.Bundle, res chainproof.Result, p pins) {
 	} else {
 		fmt.Fprintf(w, "Trust        pinned %s\n", strings.Join(p, ", "))
 	}
+	for _, a := range res.Anchors {
+		fmt.Fprintf(w, "Anchor       seq %d, signed %s: %s\n", a.Seq, a.SignedAt, strings.ToUpper(strings.ReplaceAll(a.Status, "_", " ")))
+		if a.Reason != "" {
+			fmt.Fprintf(w, "             %s\n", a.Reason)
+		}
+	}
 	fmt.Fprintf(w, "Bundle       sha256 %s\n\n", b.ManifestSHA256)
 	switch res.Status {
 	case chainproof.StatusValid:
@@ -169,7 +199,7 @@ func report(w io.Writer, b *chainproof.Bundle, res chainproof.Result, p pins) {
 		for _, wn := range res.Warnings {
 			fmt.Fprintf(w, "WARNING: %s\n", wn)
 		}
-	case chainproof.StatusUnsignedTail, chainproof.StatusUnverified, chainproof.StatusUnverifiedOK, chainproof.StatusNoEntries, chainproof.StatusRange, chainproof.StatusRangeNotAuth:
+	case chainproof.StatusUnsignedTail, chainproof.StatusUnverified, chainproof.StatusUnverifiedOK, chainproof.StatusNoEntries, chainproof.StatusRange, chainproof.StatusRangeNotAuth, chainproof.StatusAnchorNotCovered:
 		fmt.Fprintf(w, "RESULT: %s (NOT VALID, NOT PROVEN)\n", strings.ToUpper(strings.ReplaceAll(res.Status, "_", " ")))
 		if br := res.Break; br != nil {
 			if br.Seq > 0 {
@@ -178,7 +208,7 @@ func report(w io.Writer, b *chainproof.Bundle, res chainproof.Result, p pins) {
 			fmt.Fprintf(w, "Reason: %s\n", br.Reason)
 		}
 	default:
-		fmt.Fprintf(w, "RESULT: %s\n", strings.ToUpper(res.Status))
+		fmt.Fprintf(w, "RESULT: %s\n", strings.ToUpper(strings.ReplaceAll(res.Status, "_", " ")))
 		if br := res.Break; br != nil {
 			if br.Seq > 0 {
 				fmt.Fprintf(w, "First problem at seq %d", br.Seq)

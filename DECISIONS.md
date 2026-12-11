@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-130). D-054 to D-057 were never used (numbers skipped when work was
+(currently D-131). D-054 to D-057 were never used (numbers skipped when work was
 renumbered); nothing in the repo refers to them.
 
 ---
@@ -1840,3 +1840,16 @@ A new systemd pair `infra/systemd/garda-certs-renew.{service,timer}` drives leaf
 - **Scope.** PR 3 of 4 for TAQ-10. PR 4 updates the runbook (`docs/`); that work stays with a separate worker to honour the hot-spot rule. Architect brief `~/.orca/bots/architect/memory/garda-secure-tls.md` §2.3 (lines 253–305), §2.4.2 (lines 325–346), §5.2 PR 3 (lines 661–695), and Appendix C "Explain the number" (lines 843–864).
 - **References.** `infra/systemd/garda-certs-renew.service`, `infra/systemd/garda-certs-renew.timer`, `infra/scripts/certs-renew-if-due.sh`, `infra/scripts/test-certs-renew-if-due.sh` (all new), `install.sh` (`install_certs_renew` function), `infra/scripts/test-install.sh` (drift check), `.github/workflows/ci-infra.yml` → *scripts*, `.github/workflows/ci-installer.yml` (timer-enabled assertion).
 - **Related.** D-128 (TAQ-10 PR 1, nginx upstream allowlist), D-129 (TAQ-10 PR 2, prev/ rollback slot — the rotation path this timer delegates to), D-114 (host-agent, deliberately not folded in), D-120 (same systemd install pattern), D-067 (public-cert ACME flow is unchanged; `acme.sh`'s own 60-day renewal still runs for operators who flipped to it).
+
+### D-131 - Daily anchor through the TAQ-7 notification pipeline (TAQ-22)
+- Status: accepted 2026-12-11.
+
+The daily anchor copy of a site's newest signed chain head now ships through the ordinary `notification_log` outbox (D-123 / TAQ-7), not a bespoke mailer. Replaces an earlier draft that wrote one `export_audit` row per attempt and gated the rule to e-mail only.
+
+- **What a rule looks like.** `chain_anchor` is a normal `notification_rules` row: e-mail and/or WhatsApp, like every other event. The old `400 anchor_email_only` gate is gone. The job stages through `Notifier.Stage`; `ListRecipients` already handles enabled and active flags.
+- **How a row travels.** `jobs.SendAnchors` runs every ten minutes; for each active site after 06:00 site-local it reads `signed_heads` (newest row per site, bucketed by `sealed_at::date` in the site time zone — TAQ-56) and calls `Notifier.Stage` with the e-mail body (Subject + body + the parsable `-----BEGIN GARDA ANCHOR-----` block) plus a short WhatsApp `TextBody` (site name, local day the anchored record was entered, chain-head hash, the one-line `garda-verify --anchor` command). The worker's normal lane retries (10 s/30 s/2 m/10 m/30 m, then gives up) apply; a day without new signed heads re-sends the same head because the dedupe key `anchor:<site>:<date>` fences it.
+- **Audit surface.** No `export_audit` row is written for an anchor delivery; the `notification_log` row is the record of the attempt. A new install-wide `GET /audit/anchor/{site}/{yyyy-mm-dd}` returns the newest signed head of a site on that local day (`site`, `date`, `chain_head_hash`, `sealed_at`, plus the full anchor object `garda-verify` consumes). Middleware: `RequirePlatformAdmin(PlatformAdminRealms)` — platform-admin of a signer realm only.
+- **Migration.** None. The earlier draft's migration 022 (widening `export_audit.kind` to include `'anchor'`) is dropped before it reaches a merged install.
+- **Why.** TAQ-7 landed one outbox, one retry schedule and one metric namespace for every delivery; bespoke retries and audit rows for one event type grow a second surface to reason about (incident response, metrics, test harness). Reusing the pipeline keeps the operator's mental model flat. WhatsApp was asked for as an operator-facing follow-up to TAQ-22; without the rule-channel gate, "email AND WhatsApp" is one more rule row, not a feature.
+- **Trade-off.** The anchor row now gives up after ~43 minutes of normal-lane retries, instead of the 20-hour bridge the bespoke retry gave it. A sustained mail outage will lose a day's anchor rather than catch up at the next hourly retry. The scheduler re-tries the event every day at 06:00, so a lost anchor is always replaced tomorrow with the same or a newer head.
+- **Related.** D-123 (TAQ-7 outbox), TAQ-56 (`signed_heads`), D-032 (`PLATFORM_ADMIN_REALMS`).

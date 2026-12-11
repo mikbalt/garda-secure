@@ -218,6 +218,8 @@ export const adminEn = {
   'adm.ev.defectDesc': 'A guard reported damage such as a broken light, CCTV or door.',
   'adm.ev.recap': 'Monthly recap',
   'adm.ev.recapDesc': "Summary of last month's attendance and patrols, sent on the 1st of each month — handy for HR and the client.",
+  'adm.ev.anchor': 'Daily anchor',
+  'adm.ev.anchorDesc': 'The signed end of the record chain, sent once a day so a copy exists outside the server — for the client\'s own archive.',
 
   'adm.rule.intro': 'Choose who is alerted at {site} and how. Each event can go to several people, by email or WhatsApp.',
   'adm.rule.introNoSite': 'Choose who is alerted when something happens at a location, by email or WhatsApp.',

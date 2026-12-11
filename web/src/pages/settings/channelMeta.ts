@@ -1,4 +1,5 @@
 import {
+  Anchor,
   BellRing,
   CalendarRange,
   CalendarX2,
@@ -51,6 +52,7 @@ export const EVENT_ORDER = [
   'sla_missed',
   'defect_opened',
   'monthly_recap',
+  'chain_anchor',
   // install-wide ops alerts (platform-admin)
   'ops_sos_undelivered',
   'ops_backup_failed',
@@ -69,6 +71,7 @@ export const EVENT_META: Record<string, EventMeta> = {
   sla_missed: { icon: TimerOff, tone: 'orange', title: 'adm.ev.sla', desc: 'adm.ev.slaDesc' },
   defect_opened: { icon: Wrench, tone: 'amber', title: 'adm.ev.defect', desc: 'adm.ev.defectDesc' },
   monthly_recap: { icon: CalendarRange, tone: 'blue', title: 'adm.ev.recap', desc: 'adm.ev.recapDesc' },
+  chain_anchor: { icon: Anchor, tone: 'blue', title: 'adm.ev.anchor', desc: 'adm.ev.anchorDesc' },
   ops_sos_undelivered: { icon: Siren, tone: 'red', title: 'plat.ev.sosUndelivered', desc: 'plat.ev.sosUndeliveredDesc' },
   ops_backup_failed: { icon: DatabaseBackup, tone: 'red', title: 'plat.ev.backupFailed', desc: 'plat.ev.backupFailedDesc' },
   ops_backup_stale: { icon: HardDriveDownload, tone: 'amber', title: 'plat.ev.backupStale', desc: 'plat.ev.backupStaleDesc' },
