@@ -93,6 +93,10 @@ jobs:
           curl -fsS --cacert "$ca" "https://$SERVER_IP/" | grep -qi '<div id="root">'
           sudo sh scripts/keycloak-smoke.sh "$REALM"
           test "$(sudo stat -c %a .env)" = 600
+          # TAQ-10 PR 3 (D-130): the leaf-rotation timer is installed + enabled.
+          sudo test -f /etc/systemd/system/garda-certs-renew.service
+          sudo test -f /etc/systemd/system/garda-certs-renew.timer
+          test "$(sudo systemctl is-enabled garda-certs-renew.timer)" = enabled
 
       - name: The install log holds no secret
         run: |

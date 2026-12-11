@@ -53,6 +53,8 @@ jobs:
         run: sh scripts/test-restore-drill.sh
       - name: client rollback check tests (stubbed docker)
         run: sh scripts/test-client-rollback-check.sh
+      - name: certs-renew-if-due tests (TAQ-10 PR 3, D-130)
+        run: sh scripts/test-certs-renew-if-due.sh
       - name: make env / certs / preflight
         run: |
           make env SERVER_HOST="$CI_HOST"
