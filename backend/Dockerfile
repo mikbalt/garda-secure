@@ -3,6 +3,12 @@ FROM golang:1.26-alpine AS builder
 
 RUN apk add --no-cache git ca-certificates
 
+# Pin the Go toolchain to the patch version the go.mod toolchain directive
+# requires so the build is independent of the floating `1.26` tag's current
+# content (fixes stdlib CVEs GO-2026-7037/7039/7049/7051/7052 reachable in
+# Go < 1.26.12).
+ENV GOTOOLCHAIN=go1.26.12
+
 WORKDIR /app
 
 # Cache deps layer separately from source
