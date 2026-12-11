@@ -252,16 +252,20 @@ func (h *Handler) Register(api fiber.Router) {
 	api.Get("/system/status", platform, h.systemStatus)
 
 	// Web-triggered update via the host-agent (TAQ-37 Part 2, D-118): plan /
-	// apply / SSE stream. The gate is stricter than /system/status —
-	// platform-admin + a fresh OTP sign-in — so an XSS-exfiltrated bearer
+	// apply / SSE stream. The gate is stricter than /system/status â€”
+	// platform-admin + a fresh OTP sign-in â€” so an XSS-exfiltrated bearer
 	// cannot trigger an update, and an install that left PLATFORM_ADMIN_REALMS
-	// empty stays closed (design §2.1.3).
+	// empty stays closed (design Â§2.1.3).
 	freshOTP := middleware.RequirePlatformAdminFreshOTP(h.Cfg.PlatformAdminRealms, h.Cfg.UpdateFreshOTPWindow)
 	api.Post("/system/update/plan", freshOTP, h.systemUpdatePlan)
 	api.Post("/system/update/apply", freshOTP, h.systemUpdateApply)
 	api.Get("/system/update/stream", freshOTP, h.systemUpdateStream)
 
 	api.Get("/audit", web(rolesAdmin...), h.listAudit)
+	// Per-day chain-head copy (TAQ-22, D-128): the newest signed head of a
+	// site on a local day. Install-wide read; platform admins of a signer
+	// realm only.
+	api.Get("/audit/anchor/:site/:date", platform, h.getAnchorAudit)
 
 	// Fraud-signal dashboard (TAQ-21): plausibility flags and their review marks.
 	api.Get("/flags", web(rolesOps...), h.listFlags)
@@ -293,7 +297,7 @@ func (h *Handler) Register(api fiber.Router) {
 	api.Post("/device-accounts/:id/reset-password", admin, h.resetDevicePassword)
 }
 
-// ── Error handling ───────────────────────────────────────────────────────────
+// â”€â”€ Error handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 // fail converts an error into a JSON response.
 func (h *Handler) fail(c *fiber.Ctx, err error) error {
@@ -363,7 +367,7 @@ func created(c *fiber.Ctx, isNew bool, v any) error {
 	return c.JSON(v)
 }
 
-// ── Access control helpers ───────────────────────────────────────────────────
+// â”€â”€ Access control helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 // siteFor loads a site and checks the caller may access it: tablets only their
 // own site, web users only sites in their scope (others look like 404).
@@ -415,7 +419,7 @@ func actor(c *fiber.Ctx) string {
 	return "unknown"
 }
 
-// ── Output helpers ───────────────────────────────────────────────────────────
+// â”€â”€ Output helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 // presignTTL bounds how long photo links in API responses stay valid.
 const presignTTL = 15 * time.Minute
@@ -445,7 +449,7 @@ func (h *Handler) photos(ctx context.Context, keys ...string) []Photo {
 	return out
 }
 
-// ── Notifications (transactional outbox, audit BE-R1) ────────────────────────
+// â”€â”€ Notifications (transactional outbox, audit BE-R1) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 // replayWindow bounds re-staging notifications on idempotent replays: a
 // replay of a record older than this does not notify recipients added since.

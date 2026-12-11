@@ -41,6 +41,9 @@ const (
 	// EventSOSUnacknowledged: an SOS is still unacknowledged after
 	// SOS_ESCALATE_AFTER; repeated every SOS_ESCALATE_EVERY, 3 times at most.
 	EventSOSUnacknowledged = "sos_unacknowledged"
+	// EventChainAnchor: a site's newest signed chain head, sent once per
+	// site-local day (TAQ-22, D-128). Email and/or WhatsApp like any other rule.
+	EventChainAnchor = "chain_anchor"
 )
 
 // EventTypes lists every site event a rule can subscribe to. Push-only
@@ -48,7 +51,7 @@ const (
 var EventTypes = []string{
 	EventSOS, EventSLAMissed, EventAbsent, EventLateClockIn,
 	EventIncidentHigh, EventIncidentFiled, EventDefectOpened, EventMonthlyRecap, EventPatrolNotStarted,
-	EventSOSUnacknowledged,
+	EventSOSUnacknowledged, EventChainAnchor,
 }
 
 // Install-wide operations events. Their recipients are ops_alert_rules, not
@@ -59,7 +62,7 @@ const (
 	EventOpsSOSUndelivered = "ops_sos_undelivered" // an SOS delivery gave up, or a site has no SOS recipients
 	EventOpsJobFailing     = "ops_job_failing"     // a scheduled job keeps failing
 	// EventOpsUpdateStuck fires when the host-agent's update state machine
-	// (TAQ-37 Part 2, D-114 §2.1.5) lands in the Needs_Human terminal state —
+	// (TAQ-37 Part 2, D-114 Â§2.1.5) lands in the Needs_Human terminal state â€”
 	// rollback itself failed or a lossy-down migration refused auto-rollback.
 	// The alert is raised by the agent; this constant lets operators add an
 	// ops_alert_rule to route it. Resolves Architect TBD #3 (D-118).
@@ -315,7 +318,7 @@ func Enqueue(ctx context.Context, rdb *redis.Client, _ string) error {
 	return wake(ctx, rdb)
 }
 
-// ── Message templates ────────────────────────────────────────────────────────
+// â”€â”€ Message templates â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type template struct{ subject, body string }
 
@@ -335,11 +338,13 @@ var templates = map[string]map[string]template{
 			"Insiden baru ({severity}) dilaporkan oleh {guard} di {site} pada {time}.\nKategori: {type}\nLokasi: {location}\n{description}"},
 		EventDefectOpened: {"[Kerusakan] {defect} di {site}",
 			"Laporan kerusakan baru dari {guard} di {site}.\nJenis: {defect}\nLokasi: {location}\n{description}"},
-		EventMonthlyRecap: {"Rekap absensi bulanan {month} — {site}", "Rekap absensi {month} untuk {site}."},
+		EventMonthlyRecap: {"Rekap absensi bulanan {month} â€” {site}", "Rekap absensi {month} untuk {site}."},
 		EventPatrolNotStarted: {"[Patroli] {route} belum dimulai di {site}",
 			"Patroli terjadwal rute {route} di {site} seharusnya dimulai pukul {due} ({date}) dan belum dimulai hingga {grace_until}. Hubungi petugas jaga."},
 		EventSOSUnacknowledged: {"[SOS] Belum ditanggapi: {guard} di {site}",
 			"SOS dari {guard} di {site} pada {time} belum ditanggapi setelah {minutes} menit (pengingat {escalation}/3). Lokasi terakhir: {location}. Segera hubungi lokasi dan konfirmasi di dashboard."},
+		EventChainAnchor: {"[GARDA] Anchor harian {date}: {site}",
+			"Ini anchor harian catatan lokasi {site} untuk {date} ({timezone}). Simpan email ini.\n\nIsinya adalah salinan, di luar server, dari ujung rantai catatan (absensi Satpam, patroli, insiden) yang sudah ditandatangani.\n\nNomor entri: {seq}\nHash: {hash}\nDitandatangani: {signed}\nSidik jari kunci penandatangan: {key}\n{note}\nJika nomor entri sama dengan kemarin, tidak ada catatan baru yang ditandatangani.\n\nCara memeriksa kelak: minta ekspor bukti (bundle) lokasi ini yang mencakup tanggal {recorded}, simpan email ini sebagai berkas email.eml, lalu jalankan\ngarda-verify --pin <sidik jari yang Anda terima saat serah terima> --no-range-check --anchor email.eml bundle.zip\nPemeriksaan lolos hanya jika keluarannya berbunyi RESULT: VALID (range not checked) dan baris Anchor berbunyi MATCH. Pakai sidik jari dari serah terima, bukan dari email ini.\n\nMATCH menunjukkan bahwa rantai sampai entri {seq} adalah rantai yang ada saat email ini dikirim. MATCH tidak memeriksa catatan yang lebih lama: hanya catatan di dalam ekspor yang diperiksa. Untuk memeriksa yang lebih lama juga, minta ekspor yang mulai dari hari catatan itu dimasukkan dan berakhir pada tanggal di atas, lalu jalankan perintah yang sama; hasilnya harus lolos dengan cara yang sama. Satu ekspor mencakup paling banyak 93 hari: untuk periode yang lebih panjang, lihat docs/chain-verification.id.md."},
 		EventAttendanceReview: {"[Tinjau] Clock-in {guard} di {site}",
 			"Clock-in {guard} di {site} pada {time} masuk antrean tinjauan ({reason}). Periksa di Absensi > Tinjauan."},
 		EventDevicePending: {"[Tablet] {device} menunggu persetujuan",
@@ -353,12 +358,12 @@ var templates = map[string]map[string]template{
 			"Backup {backup} ({trigger}) gagal pada {time}: {error}. Periksa log worker dan ruang penyimpanan MinIO."},
 		EventOpsBackupStale: {"[OPS] Tidak ada backup berhasil sejak {last}",
 			"Backup database terakhir yang berhasil: {last}. Backup harian (jam {hour}) tidak berjalan atau gagal. Periksa worker."},
-		EventOpsSOSUndelivered: {"[OPS] SOS tidak terkirim — {site}",
+		EventOpsSOSUndelivered: {"[OPS] SOS tidak terkirim â€” {site}",
 			"SOS dari {guard} di {site} ({time}) tidak terkirim ke {recipient}: {reason}. Hubungi lokasi secara langsung dan periksa pengaturan notifikasi."},
 		EventOpsJobFailing: {"[OPS] Job {job} terus gagal",
 			"Job terjadwal {job} gagal {failures} kali berturut-turut. Error terakhir: {error}."},
-		EventOpsUpdateStuck: {"[OPS] Pembaruan macet — perlu intervensi",
-			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook §7)."},
+		EventOpsUpdateStuck: {"[OPS] Pembaruan macet â€” perlu intervensi",
+			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook Â§7)."},
 	},
 	"en": {
 		EventSOS: {"[SOS] {guard} at {site}",
@@ -375,11 +380,13 @@ var templates = map[string]map[string]template{
 			"New incident ({severity}) reported by {guard} at {site} at {time}.\nCategory: {type}\nLocation: {location}\n{description}"},
 		EventDefectOpened: {"[Defect] {defect} at {site}",
 			"New defect report from {guard} at {site}.\nType: {defect}\nLocation: {location}\n{description}"},
-		EventMonthlyRecap: {"Monthly attendance recap {month} — {site}", "Attendance recap {month} for {site}."},
+		EventMonthlyRecap: {"Monthly attendance recap {month} â€” {site}", "Attendance recap {month} for {site}."},
 		EventPatrolNotStarted: {"[Patrol] {route} not started at {site}",
 			"The scheduled patrol on route {route} at {site} was due at {due} ({date}) and had not been started by {grace_until}. Contact the guard on duty."},
 		EventSOSUnacknowledged: {"[SOS] Not acknowledged: {guard} at {site}",
 			"The SOS from {guard} at {site} at {time} is still not acknowledged after {minutes} minutes (reminder {escalation}/3). Last known location: {location}. Call the site and acknowledge in the dashboard."},
+		EventChainAnchor: {"[GARDA] Daily anchor {date}: {site}",
+			"This is the daily anchor of the records of {site} for {date} ({timezone}). Keep this email.\n\nIt is a copy, outside the server, of the signed end of the record chain (guard attendance, patrols, incidents).\n\nEntry number: {seq}\nHash: {hash}\nSigned at: {signed}\nSigner key fingerprint: {key}\n{note}\nIf the entry number is the same as yesterday, nothing new was signed.\n\nTo check later: ask for the evidence export (bundle) of this site that includes {recorded}, save this email as email.eml, and run\ngarda-verify --pin <the fingerprint you were given at handover> --no-range-check --anchor email.eml bundle.zip\nIt passes only if the output says RESULT: VALID (range not checked) and the Anchor line says MATCH. Use the fingerprint from the handover, not the one in this email.\n\nMATCH shows that the chain up to entry {seq} is the one that existed when this email was sent. It does not check older records: only the records in the export are checked. To check older ones too, ask for an export that starts on the day they were entered and ends on the date above, and run the same command; it must pass the same way. One export covers at most 93 days: for a longer period, see docs/chain-verification.md."},
 		EventAttendanceReview: {"[Review] Clock-in by {guard} at {site}",
 			"The clock-in of {guard} at {site} at {time} needs review ({reason}). See Attendance > Review."},
 		EventDevicePending: {"[Tablet] {device} awaits approval",
@@ -393,12 +400,12 @@ var templates = map[string]map[string]template{
 			"Backup {backup} ({trigger}) failed at {time}: {error}. Check the worker logs and MinIO storage."},
 		EventOpsBackupStale: {"[OPS] No successful backup since {last}",
 			"The newest successful database backup is from {last}. The daily backup ({hour}:00) is not running or failing. Check the worker."},
-		EventOpsSOSUndelivered: {"[OPS] SOS not delivered — {site}",
+		EventOpsSOSUndelivered: {"[OPS] SOS not delivered â€” {site}",
 			"SOS from {guard} at {site} ({time}) could not be delivered to {recipient}: {reason}. Contact the site directly and check the notification settings."},
 		EventOpsJobFailing: {"[OPS] Job {job} keeps failing",
 			"Scheduled job {job} failed {failures} times in a row. Last error: {error}."},
-		EventOpsUpdateStuck: {"[OPS] Update stuck — needs a human",
-			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook §7)."},
+		EventOpsUpdateStuck: {"[OPS] Update stuck â€” needs a human",
+			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook Â§7)."},
 	},
 }
 

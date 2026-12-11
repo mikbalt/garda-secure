@@ -6,6 +6,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 
+	"github.com/securepatrol/backend/internal/chainproof"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 )
@@ -50,6 +51,33 @@ func (h *Handler) listAudit(c *fiber.Ctx) error {
 		rows = rows[:want]
 	}
 	return c.JSON(fiber.Map{"rows": rows, "limit": want, "offset": f.Offset, "has_more": more})
+}
+
+// GET /audit/anchor/:site/:date â€” the newest chain head of the site signed
+// on `date` (YYYY-MM-DD, site-local). Platform-admin of a signer realm only
+// (install-wide read). The shape is what garda-verify --anchor stores plus
+// the sealed_at timestamp for manual comparison (TAQ-22, D-128).
+func (h *Handler) getAnchorAudit(c *fiber.Ctx) error {
+	site, err := repository.GetSite(c.Context(), h.DB, c.Params("site"))
+	if err != nil {
+		return h.fail(c, err)
+	}
+	date := c.Params("date")
+	head, err := repository.AnchorForDate(c.Context(), h.DB, site.ID, date, site.Location())
+	if err != nil {
+		return h.fail(c, err)
+	}
+	return c.JSON(fiber.Map{
+		"site":            site.ID,
+		"date":            date,
+		"chain_head_hash": head.EntryHash,
+		"sealed_at":       head.SignedAt.UTC().Format(time.RFC3339Nano),
+		"anchor": chainproof.Head{
+			SiteID: site.ID, Seq: head.Seq, EntryHash: head.EntryHash,
+			SignedAt: head.SignedAt.UTC().Format(time.RFC3339Nano),
+			KeyID:    head.KeyID, Signature: head.Signature,
+		},
+	})
 }
 
 // auditTime parses an RFC 3339 time or a UTC date; an end date is exclusive

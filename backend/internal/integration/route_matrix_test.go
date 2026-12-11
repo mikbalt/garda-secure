@@ -69,6 +69,10 @@ var unscopedRoutes = map[string][]string{
 		// platform-admin + fresh OTP; carries no site/record id of a tenant.
 		"POST /api/v1/system/update/plan", "POST /api/v1/system/update/apply",
 		"GET /api/v1/system/update/stream",
+		// Daily anchor audit (TAQ-22, D-128). Gated by platform-admin + realm
+		// in PlatformAdminRealms; non-signer-realm access is covered by
+		// TestAnchorAuditEndpoint.
+		"GET /api/v1/audit/anchor/:site/:date",
 	},
 	// No tenant data without a ticket from the scoped POST /ws/ticket.
 	"public": {"GET /api/v1/ws/patrol"},
