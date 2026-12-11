@@ -664,6 +664,13 @@ retry/give-up schedule against an in-process SMTP catcher and a fake WhatsApp
 Cloud API. What it cannot prove is that *your* accounts accept the messages.
 Before go-live, an operator supplies the following and runs the test once.
 
+CI runs the same live smoke automatically when the `SMTP_SMOKE_*` / `WA_SMOKE_*`
+GitHub Actions secrets are set (`smoke` job in `.github/workflows/ci-backend.yml`,
+`backend/internal/notification/smoke_test.go`, `//go:build smoke`); each half
+skips cleanly when its own secrets are absent. Hand-running the checklist below
+is still required for the first production relay and WhatsApp template because
+the smoke covers only one e-mail and one WhatsApp per CI run.
+
 **E-mail**
 - [ ] SMTP relay host, port (25, 465, 587 or 2525), user and password, and a
       `From` address the relay allows (SPF/DKIM set up for its domain).

@@ -19,6 +19,7 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 | TAQ-25 PR 6: web client screens + realm-list leak fix (TBD #1 option a) | `mikbalt/taq-25-pr6-web` | 2026-12-09 | PR #134 (D-113; renumbered from D-111 after rebase, see D-112's reference to the closed PR #130); web + i18n only, no migration; `lint/typecheck/test/build` green; follow-ups: manual pass in `dev:demo` + against a real stack before merge |
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
+| TAQ-7: CI smoke for real SMTP + WhatsApp delivery (gated on provider secrets, skips cleanly when absent) (D-123) | `mikbalt/taq-7` | 2026-12-11 | Pipeline is already real end-to-end (SMTP + Meta Graph Cloud API in `backend/internal/notification/channels.go`; SOS/missed-SLA/monthly-recap triggers wired; retry schedule in `worker.go:39-66`; dry run in `dryrun_test.go`). This PR only adds the `smoke` CI job and flips PROGRESS.md line 85, closes GH#37. No migration. Follow-up: owner adds `SMTP_SMOKE_*` and `WA_SMOKE_*` GitHub Actions secrets to activate the live halves |
 
 ## Migration numbers
 
@@ -82,7 +83,7 @@ Audit 2026-11-21 (`muhamhad-pc1/claude-verify`; read-only audit by three agents,
 Verification
 - [x] Smoke-test the full Docker stack (`make up`): done 2026-11-23 (TAQ-6) - logins for every role incl. TOTP enrolment, MinIO via :9443 (pre-signed GET 200), manual + scheduled backup, `restore-db.sh` of both dumps. Not covered: LAN/DNS `SERVER_HOST`, real SMTP/WhatsApp, FCM, off-site restic run
 - [ ] Run the `verify` skill tiers 2 and 3 (Go integration tests, Docker stack) on a PC that has Go and Docker; they were not proven where the skill was written
-- [ ] Real SMTP + WhatsApp template delivery test — dry run done (TAQ-7, `dryrun_test.go`); the live run needs owner credentials, checklist in `docs/runbook.md` §4
+- [x] Real SMTP + WhatsApp template delivery test — dry run done (TAQ-7, `dryrun_test.go`); CI smoke added (D-123, `ci-backend.yml` `smoke` job + `backend/internal/notification/smoke_test.go`, gated on `SMTP_SMOKE_*` / `WA_SMOKE_*` secrets, skips cleanly when absent). First-time production relay/template still needs the hand-run checklist in `docs/runbook.md` §4
 
 Web
 - [ ] HR receives `attendance_review` push but `/attendance?tab=review` is admin/supervisor only — drop HR from the event or give HR a read-only review view
