@@ -176,6 +176,16 @@ else
   elif ! openssl verify -CAfile "$certs/ca.pem" -untrusted "$certs/cert.pem" "$certs/cert.pem" >/dev/null 2>&1; then
     fail "nginx/certs/cert.pem is not signed by nginx/certs/ca.pem"
   fi
+  # Previous-leaf rollback slot (TAQ-10 PR 2, D-129). Optional: first-boot and
+  # install.sh re-runs that never rotated the leaf won't have a prev/.
+  if [ -d "$certs/prev" ]; then
+    if mode=$(stat -c %a "$certs/prev" 2>/dev/null); then
+      [ "$mode" = 700 ] || warnp "nginx/certs/prev mode $mode — expected 700 (run: chmod 700 $certs/prev)"
+    fi
+    if [ -f "$certs/prev/cert.pem.prev" ] && [ -f "$certs/prev/key.pem.prev" ]; then
+      ok "previous leaf present (rollback: make certs-restore-previous)"
+    fi
+  fi
   ok "certificate checked ($(openssl x509 -in "$certs/cert.pem" -noout -enddate))"
 fi
 

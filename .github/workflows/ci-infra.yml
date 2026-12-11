@@ -60,6 +60,28 @@ jobs:
           openssl x509 -in nginx/certs/cert.pem -noout -checkhost "$CI_HOST" | grep -q 'does match'
           openssl verify -CAfile nginx/certs/ca.pem nginx/certs/cert.pem
           make preflight
+      - name: previous-leaf rollback slot (TAQ-10 PR 2, D-129)
+        # Rotate once, confirm the rotated-out leaf landed in prev/, roll back,
+        # confirm the live leaf is the first one again. Proves certs.sh keeps a
+        # single-slot backup and certs-restore-previous swaps it in.
+        run: |
+          first=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
+          make certs-renew
+          second=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
+          [ "$first" != "$second" ] || { echo "serial did not change after certs-renew" >&2; exit 1; }
+          [ -f nginx/certs/prev/cert.pem.prev ] && [ -f nginx/certs/prev/key.pem.prev ] \
+            || { echo "nginx/certs/prev/ is missing files after renew" >&2; exit 1; }
+          prev=$(openssl x509 -in nginx/certs/prev/cert.pem.prev -noout -serial)
+          [ "$prev" = "$first" ] || { echo "prev/cert.pem.prev holds $prev, expected the first leaf $first" >&2; exit 1; }
+          mode=$(stat -c %a nginx/certs/prev)
+          [ "$mode" = 700 ] || { echo "nginx/certs/prev is mode $mode, expected 700" >&2; exit 1; }
+          kmode=$(stat -c %a nginx/certs/prev/key.pem.prev)
+          [ "$kmode" = 600 ] || { echo "prev/key.pem.prev is mode $kmode, expected 600" >&2; exit 1; }
+          sh scripts/certs-restore-previous.sh
+          restored=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
+          [ "$restored" = "$first" ] || { echo "after rollback cert.pem is $restored, expected $first" >&2; exit 1; }
+          [ ! -e nginx/certs/prev/cert.pem.prev ] || { echo "prev/ slot not consumed after rollback" >&2; exit 1; }
+          openssl verify -CAfile nginx/certs/ca.pem nginx/certs/cert.pem
       - name: preflight checks VENDOR_REALM like the API does
         run: |
           expect_fail() {
