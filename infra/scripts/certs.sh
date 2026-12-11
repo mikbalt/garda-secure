@@ -103,6 +103,19 @@ openssl x509 -req -in "$work/server.csr" -sha256 -days 825 \
   -extfile "$work/server.ext" -out "$work/cert.pem"
 openssl verify -CAfile "$dir/ca.pem" "$work/cert.pem" >/dev/null
 
+# Single-slot rollback (TAQ-10 PR 2, D-129): keep the current leaf under prev/
+# before overwriting it. cp runs under `set -e`, so a failure here aborts the
+# script before the atomic mv below — the live leaf is never overwritten with
+# a new leaf whose predecessor could not be saved.
+if [ -f "$dir/cert.pem" ] && [ -f "$dir/key.pem" ]; then
+  mkdir -p "$dir/prev"
+  chmod 700 "$dir/prev"
+  cp "$dir/cert.pem" "$dir/prev/cert.pem.prev"
+  cp "$dir/key.pem"  "$dir/prev/key.pem.prev"
+  chmod 644 "$dir/prev/cert.pem.prev"
+  chmod 600 "$dir/prev/key.pem.prev"
+fi
+
 mv "$work/key.pem" "$dir/key.pem"
 mv "$work/cert.pem" "$dir/cert.pem"
 cp "$dir/ca.pem" "$dir/securepatrol-ca.crt"
