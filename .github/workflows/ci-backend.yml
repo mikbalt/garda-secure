@@ -140,6 +140,43 @@ jobs:
         working-directory: backend
         run: go test -tags integration -count=1 -timeout 5m -run TestMigrationPair ./internal/integration/
 
+  smoke:
+    name: Live delivery smoke (TAQ-7, secrets-gated)
+    runs-on: ubuntu-latest
+    # Each half runs only when its own secrets are present; with no secrets
+    # the job prints a skip and exits 0 (see docs/runbook.md section "Live
+    # delivery test checklist (TAQ-7)" and `backend/internal/notification/smoke_test.go`).
+    env:
+      SMTP_SMOKE_HOST: ${{ secrets.SMTP_SMOKE_HOST }}
+      SMTP_SMOKE_PORT: ${{ secrets.SMTP_SMOKE_PORT }}
+      SMTP_SMOKE_USER: ${{ secrets.SMTP_SMOKE_USER }}
+      SMTP_SMOKE_PASSWORD: ${{ secrets.SMTP_SMOKE_PASSWORD }}
+      SMTP_SMOKE_FROM: ${{ secrets.SMTP_SMOKE_FROM }}
+      SMTP_SMOKE_TO: ${{ secrets.SMTP_SMOKE_TO }}
+      WA_SMOKE_TOKEN: ${{ secrets.WA_SMOKE_TOKEN }}
+      WA_SMOKE_PHONE_ID: ${{ secrets.WA_SMOKE_PHONE_ID }}
+      WA_SMOKE_TO: ${{ secrets.WA_SMOKE_TO }}
+      WA_SMOKE_TEMPLATE: ${{ secrets.WA_SMOKE_TEMPLATE }}
+      WA_SMOKE_TEMPLATE_LANG: ${{ secrets.WA_SMOKE_TEMPLATE_LANG }}
+      WA_SMOKE_API_URL: ${{ secrets.WA_SMOKE_API_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: No smoke secrets configured, skipping
+        if: env.SMTP_SMOKE_HOST == '' && env.WA_SMOKE_TOKEN == ''
+        run: echo "no smoke secrets configured, skipping"
+      - name: SMTP smoke
+        if: env.SMTP_SMOKE_HOST != ''
+        run: go test -tags smoke -count=1 -run TestSmokeEmail ./internal/notification/
+      - name: WhatsApp smoke
+        if: env.WA_SMOKE_TOKEN != ''
+        run: go test -tags smoke -count=1 -run TestSmokeWhatsApp ./internal/notification/
+
   docker-build:
     name: Docker Build + Trivy
     runs-on: ubuntu-latest
