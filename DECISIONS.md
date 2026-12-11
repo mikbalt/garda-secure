@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-123). D-054 to D-057 were never used (numbers skipped when work was
+(currently D-125). D-054 to D-057 were never used (numbers skipped when work was
 renumbered); nothing in the repo refers to them.
 
 ---
@@ -1768,3 +1768,12 @@ Builds on D-121 (Graphite palette, Archivo, sharp corners). D-121 changed colour
 - **Patrol running.** LIVE tag in a dark app bar; progress card with a big mono count and the labelled Patrol Line; next-checkpoint card with a light (red when overdue) edge, a big extended name, a status badge and the cut-corner "Pindai QR"; checkpoint rows with mono numbers, slanted nodes and status badges.
 - **Kept.** Behaviour, all i18n (four new keys `nd.*` in both languages), 56 dp touch targets and the 64 dp SOS / scan buttons. Tests updated for the always-dark palette and `PatrolLineBig`.
 - **Screenshots.** `mobile/docs/before-after/night-desk/` (tablet and phone, before = current app, after = Night Desk).
+
+### D-124 - Go toolchain bumped to 1.26.12, golang.org/x/net to v0.64.0 (stdlib CVE sweep)
+- Status: accepted 2026-12-11.
+
+Security Scan (govulncheck) on `init` fails five stdlib vulnerabilities (GO-2026-7037, 7039, 7049, 7051, 7052) reachable from `internal/push/fcm.go`, `internal/export/export.go`, `internal/middleware/auth.go`, `internal/storage/minio.go`, `cmd/securepatrol/main.go` and `kcadmin/kcfake/fake.go`. All are fixed in Go 1.26.12 + `golang.org/x/net` v0.64.0.
+
+- **Change.** `backend/go.mod` `toolchain go1.26.11 -> go1.26.12`; `golang.org/x/net v0.63.0 -> v0.64.0`; `go mod tidy`. `backend/Dockerfile` and `infra/backup-offsite/Dockerfile` pin `ENV GOTOOLCHAIN=go1.26.12` on the builder stage so the floating `golang:1.26-alpine` tag cannot resolve to an older patch. No source code change: new x/net is wire-compatible for the HTTP/2 and IDNA paths we call.
+- **Policy fit.** Same shape as D-091 (Node 24 LTS) and the React 19 / Vite 8 bumps under TAQ-40: toolchain-only, isolated PR, no feature work. Supersedes the Go row in `docs/maintenance.md` (still "1.26") on the next sweep.
+- **Verification.** `go build ./...` and `go vet ./...` green locally on Windows with Go 1.26.11 (`GOTOOLCHAIN=local`). CI Security Scan on the PR branch must flip green on the merge commit; that is the acceptance gate.

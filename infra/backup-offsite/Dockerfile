@@ -6,6 +6,9 @@
 FROM restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a AS restic
 
 FROM golang:1.26-alpine AS rclone
+# Pin the same Go patch version as the main backend image; fixes the stdlib
+# CVEs reachable in Go < 1.26.12 (GO-2026-7037/7039/7049/7051/7052).
+ENV GOTOOLCHAIN=go1.26.12
 WORKDIR /src
 COPY rclone/go.mod rclone/go.sum ./
 RUN go mod download
