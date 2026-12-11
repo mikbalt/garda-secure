@@ -77,6 +77,14 @@ Tablet, Night Desk design — lock / PIN, home and patrol running (see
 - Working in this repo (incl. multi-agent rules): [CLAUDE.md](CLAUDE.md)
 - Branding and app icon: [branding/README.md](branding/README.md)
 
+## Security / TLS
+
+TLS uses a private CA the installer generates — see [docs/tls-ca.md](docs/tls-ca.md).
+
+## Support
+
+Self-hosted, standard tier (business-hours WIB, product bugs only) — see [SUPPORT.md](SUPPORT.md).
+
 ## Tech stack
 
 | Layer | Technology |

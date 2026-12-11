@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-125). D-054 to D-057 were never used (numbers skipped when work was
+(currently D-128). D-054 to D-057 were never used (numbers skipped when work was
 renumbered); nothing in the repo refers to them.
 
 ---
@@ -1777,3 +1777,30 @@ Security Scan (govulncheck) on `init` fails five stdlib vulnerabilities (GO-2026
 - **Change.** `backend/go.mod` `toolchain go1.26.11 -> go1.26.12`; `golang.org/x/net v0.63.0 -> v0.64.0`; `go mod tidy`. `backend/Dockerfile` and `infra/backup-offsite/Dockerfile` pin `ENV GOTOOLCHAIN=go1.26.12` on the builder stage so the floating `golang:1.26-alpine` tag cannot resolve to an older patch. No source code change: new x/net is wire-compatible for the HTTP/2 and IDNA paths we call.
 - **Policy fit.** Same shape as D-091 (Node 24 LTS) and the React 19 / Vite 8 bumps under TAQ-40: toolchain-only, isolated PR, no feature work. Supersedes the Go row in `docs/maintenance.md` (still "1.26") on the next sweep.
 - **Verification.** `go build ./...` and `go vet ./...` green locally on Windows with Go 1.26.11 (`GOTOOLCHAIN=local`). CI Security Scan on the PR branch must flip green on the merge commit; that is the acceptance gate.
+
+### D-125 - Public cert path: private CA only, no public/ACME cert in the shipped product ([TAQ-67](https://linear.app/taqyudin/issue/TAQ-67))
+- Status: accepted 2026-12-11.
+
+GARDA installs ship a **private CA** (`infra/scripts/certs.sh` → `ca.pem`, 10 years, name-constrained to `SERVER_HOST` + `localhost`). The server certificate is signed by that CA; every tablet and operator PC trusts the one `ca.pem`. We do **not** ship a public/ACME certificate in the default install because most real deployments run on a LAN hostname or IP where public CAs cannot issue, and because the private CA keeps the whole chain under the customer's control (self-hosted; no SSH-in, see D-127).
+
+- **Doc.** [docs/tls-ca.md](docs/tls-ca.md): how to generate `ca.crt` with `infra/scripts/certs.sh`, install it on Windows (`certmgr` → Trusted Root), macOS (Keychain → System → Always Trust) and Linux (`/usr/local/share/ca-certificates/` + `update-ca-certificates`), and verify the chain with `openssl s_client` or `curl --cacert`. README now links to it from the TLS section.
+- **ACME path kept.** A customer who runs on a public hostname can still swap in a Let's Encrypt cert; the procedure is in `docs/runbook.md` §6 (`scripts/acme.sh`, D-067). This decision is about the default install, not a prohibition.
+- **Related.** D-067 (ACME tooling on Pebble), D-053 (brand rename kept `securepatrol-ca.crt` filename), D-127 (support scope excludes operator-side deployment, including CA install on PCs).
+
+### D-126 - Licence enforcement model: trust-based, LICENSE only ([TAQ-68](https://linear.app/taqyudin/issue/TAQ-68))
+- Status: accepted 2026-12-11.
+
+No runtime licence check, no licence key, no hard gate. The product is governed by the proprietary [LICENSE](LICENSE) file and the `UNLICENSED` manifest (D-105). Supersedes the open "licence enforcement" question of TAQ-68 on the trust-based option.
+
+- **Why not a key.** GARDA is self-hosted; a hard gate would need a phone-home or an offline-licence file, both of which raise the deployment surface area the standard support tier (D-127) is explicitly not sized for. Audit and recourse are through the proprietary licence and the customer contract, not the code.
+- **Scope.** Applies to the GARDA product only. Third-party components keep their own licences (see `LICENSE` and each image's notice file, D-107).
+- **Related.** D-105 (proprietary licence + `UNLICENSED` manifest), D-107 (off-site backup image licence notices), D-127 (support scope).
+
+### D-127 - Support scope: Standard tier, business-hours WIB, product bugs only ([TAQ-69](https://linear.app/taqyudin/issue/TAQ-69))
+- Status: accepted 2026-12-11.
+
+One support tier: **Standard.** Response window Monday to Friday, 09:00 – 18:00 **WIB** (UTC+07:00). In scope: bugs in the GARDA product (backend, web, tablet). Out of scope: deployment, day-to-day operations, infrastructure, on-site physical security. The GARDA team **does not SSH into customer servers**; there is no managed tier — self-hosted installs are customer-operated (the customer holds root, backup keys and signer keys).
+
+- **Doc.** [SUPPORT.md](SUPPORT.md) at the repo root: tier, window, in/out of scope and escalation (open a GitHub Issue with version + repro + redacted logs). README links to it from the Support section.
+- **Why one tier.** Matches the licence model (D-126, trust-based) and the installer story (TAQ-35, D-096, one-command install the customer runs); a managed tier would need an operations SLA and a customer-access channel that D-125 and the private-CA story deliberately exclude.
+- **Related.** D-096 (one-command installer), D-105 / D-126 (licence), D-125 (private CA, customer-held keys).
