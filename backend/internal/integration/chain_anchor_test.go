@@ -667,3 +667,37 @@ func TestAnchorAuditEndpoint(t *testing.T) {
 		t.Fatalf("foreign realm: %d %s", r.status, r.raw)
 	}
 }
+
+// A site whose latest signed head is from an earlier local date still gets the
+// daily message, with a loud "No new seal today" line that names the last
+// known anchor. A silent skip would let an attacker who suppresses sealing
+// also suppress the alarm.
+func TestAnchorNoSealDaySendsPreviousAnchor(t *testing.T) {
+	a := newAnchorEnv(t)
+	s, _ := seedChain(t, a.pool, "Dormant")
+	a.exec(`UPDATE sites SET keycloak_realm = $2, timezone = 'Asia/Jakarta', config_json = '{"language":"en"}' WHERE id = $1`, s.site, realm1)
+	// Sign two days before today's anchor tick, in Jakarta — today will be a no-seal day.
+	sealedAt := tomorrowAt(t, "Asia/Jakarta", 2, 0).AddDate(0, 0, -2)
+	signAt(t, a.signer, s.site, sealedAt)
+	a.rule(s.site, "email", "dormant@example.test")
+
+	a.run(tomorrowAt(t, "Asia/Jakarta", 7, 0))
+	if n := a.count(`SELECT count(*) FROM notification_log WHERE site_id = $1 AND event_type = 'chain_anchor'`, s.site); n != 1 {
+		t.Fatalf("notification_log rows = %d, want 1 (no-seal day still records a row)", n)
+	}
+	a.deliver()
+	mails := a.smtp.mails("dormant@example.test")
+	if len(mails) != 1 {
+		t.Fatalf("mails = %d, want 1", len(mails))
+	}
+	var hash string
+	if err := a.pool.QueryRow(context.Background(),
+		`SELECT encode(entry_hash, 'hex') FROM signed_heads WHERE site_id = $1 ORDER BY seq DESC LIMIT 1`, s.site).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	want := "No new seal today. Last anchor: " + hash + " at " + sealedAt.In(mustZone(t, "Asia/Jakarta")).Format(time.RFC3339)
+	body := strings.Join(strings.Fields(strings.ReplaceAll(strings.ReplaceAll(mails[0], "=\r\n", ""), "=\n", "")), " ")
+	if !strings.Contains(body, want) {
+		t.Fatalf("mail body does not say %q:\n%s", want, body)
+	}
+}

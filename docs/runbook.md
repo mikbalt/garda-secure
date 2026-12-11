@@ -740,14 +740,16 @@ per site-local day as a copy outside the server. A client can later check
 their archived e-mail against the server's export with
 `garda-verify --anchor email.eml bundle.zip` (see `docs/chain-verification.md`).
 
-Configure recipients in *Settings â†’ Alert rules* like any other event:
+Configure recipients in *Settings -> Alert rules* like any other event:
 event `Daily anchor`, channel `email` and/or `whatsapp`, one rule per
-recipient. The scheduler sends from **06:00 site time**; a day without new
-signed records re-sends the same head. A site that was never signed sends
-nothing. Delivery uses the ordinary `notification_log` outbox and the
-TAQ-7 retry schedule (normal lane, ~43 minutes total) â€” a mail or WhatsApp
-outage longer than that drops *that* day's attempt; tomorrow's job sends
-the latest head again.
+recipient. The scheduler sends from **06:00 site time** for every active
+site. A day with no new seal still sends the message with a loud line
+("No new seal today. Last anchor: <hash> at <sealed_at>.") so a silent
+skip cannot hide a suppressed signer; a site that was never signed is
+skipped until the first seal lands. Delivery uses the ordinary
+`notification_log` outbox and the TAQ-7 retry schedule (normal lane,
+~43 minutes total) -- a mail or WhatsApp outage longer than that drops
+*that* day's attempt; tomorrow's job sends the latest head again.
 
 Operators can confirm a historic anchor without the client's e-mail:
 `GET /api/v1/audit/anchor/<site-id>/<yyyy-mm-dd>` (platform-admin of a signer

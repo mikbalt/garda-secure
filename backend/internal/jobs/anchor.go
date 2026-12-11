@@ -19,11 +19,14 @@ import (
 // By then the signer's hourly signing covers what was recorded the day before.
 const anchorFromHour = 6
 
-// SendAnchors queues the daily anchor of every site, once per site, local day
-// and recipient channel (TAQ-22, D-128). Delivery is the ordinary notification
-// pipeline: each enabled chain_anchor rule gets a notification_log row that
-// the worker sends through SMTP or WhatsApp Cloud (TAQ-7). A day without new
-// records re-sends the same head; a site never signed gets nothing.
+// SendAnchors queues the daily anchor of every active site, once per site,
+// local day and recipient channel (TAQ-22, D-128). Delivery is the ordinary
+// notification pipeline: each enabled chain_anchor rule gets a
+// notification_log row that the worker sends through SMTP or WhatsApp Cloud
+// (TAQ-7). A day that signed no new head still sends the message with a loud
+// "no new seal today" line and the last known anchor — a silent skip would
+// let an attacker who suppresses the signer also suppress the alarm. A site
+// that was never signed is skipped (nothing to quote yet).
 func (s *Scheduler) SendAnchors(ctx context.Context) error {
 	sites, err := repository.ListAllSites(ctx, s.pool)
 	if err != nil {
@@ -41,6 +44,9 @@ func (s *Scheduler) anchorSite(ctx context.Context, site *model.Site) error {
 	}
 	head, err := repository.LatestSignedHead(ctx, s.pool, site.ID)
 	if errors.Is(err, repository.ErrNotFound) {
+		// Bootstrap: a site that was never signed has no last anchor to quote,
+		// so the "no new seal today" line would be empty. One-time skip; the
+		// next daily tick after the first seal starts the cadence.
 		return nil
 	}
 	if err != nil {
@@ -61,8 +67,12 @@ func (s *Scheduler) anchorSite(ctx context.Context, site *model.Site) error {
 
 // anchorMessage renders the e-mail (subject + body with the AnchorBlock
 // garda-verify --anchor reads) and a short WhatsApp body for the same event.
+// When the latest signed head is older than `date` in the site's zone, both
+// bodies are prefixed with a line that names the gap and quotes the last
+// known anchor.
 func anchorMessage(site *model.Site, date string, h *repository.AnchorHead) (subject, body, waBody string) {
 	lang := site.Config().Language
+	noSealToday := h.SignedAt.In(site.Location()).Format("2006-01-02") != date
 	pending := h.ChainSeq - h.Seq
 	var note string
 	switch {
@@ -114,6 +124,17 @@ func anchorMessage(site *model.Site, date string, h *repository.AnchorHead) (sub
 	} else {
 		waBody = fmt.Sprintf("Anchor harian GARDA untuk %s pada %s.\nCatatan ter-anchor dimasukkan pada %s.\nHash ujung rantai: %s\nPeriksa (butuh email dan bundle ekspor):\n%s",
 			name, date, recorded, h.EntryHash, verify)
+	}
+	if noSealToday {
+		sealedISO := h.SignedAt.In(site.Location()).Format(time.RFC3339)
+		var warn string
+		if lang == "en" {
+			warn = fmt.Sprintf("No new seal today. Last anchor: %s at %s.", h.EntryHash, sealedISO)
+		} else {
+			warn = fmt.Sprintf("Tidak ada seal baru hari ini. Anchor terakhir: %s pada %s.", h.EntryHash, sealedISO)
+		}
+		body = warn + "\n\n" + body
+		waBody = warn + "\n" + waBody
 	}
 	return subject, body, waBody
 }
