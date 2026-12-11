@@ -1,4 +1,4 @@
-﻿// Package notification turns domain events into per-recipient deliveries
+// Package notification turns domain events into per-recipient deliveries
 // (notification_log rows) and dispatches them from the worker.
 //
 // Delivery is a transactional outbox (audit BE-R1): Stage writes the

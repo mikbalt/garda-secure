@@ -1,4 +1,4 @@
-﻿// Package handler implements the HTTP API.
+// Package handler implements the HTTP API.
 package handler
 
 import (
