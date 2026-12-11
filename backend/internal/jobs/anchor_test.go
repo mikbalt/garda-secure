@@ -77,6 +77,38 @@ func TestAnchorMessageDoesNotCallTheSigningDateTheEntryDay(t *testing.T) {
 	}
 }
 
+// A no-seal day (latest signed head is from an earlier site-local date) still
+// sends the message and prefixes both the e-mail body and the WhatsApp body
+// with a loud line that quotes the last known anchor. A seal day (same local
+// date) does not.
+func TestAnchorMessageNoSealTodaySaysSo(t *testing.T) {
+	const prefixEN, prefixID = "No new seal today. Last anchor: ", "Tidak ada seal baru hari ini. Anchor terakhir: "
+	for lang, prefix := range map[string]string{"en": prefixEN, "id": prefixID} {
+		site := &model.Site{ID: "s", Name: "Gate", Timezone: "Asia/Jakarta", ConfigJSON: json.RawMessage(`{"language":"` + lang + `"}`)}
+		h := anchorTestHead() // signed_at = 2026-12-08 03:00 UTC = 2026-12-08 10:00 Jakarta
+		// Day after the signing day in Jakarta: no new seal today.
+		_, body, wa := anchorMessage(site, "2026-12-09", h)
+		want := prefix + h.EntryHash + " at 2026-12-08T10:00:00+07:00."
+		if lang == "id" {
+			want = prefix + h.EntryHash + " pada 2026-12-08T10:00:00+07:00."
+		}
+		if !strings.Contains(body, want) {
+			t.Errorf("%s: e-mail body missing %q:\n%s", lang, want, body)
+		}
+		if !strings.Contains(wa, want) {
+			t.Errorf("%s: WA body missing %q:\n%s", lang, want, wa)
+		}
+		// Seal day: signed head in the same local date as the anchor tick.
+		_, body, wa = anchorMessage(site, "2026-12-08", h)
+		if strings.Contains(body, prefix) {
+			t.Errorf("%s: seal-day e-mail body has the no-seal prefix:\n%s", lang, body)
+		}
+		if strings.Contains(wa, prefix) {
+			t.Errorf("%s: seal-day WA body has the no-seal prefix:\n%s", lang, wa)
+		}
+	}
+}
+
 // WhatsApp body is a short plain-text summary with the verify command.
 func TestAnchorMessageWhatsAppIsShort(t *testing.T) {
 	site := &model.Site{ID: "s", Name: "Gate", Timezone: "Asia/Jakarta", ConfigJSON: json.RawMessage(`{"language":"en"}`)}
