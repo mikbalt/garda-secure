@@ -170,6 +170,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: nginx upstream allowlist (D-128; TAQ-10 PR 1)
+        # Encode D-128 structurally (pstack:principle-encode-lessons-in-structure):
+        # nginx upstreams are a closed allowlist and no directive may reach the
+        # host-agent (D-114/D-120). The script IS the gate — ran here on the real
+        # nginx.conf (must pass) and on a synthetic bad fixture (must fail), so a
+        # reviewer can see at review time that a regression breaks CI.
+        run: |
+          sh scripts/check-nginx-upstreams.sh nginx/nginx.conf
+          tmp=$(mktemp)
+          cat >"$tmp" <<'EOF'
+          upstream evil_backend { server agent:9999; }
+          server {
+            location /debug { proxy_pass http://evil_backend; }
+            location /sock  { proxy_pass http://unix:/srv/garda-agent/sock; }
+            location /res   { alias /srv/garda-agent/results/; }
+            location /lib   { root /var/lib/garda-host-agent/; }
+          }
+          EOF
+          if sh scripts/check-nginx-upstreams.sh "$tmp"; then
+            echo "allowlist gate accepted a bad config" >&2
+            rm -f "$tmp"; exit 1
+          fi
+          rm -f "$tmp"
       - name: nginx -t (edge, incl. generated includes; web container; infra-only)
         run: |
           mkdir -p /tmp/certs

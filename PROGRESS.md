@@ -19,6 +19,7 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 | TAQ-25 PR 6: web client screens + realm-list leak fix (TBD #1 option a) | `mikbalt/taq-25-pr6-web` | 2026-12-09 | PR #134 (D-113; renumbered from D-111 after rebase, see D-112's reference to the closed PR #130); web + i18n only, no migration; `lint/typecheck/test/build` green; follow-ups: manual pass in `dev:demo` + against a real stack before merge |
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
+| TAQ-10 PR 1 of 4: nginx upstream allowlist CI grep (D-128) | `mikbalt/taq-10-ci` | 2026-12-11 | Branch `mikbalt/agent-mikbalt-taq-10`; touches `.github/workflows/ci-infra.yml`, new `infra/scripts/check-nginx-upstreams.sh`, DECISIONS.md. No migration. Encodes the D-114/D-120 invariant structurally (closed allowlist: `api_backend`, `web_frontend`, `keycloak_backend`, `minio_backend`; refuses `/srv/garda-agent/*` and `unix:` targets). PRs 2–4 (prev-leaf slot, systemd timer, runbook) will be filed separately |
 
 ## Migration numbers
 
