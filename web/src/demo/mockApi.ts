@@ -15,6 +15,7 @@ import type {
   MonthlyRecapRow,
   PatrolRoute,
   PatrolSession,
+  PayrollRule,
   SessionProgress,
   SessionSummary,
   Severity,
@@ -814,6 +815,46 @@ on('DELETE', '/notifications/rules/:id', ({ params }) => {
   return null
 })
 on('GET', '/notifications/log', ({ query }) => w.log.filter((l) => (!query.site_id || l.site_id === query.site_id) && (!query.status || l.status === query.status)))
+
+// Payroll rules (TAQ-33 PR 1, D-133): one list per client; no stored client-side
+// means an empty list, same as the backend.
+on('GET', '/payroll/rules', ({ query }) => {
+  const site = w.sites.find((s) => s.id === query.site_id)
+  if (!site?.client_org_id) return []
+  const rules = w.payrollRules ?? []
+  return rules.filter((r) => r.client_id === site.client_org_id)
+})
+on('POST', '/payroll/rules', ({ body }) => {
+  const b = body as Partial<PayrollRule> & { site_id?: string; scope?: 'client' | 'site' | 'guard_group' }
+  const site = w.sites.find((s) => s.id === b.site_id)
+  if (!site) throw { response: { status: 404, data: { error: 'not found' } } }
+  if (!site.client_org_id) throw { response: { status: 400, data: { error: 'site has no client', code: 'site_without_client' } } }
+  const scope = b.scope ?? 'client'
+  const row: PayrollRule = {
+    id: uid(),
+    client_id: site.client_org_id,
+    site_id: scope === 'site' ? site.id : undefined,
+    guard_group_id: scope === 'guard_group' ? b.guard_group_id : undefined,
+    rule_kind: b.rule_kind!,
+    params: b.params!,
+    valid_from: b.valid_from!,
+    valid_to: b.valid_to ?? undefined,
+    created_by: 'demo/admin',
+    created_at: iso(now()),
+  }
+  ;(w.payrollRules ??= []).push(row)
+  return row
+})
+on('PUT', '/payroll/rules/:id', ({ params, body }) => {
+  const r = (w.payrollRules ?? []).find((x) => x.id === params.id)
+  if (!r) throw { response: { status: 404, data: { error: 'not found' } } }
+  const b = body as Partial<PayrollRule>
+  return Object.assign(r, { params: b.params!, valid_from: b.valid_from!, valid_to: b.valid_to ?? undefined })
+})
+on('DELETE', '/payroll/rules/:id', ({ params }) => {
+  w.payrollRules = (w.payrollRules ?? []).filter((r) => r.id !== params.id)
+  return null
+})
 on('POST', '/notifications/log/:id/retry', ({ params }) => {
   Object.assign(byId(w.log, params.id), { status: 'queued', last_error: undefined })
   return { status: 'queued' }

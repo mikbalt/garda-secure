@@ -213,6 +213,14 @@ func (h *Handler) Register(api fiber.Router) {
 	rep.Get("/scorecard", web(rolesWeb...), h.reportScorecard)
 	rep.Put("/scorecard/targets", web(rolesAdmin...), h.setScorecardTargets)
 
+	// Payroll rules (TAQ-33 PR 1, D-133): admin per realm; rules belong to the
+	// client of the site named in site_id and are visible when the site is.
+	pay := api.Group("/payroll", web(rolesAdmin...))
+	pay.Get("/rules", h.listPayrollRules)
+	pay.Post("/rules", h.createPayrollRule)
+	pay.Put("/rules/:id", h.updatePayrollRule)
+	pay.Delete("/rules/:id", h.deletePayrollRule)
+
 	api.Get("/dashboard/summary", web(rolesWeb...), h.dashboardSummary)
 
 	// Install-wide settings, ops alerts and backups: platform-admin only
