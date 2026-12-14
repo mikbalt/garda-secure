@@ -20,6 +20,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
 | TAQ-22: daily anchor through the TAQ-7 pipeline | `mikbalt/taq-22-anchor` | 2026-12-11 | PR #128 reworked after TAQ-7 landed (D-131). Chain anchor now stages through `Notifier.Stage` with email AND/OR WhatsApp, no bespoke mailer and no `export_audit` rows; adds `GET /audit/anchor/:site/:date` for a platform-admin lookup. No migration (earlier draft's 022 dropped). Integration test rebuilt against the SMTP catcher; WhatsApp path covered by a notification_log row shape check |
+| TAQ-40 PR 5: Recharts 2.15.4 -> 3.x on `web/` | `mikbalt/taq-40-5-recharts-3` | 2026-12-14 | Branch `mikbalt/taq-40-5-recharts-3`; only `WeeklyChart` and its test/e2e locator touch recharts. No migration |
 
 ## Migration numbers
 
