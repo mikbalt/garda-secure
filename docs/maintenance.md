@@ -54,7 +54,7 @@ selalu sebelum tanggal *end of life*-nya:
 | Recharts (grafik beranda) | 2.15 | 3 | Seri 2.x tidak lagi dirawat; ada perubahan API |
 | Vite | 8 | major berikutnya | CI memeriksa hasil build dengan `web/scripts/check-build.mjs`; browser minimum diatur di `build.target` (D-095) |
 | Zod / Tailwind | — / 4 | — / major berikutnya | Tailwind 4.3.5 via `@tailwindcss/vite`, CSS entry pakai `@import 'tailwindcss'` + `@config` (D-132). Zod tidak dipakai di repo ini |
-| Flutter (tablet) | 3.47 | rilis stabil berikutnya, ±2× setahun | Samakan `FLUTTER_VERSION` di `ci-mobile.yml` dengan versi di laptop developer (`flutter --version`) |
+| Flutter (tablet) | 3.50 | rilis stabil berikutnya, ±2× setahun | Samakan `FLUTTER_VERSION` di `ci-mobile.yml` dengan versi di laptop developer (`flutter --version`) |
 | Push tablet (FCM) | registration token | Firebase Installation ID (`register()`) | API lama ditandai usang di firebase_messaging 17; ubah backend + aplikasi bersamaan (D-058) |
 | Redis | 7 | 8 | Uji worker notifikasi |
 | Grafana | 12 | 13 | Dashboard dicek ulang |
