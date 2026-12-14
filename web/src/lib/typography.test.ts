@@ -10,11 +10,11 @@ const fonts = tailwind.theme?.extend?.fontFamily as Record<string, string[]>
 
 describe('typography', () => {
   it('imports only latin Plex files from the bundle', () => {
-    const imports = [...css.matchAll(/@import\s+'([^']+)'/g)].map((m) => m[1])
-    expect(imports.length).toBeGreaterThan(0)
-    for (const i of imports) expect(i).toMatch(/^@fontsource\/ibm-plex-(sans|mono)\/latin-\d{3}\.css$/)
-    expect(imports.some((i) => i.includes('ibm-plex-sans'))).toBe(true)
-    expect(imports.some((i) => i.includes('ibm-plex-mono'))).toBe(true)
+    const fontImports = [...css.matchAll(/@import\s+'(@fontsource[^']+)'/g)].map((m) => m[1])
+    expect(fontImports.length).toBeGreaterThan(0)
+    for (const i of fontImports) expect(i).toMatch(/^@fontsource\/ibm-plex-(sans|mono)\/latin-\d{3}\.css$/)
+    expect(fontImports.some((i) => i.includes('ibm-plex-sans'))).toBe(true)
+    expect(fontImports.some((i) => i.includes('ibm-plex-mono'))).toBe(true)
   })
 
   it('has no Inter left', () => {

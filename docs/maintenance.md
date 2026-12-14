@@ -53,7 +53,7 @@ selalu sebelum tanggal *end of life*-nya:
 | React | 19 | major berikutnya | `overrides` di `web/package.json` menyamakan `react-is` milik recharts dengan React (D-093) |
 | Recharts (grafik beranda) | 2.15 | 3 | Seri 2.x tidak lagi dirawat; ada perubahan API |
 | Vite | 8 | major berikutnya | CI memeriksa hasil build dengan `web/scripts/check-build.mjs`; browser minimum diatur di `build.target` (D-095) |
-| Zod / Tailwind | 3 / 3 | 4 / 4 | Tailwind 4 juga menghapus temuan `npm audit` di tools build |
+| Zod / Tailwind | — / 4 | — / major berikutnya | Tailwind 4.3.5 via `@tailwindcss/vite`, CSS entry pakai `@import 'tailwindcss'` + `@config` (D-132). Zod tidak dipakai di repo ini |
 | Flutter (tablet) | 3.47 | rilis stabil berikutnya, ±2× setahun | Samakan `FLUTTER_VERSION` di `ci-mobile.yml` dengan versi di laptop developer (`flutter --version`) |
 | Push tablet (FCM) | registration token | Firebase Installation ID (`register()`) | API lama ditandai usang di firebase_messaging 17; ubah backend + aplikasi bersamaan (D-058) |
 | Redis | 7 | 8 | Uji worker notifikasi |
