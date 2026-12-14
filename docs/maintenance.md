@@ -51,7 +51,7 @@ selalu sebelum tanggal *end of life*-nya:
 |---|---|---|---|
 | Node (build web) | 24 LTS | LTS berikutnya | Node 24 habis dukungan April 2028. Samakan `ci-web.yml`, `web/Dockerfile`, dan `@types/node` (D-091) |
 | React | 19 | major berikutnya | `overrides` di `web/package.json` menyamakan `react-is` milik recharts dengan React (D-093) |
-| Recharts (grafik beranda) | 2.15 | 3 | Seri 2.x tidak lagi dirawat; ada perubahan API |
+| Recharts (grafik beranda) | 3.11 | major berikutnya | `ResponsiveContainer` v3 mengukur lewat `clientWidth/clientHeight` + `ResizeObserver`, fake di `WeeklyChart.test.tsx` mengikuti bentuk itu |
 | Vite | 8 | major berikutnya | CI memeriksa hasil build dengan `web/scripts/check-build.mjs`; browser minimum diatur di `build.target` (D-095) |
 | Zod / Tailwind | — / 4 | — / major berikutnya | Tailwind 4.3.5 via `@tailwindcss/vite`, CSS entry pakai `@import 'tailwindcss'` + `@config` (D-132). Zod tidak dipakai di repo ini |
 | Flutter (tablet) | 3.50 | rilis stabil berikutnya, ±2× setahun | Samakan `FLUTTER_VERSION` di `ci-mobile.yml` dengan versi di laptop developer (`flutter --version`) |
