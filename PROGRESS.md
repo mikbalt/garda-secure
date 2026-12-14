@@ -20,6 +20,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
 | TAQ-22: daily anchor through the TAQ-7 pipeline | `mikbalt/taq-22-anchor` | 2026-12-11 | PR #128 reworked after TAQ-7 landed (D-131). Chain anchor now stages through `Notifier.Stage` with email AND/OR WhatsApp, no bespoke mailer and no `export_audit` rows; adds `GET /audit/anchor/:site/:date` for a platform-admin lookup. No migration (earlier draft's 022 dropped). Integration test rebuilt against the SMTP catcher; WhatsApp path covered by a notification_log row shape check |
+| TAQ-33 PR 1 of 3: payroll rule model + CRUD + settings tab (M4 payroll) | `mikbalt/feat-payroll-rule-model` | 2026-12-14 | Branch `mikbalt/feat-payroll-rule-model`; migration 022 `payroll_rules`; shared-file claims: `web/src/App.tsx` (one-line route), `web/src/types/index.ts` (`PayrollRule`), `web/src/lib/roles.ts` (`editPayrollRules`), `web/src/i18n/{admin.en,admin.id}.ts` (`adm.set.payroll*`/`adm.pay.*`), `web/src/demo/mockApi.ts` (rule fixtures + routes), `DECISIONS.md` (D-132). PR 2 compute + recap, PR 3 override are out of scope |
 
 ## Migration numbers
 
@@ -46,7 +47,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 019 | shift_no_overlap (TAQ-30) | `mikbalt/taq-30-rostering` | pushed |
 | 020 | guard_sites (TAQ-30) | `mikbalt/taq-30-rostering` | pushed |
 | 021 | guard_deactivated_at (TAQ-66) | `mikbalt/taq-66-sos` | PR #127 |
-| 022 | *(next free)* | | |
+| 022 | payroll_rules (TAQ-33 PR 1) | `mikbalt/feat-payroll-rule-model` | claimed |
+| 023 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
