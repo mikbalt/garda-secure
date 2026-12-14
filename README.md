@@ -59,6 +59,8 @@ Tablet, Night Desk design — lock / PIN, home and patrol running (see
 - **One-command install on a fresh Ubuntu server:** [`install.sh`](install.sh)
 - **Operations runbook** — install, TLS and Keycloak, backups and restore drill,
   deploy and rollback, monitoring: [docs/runbook.md](docs/runbook.md)
+- **Operator and maintenance guide** (non-dev, plain English / Bahasa Indonesia):
+  [docs/operator-guide.md](docs/operator-guide.md) ([ID](docs/operator-guide.id.md))
 - **Bring the stack up by hand:** the `up` target in [infra/Makefile](infra/Makefile)
   (preflight, start services, configure Keycloak)
 
