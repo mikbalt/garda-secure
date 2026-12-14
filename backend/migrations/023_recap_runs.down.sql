@@ -1,5 +1,12 @@
--- Reverse of 023. Restore chain_record_hash and chain_record_site to the 011
--- shape (no payroll_close), revert the kind CHECK, drop recap_runs.
+-- rollback: lossy
+-- loses: recap_runs (every payroll close seal; the chain entries referencing
+--        them would fail chain_first_break). PR 3 overrides also depend on
+--        this table. record_chain's payroll_close entries are kept (the
+--        kind CHECK is reverted so new ones cannot land, but old rows stay)
+--        and will read as "unknown chain record kind" on a verify pass; a
+--        production rollback needs a manual DELETE of those rows first.
+-- Reverse of 023: restore chain_record_hash and chain_record_site to the
+-- 011 shape (no payroll_close), revert the kind CHECK, drop recap_runs.
 
 CREATE OR REPLACE FUNCTION chain_record_hash(p_kind TEXT, p_id UUID) RETURNS BYTEA
     LANGUAGE plpgsql STABLE
