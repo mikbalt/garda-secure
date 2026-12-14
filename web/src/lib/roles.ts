@@ -88,6 +88,8 @@ export const CAPABILITIES = {
    * fresh too — see `canStartUpdate` below.
    */
   startUpdate: PLATFORM,
+  /** Payroll rules under the site's client (TAQ-33 PR 1, D-133). */
+  editPayrollRules: ADMIN,
 } satisfies Record<string, Role[]>
 
 export type Capability = keyof typeof CAPABILITIES

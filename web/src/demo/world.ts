@@ -16,6 +16,7 @@ import type {
   NotificationLogEntry,
   NotificationRule,
   OpsRule,
+  PayrollRule,
   PatrolRoute,
   PatrolSession,
   Shift,
@@ -53,6 +54,8 @@ export interface World {
   defects: DefectReport[]
   visitors: VisitorLog[]
   rules: NotificationRule[]
+  /** Payroll rules (TAQ-33 PR 1, D-133); absent on worlds saved before the feature. */
+  payrollRules?: PayrollRule[]
   log: NotificationLogEntry[]
   backups: Backup[]
   channels: ChannelSettings

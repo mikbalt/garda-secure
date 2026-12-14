@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { Activity, BellRing, Briefcase, Building2, DatabaseBackup, History, Send, ServerCog, Settings2, Siren, Tablet, type LucideIcon } from 'lucide-react'
+import { Activity, BellRing, Briefcase, Building2, DatabaseBackup, History, Send, ServerCog, Settings2, Siren, Tablet, Wallet, type LucideIcon } from 'lucide-react'
 import { apiGet } from '../api/client'
 import { PageHeader } from '../components/ui/States'
 import { useAuth } from '../hooks/useAuth'
@@ -10,6 +10,7 @@ import { useI18n, type Key } from '../i18n/context'
 import { SitesTab } from './settings/SitesTab'
 import { ClientsTab } from './settings/ClientsTab'
 import { DevicesTab } from './settings/DevicesTab'
+import { PayrollTab } from './settings/PayrollTab'
 import { RulesTab } from './settings/RulesTab'
 import { ChannelsTab } from './settings/ChannelsTab'
 import { LogTab } from './settings/LogTab'
@@ -19,7 +20,7 @@ import { OpsRulesTab } from './settings/OpsRulesTab'
 import { PlatformInfo } from './settings/PlatformInfo'
 import type { Device, NotificationLogEntry } from '../types'
 
-type TabKey = 'sites' | 'clients' | 'devices' | 'rules' | 'log' | 'channels' | 'ops' | 'opslog' | 'backups' | 'system' | 'platform'
+type TabKey = 'sites' | 'clients' | 'devices' | 'rules' | 'log' | 'channels' | 'ops' | 'opslog' | 'backups' | 'system' | 'platform' | 'payroll'
 
 const PLATFORM_KEYS: TabKey[] = ['channels', 'ops', 'opslog', 'backups', 'system']
 
@@ -40,6 +41,7 @@ const SECTIONS: Section[] = [
   { key: 'clients', icon: Briefcase, label: 'adm.set.clients', desc: 'adm.set.clientsDesc', group: 'adm.set.groupSetup', audience: 'realm' },
   { key: 'devices', icon: Tablet, label: 'adm.set.devices', desc: 'adm.set.devicesDesc', group: 'adm.set.groupSetup', audience: 'realm' },
   { key: 'rules', icon: BellRing, label: 'adm.set.rules', desc: 'adm.set.rulesDesc', group: 'adm.set.groupNotif', audience: 'realm' },
+  { key: 'payroll', icon: Wallet, label: 'adm.set.payroll', desc: 'adm.set.payrollDesc', group: 'adm.set.groupNotif', audience: 'realm' },
   { key: 'log', icon: History, label: 'adm.set.log', desc: 'adm.set.logDesc', group: 'adm.set.groupNotif', audience: 'realm' },
   // Install-wide (D-025/D-032): platform-admin only.
   { key: 'channels', icon: Send, label: 'adm.set.channels', desc: 'adm.set.channelsDesc', group: 'plat.group', audience: 'platform' },
@@ -198,6 +200,7 @@ export default function Settings() {
           {tab === 'clients' && <ClientsTab />}
           {tab === 'devices' && <DevicesTab />}
           {tab === 'rules' && <RulesTab />}
+          {tab === 'payroll' && <PayrollTab />}
           {tab === 'log' && <LogTab />}
           {tab === 'channels' && <ChannelsTab />}
           {tab === 'ops' && <OpsRulesTab />}

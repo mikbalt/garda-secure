@@ -155,6 +155,13 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/notifications/rules", path: "/notifications/rules?site_id={site}"},
 		{route: "GET /api/v1/notifications/log", path: "/notifications/log?site_id={site}", has: "{logRow}"},
 		{route: "GET /api/v1/flags", path: "/flags?site_id={site}&" + span},
+		// Payroll rules (TAQ-33 PR 1, D-133): one list under the site's client;
+		// without a client_org the list is empty and a create refuses with
+		// site_without_client.
+		{route: "GET /api/v1/payroll/rules", path: "/payroll/rules?site_id={site}", has: "-"},
+		{route: "POST /api/v1/payroll/rules", path: "/payroll/rules", body: map[string]any{"site_id": "{site}", "scope": "client", "rule_kind": "overtime_daily", "params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 400, has: "-"},
+		{route: "PUT /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", body: map[string]any{"params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 404, has: "-"},
+		{route: "DELETE /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", own: 404, has: "-"},
 
 		// Tablet writes before the route is changed under the session.
 		{route: "POST /api/v1/device/guard-sessions", path: "/device/guard-sessions", body: map[string]any{"guard_id": "{guard}", "pin": "4826"}, tablet: true, has: "{guard}"},

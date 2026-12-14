@@ -18,6 +18,29 @@ export interface Me {
   sites_restricted?: boolean
 }
 
+// ── Payroll rules (TAQ-33 PR 1, D-133) ──────────────────────────────────────
+
+export type PayrollRuleKind =
+  | 'overtime_daily'
+  | 'overtime_weekly'
+  | 'night_diff'
+  | 'holiday_multiplier'
+  | 'shift_allowance'
+
+export interface PayrollRule {
+  id: string
+  client_id: string
+  site_id?: string
+  guard_group_id?: string
+  rule_kind: PayrollRuleKind
+  /** Shape depends on `rule_kind`; see the migration 022 CHECK. */
+  params: Record<string, number | string>
+  valid_from: string
+  valid_to?: string
+  created_by: string
+  created_at: string
+}
+
 // ── Sites ────────────────────────────────────────────────────────────────────
 
 export interface SiteConfig {
