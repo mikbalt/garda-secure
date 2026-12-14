@@ -212,6 +212,9 @@ func (h *Handler) Register(api fiber.Router) {
 	rep.Get("/patrol-compliance", web(rolesOpsCli...), h.reportPatrolCompliance)
 	rep.Get("/scorecard", web(rolesWeb...), h.reportScorecard)
 	rep.Put("/scorecard/targets", web(rolesAdmin...), h.setScorecardTargets)
+	// Payroll monthly is for internal staff; client-readonly sees attendance
+	// only (D-109 hides pay-sensitive data from client users).
+	rep.Get("/payroll/monthly", web(rolesStaff...), h.reportPayrollMonthly)
 
 	// Payroll rules (TAQ-33 PR 1, D-133): admin per realm; rules belong to the
 	// client of the site named in site_id and are visible when the site is.

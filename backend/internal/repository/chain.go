@@ -10,7 +10,9 @@ import (
 	"github.com/securepatrol/backend/internal/signer"
 )
 
-// Kinds of records in the per-site hash chain (migration 011, TAQ-17).
+// Kinds of records in the per-site hash chain (migration 011 TAQ-17;
+// payroll_close is migration 023 TAQ-33 PR 2). ChainPayrollClose is declared
+// in recap_run.go where its append path lives.
 const (
 	ChainAttendance        = "attendance"
 	ChainScan              = "scan"
