@@ -50,6 +50,8 @@ Result and exit code:
 | `RANGE MISMATCH` | 10 | The bundle does not cover the range you gave with `--expect-from` / `--expect-to`: it was made for other dates, it starts from a head signed after your range began, or its newest signed head is older than the end of your range. **Not valid.** |
 | `RANGE NOT AUTHENTICATED` | 11 | The chain and the signatures hold, but you gave no `--expect-from` / `--expect-to`, so the range is only what the exporter says (a bundle cut at an older signed head, started late, or an old genuine one looks the same). Give the range, or accept it knowingly with `--no-range-check` (exit 0, printed as `VALID (range not checked)`). **Not valid.** |
 | `UNVERIFIED RECORDS ACCEPTED` | 12 | As 8, but you passed `--allow-unverified-records`. Not exit 0 on purpose: a flag added out of habit must not turn it into a pass. |
+| `ANCHOR MISMATCH` | 13 | The bundle contradicts an anchor email you gave with `--anchor`: the entry at that number is a different one (the past was rewritten), the chain is now shorter than it was, or the anchor is for another site, was edited, or was signed by a key you did not pin. **Not valid.** |
+| `ANCHOR NOT COVERED` | 14 | Everything in the bundle holds, but it does not reach the anchor's entry (made for earlier or later days). Export a range that includes the anchor's date. **Not valid.** |
 
 Besides the result the tool prints when the newest signed head was signed and when the bundle was exported
 (by the exporter's clock), and warns when the bundle is older than `--max-age`: an old bundle is still
@@ -63,6 +65,72 @@ Check a day once it is over (export again after midnight: the new head is signed
 
 Write down the **bundle sha256** that the tool prints. If you later get the same range again,
 the same hash means the same bundle.
+
+## The daily anchor email
+
+Once a day, from 06:00 in the site's time zone, GARDA can email the **anchor** of a site to the addresses you choose: the newest
+signed head of its record chain (site, entry number, hash, signing time, signer key fingerprint, signature). It is a copy that
+lives in your mailbox, outside the server. Email only. Turn it on under *Settings -> Notification rules -> Daily anchor email*,
+per site.
+
+**Keep the emails** (a mailbox folder is enough). To compare later:
+
+1. Ask for the export bundle of the site that includes **the date the email names in its check instructions**: the day the anchored
+   record was entered. It is not necessarily the date of the email: on a quiet site the last record can be days older. (An email with
+   a `WARNING` can only name the day the entry was signed, and says so.)
+2. Save the email as a file (`.eml`, "download original"), or copy its text from `-----BEGIN GARDA ANCHOR-----` to
+   `-----END GARDA ANCHOR-----` into a text file.
+3. Run (this is the command in the email):
+
+```
+garda-verify --pin <fingerprint> --no-range-check --anchor anchor.eml garda-chain-...zip
+```
+
+**It passes only with both** `RESULT: VALID (range not checked)` **and** `Anchor ... MATCH`. One is not enough: a chain that breaks
+after the anchored entry prints `MATCH` and `RESULT: BROKEN`.
+
+**What this checks, and what it does not.** `MATCH` shows that the chain up to the email's entry number is the one that existed when
+the email was sent. It does not check older records: an export starts at a signed head before its first day, and only the records
+in it are compared with their hashes. A record of an earlier day edited in the database passes the command above.
+
+**To check older records,** ask for an export that **starts on the day they were entered and ends on the date the email names**, and
+run the same command; it must pass the same way. One export covers at most 93 days. For a longer period, take as many exports as
+it needs, with no day left out (let each start on the last day of the one before): the one that holds the email's date is checked
+with the command above, the others without `--anchor` (`garda-verify --pin <fingerprint> --no-range-check older.zip`), and every one
+must say `RESULT: VALID (range not checked)`. Only the export that reaches the email's entry is compared with the email, and the
+tool does not check that two exports join.
+
+A correction made in GARDA is added as a newer entry after the email's, so it does not turn `MATCH` into anything else.
+
+To prove a period as well, replace `--no-range-check` with the dates, for example:
+
+```
+garda-verify --pin <fingerprint> --expect-from 2026-11-01 --expect-to 2026-11-30 --anchor anchor.eml garda-chain-...zip
+```
+
+The expected range can only pass when the bundle holds a head signed **after** `--expect-to` ended. On a site that recorded nothing
+since, no such head exists and the answer is `RANGE MISMATCH` although the anchor says `MATCH`: end the range a day earlier, or use
+`--no-range-check`. With an expected range the passing line is `RESULT: VALID`.
+
+`--anchor` can be repeated, one per email. Each is reported on its own `Anchor` line as `MATCH`, `MISMATCH`, `NOT COVERED` or
+`NOT CHECKED` (the bundle is unusable, or its chain breaks at or before the anchored entry, so no match can be claimed).
+Use the fingerprint you were given at installation, **not** the one written in the email.
+
+What it adds: a chain that was cut, or rewritten up to the email's entry, **after the email left**, even by someone who holds the
+signer key and signed it again, no longer matches the email. What it does not add:
+
+* Records made after the last anchor you hold are not covered by it.
+* An email that does not arrive proves nothing by itself, but it is worth asking about: a stopped worker, a mail problem, or someone
+  who changed the recipients all look the same. A day without new records still gets an email, with the same entry number.
+* A note in the email says when entries newer than the anchor were not signed yet (usually the signer was down).
+* If the database is restored from a backup, records made after that backup are gone and anchors sent in between show
+  `MISMATCH`. That is correct: ask the vendor to explain it in writing.
+* A message can arrive twice (the server stopped between handing it to the mail server and noting it).
+* A deactivated site or client, or a removed recipient, gets nothing, also for an email that was already waiting to be retried.
+* Recipients are plain addresses. **Deactivating a user account does not stop the email**: only removing the rule, or deactivating
+  the site or the client, does.
+* If the signed entry is no longer in the records as signed (removed or changed), the email says so with a `WARNING`.
+* A day on which the server's worker was down from 06:00 to midnight gets no email, and none is sent later.
 
 ## What a valid result tells you
 
@@ -128,6 +196,10 @@ Every bundle and proof pack (made on request, read from the kept copies, or kept
 `signing` (how the fresh head was got: `signed`, `reused`, `unreachable`, `refused`, `not_configured`, or `stored`) and a short detail. It holds no record
 content, and never the signer's own error text. Requests turned away because the user already has an export running or started too many in a minute are not exports and are not recorded. The monthly job's rows (kind `scheduled`, actor `system`) are the final kept proof pack and failures only; they are left out of the list unless asked for (`kind=scheduled` or `include_system=true`; `actor` and `kind` also filter). `GET /api/v1/sites/<site>/chain/exports` lists the rows (admin, supervisor of the site's realm; another realm's site is 404). A bundle is not
 sent unless its row was written.
+
+Every delivery attempt of the daily anchor email is a row too (kind `anchor`, actor `system`, result `ok` or `failed`), with the
+recipient, entry number, hash and attempt number in the detail. A failed attempt is retried after 30 s, 2, 10 and 30 minutes, then
+hourly, 24 attempts in all (about 20 hours). Like the monthly job's rows they are listed with `kind=anchor` or `include_system=true`.
 
 ## Bundle format (`garda-chain-bundle/v1`)
 

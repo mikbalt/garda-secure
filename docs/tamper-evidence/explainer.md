@@ -33,6 +33,11 @@ after the last signature, for records whose later change is outside the file, or
 The monthly proof-pack PDF repeats this check and prints the steps, but it is the server checking itself. The client's own check is
 the one that counts **[P1]**.
 
+**A copy in your own mailbox.** If you turn it on, Garda emails you once a day the fingerprint of the newest signed record of each
+site. Keep those emails. `garda-verify --anchor` compares a later export with them, so a record chain cut, or rewritten up to the email's
+entry, after the email left shows, even if it was signed again **[G9]**. The email alone does not check older records: for that the
+export must cover the days they were entered. Nothing after the email you hold is covered.
+
 ## What this does NOT guarantee
 
 | | |
