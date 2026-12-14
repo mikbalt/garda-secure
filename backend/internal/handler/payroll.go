@@ -26,7 +26,7 @@ type payrollRuleBody struct {
 	GuardGroupID *string         `json:"guard_group_id,omitempty"`
 	RuleKind     string          `json:"rule_kind"`
 	Params       json.RawMessage `json:"params"`
-	ValidFrom    string          `json:"valid_from"`      // YYYY-MM-DD, site-local
+	ValidFrom    string          `json:"valid_from"` // YYYY-MM-DD, site-local
 	ValidTo      *string         `json:"valid_to,omitempty"`
 }
 

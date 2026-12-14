@@ -14,11 +14,11 @@ import (
 type RuleKind string
 
 const (
-	OvertimeDaily      RuleKind = "overtime_daily"
-	OvertimeWeekly     RuleKind = "overtime_weekly"
-	NightDiff          RuleKind = "night_diff"
-	HolidayMultiplier  RuleKind = "holiday_multiplier"
-	ShiftAllowance     RuleKind = "shift_allowance"
+	OvertimeDaily     RuleKind = "overtime_daily"
+	OvertimeWeekly    RuleKind = "overtime_weekly"
+	NightDiff         RuleKind = "night_diff"
+	HolidayMultiplier RuleKind = "holiday_multiplier"
+	ShiftAllowance    RuleKind = "shift_allowance"
 )
 
 // Kinds is every valid rule kind, in the order the UI lists them.
