@@ -4,16 +4,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../i18n/I18nProvider'
 import WeeklyChart from './WeeklyChart'
 
-// recharts draws nothing without a size; jsdom has no layout.
+// recharts draws nothing without a size; jsdom has no layout. In v3
+// ResponsiveContainer reads clientWidth/clientHeight (content-box) on every
+// ResizeObserver tick, so we both stub the observer and give the element a
+// real client box.
 beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      observe() {}
+      private cb: ResizeObserverCallback
+      constructor(cb: ResizeObserverCallback) {
+        this.cb = cb
+      }
+      observe(target: Element) {
+        this.cb(
+          [{ target, contentRect: { width: 600, height: 300 } } as ResizeObserverEntry],
+          this as unknown as ResizeObserver
+        )
+      }
       unobserve() {}
       disconnect() {}
     }
   )
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 300))
 })
 
@@ -31,7 +45,10 @@ describe('WeeklyChart', () => {
         />
       </I18nProvider>
     )
-    await vi.waitFor(() => expect(container.querySelectorAll('path.recharts-rectangle')).toHaveLength(5))
+    // v3 animates bars from zero size; give the frames room to settle.
+    await vi.waitFor(() => expect(container.querySelectorAll('path.recharts-rectangle')).toHaveLength(5), {
+      timeout: 4000,
+    })
   })
 })
 
