@@ -100,6 +100,7 @@ func (h *Handler) proofPack(c *fiber.Ctx) error {
 	}
 	_ = tx.Rollback(c.Context())
 	data.ForClient = clientView(c)
+	data.Brand = h.siteBrand(c, site)
 	pdf, err := proofpack.Compose(data, lang).Render(now.In(site.Location()))
 	if err != nil {
 		return fail(err)

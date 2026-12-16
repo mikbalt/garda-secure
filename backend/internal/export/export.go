@@ -41,6 +41,7 @@ type Table struct {
 	Rows     [][]any
 	// Generated is printed in the PDF footer (site-local time).
 	Generated time.Time
+	Brand     *Brand // PDF header; nil = none
 }
 
 // Formats.

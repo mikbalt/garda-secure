@@ -62,6 +62,24 @@ type ClientOrg struct {
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"created_at"`
 	SiteCount int       `json:"site_count"`
+	// Brand (D-140); all empty = GARDA's own look.
+	BrandName       *string `json:"brand_name,omitempty"`
+	BrandPrimaryHex *string `json:"brand_primary_hex,omitempty"` // #RRGGBB
+	BrandLogoKey    *string `json:"-"`
+	BrandLogoURL    string  `json:"brand_logo_url,omitempty"` // pre-signed, filled by the handler
+}
+
+// Branded reports whether the client has a brand of its own.
+func (c *ClientOrg) Branded() bool {
+	return c.BrandName != nil || c.BrandPrimaryHex != nil || c.BrandLogoKey != nil
+}
+
+// DisplayName is the name shown with the brand.
+func (c *ClientOrg) DisplayName() string {
+	if c.BrandName != nil {
+		return *c.BrandName
+	}
+	return c.Name
 }
 
 // SiteConfig holds the per-site operational settings stored in sites.config_json.

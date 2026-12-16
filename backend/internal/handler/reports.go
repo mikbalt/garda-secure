@@ -274,6 +274,9 @@ func (h *Handler) reportIncidents(c *fiber.Ctx) error {
 		}
 		t.Rows = append(t.Rows, row)
 	}
+	if format == export.FormatPDF {
+		t.Brand = h.siteBrand(c, site)
+	}
 	return h.sendExport(c, format, "incidents", t)
 }
 

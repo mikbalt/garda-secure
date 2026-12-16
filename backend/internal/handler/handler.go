@@ -118,6 +118,11 @@ func (h *Handler) Register(api fiber.Router) {
 	cli.Get("/preview", h.previewClientRealm)
 	cli.Post("/", h.createClient)
 	cli.Put("/:id", h.renameClient)
+	if h.brandingEnabled() {
+		cli.Put("/:id/brand", h.putClientBrand)
+	} else {
+		h.Log.Info().Msg("client branding is off: VENDOR_REALM is not set (D-140)")
+	}
 	cli.Patch("/:id/deactivate", h.deactivateClient)
 	cli.Patch("/:id/activate", h.activateClient)
 

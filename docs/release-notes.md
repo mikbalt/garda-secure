@@ -12,6 +12,14 @@ the CD workflow does not read this file.
   and the export log stay with admin and supervisor, so send a client the bundle when they want to
   check a pack with `garda-verify`. Each client download is a row in the export log.
 
+## Next release: client companies can have their own brand (TAQ-26, D-140, migration 027)
+
+- With `VENDOR_REALM` set, an unrestricted vendor admin can give a client company a name, colour and
+  logo in *Settings → Client companies → Branding*. Its users see it in the menu, and the incident
+  report as PDF, single-incident PDFs and proof packs about its locations carry it. Proof packs already kept do not change.
+- With `VENDOR_REALM` empty nothing is branded, and *Settings → Client companies*, which only said it
+  was not enabled, is no longer shown.
+
 ## Next release: one page with every location (TAQ-31, D-142)
 
 - Admins and supervisors with more than one location get *All locations* in the menu: open

@@ -1,0 +1,48 @@
+// Client branding (D-140): the vendor admin brands a client company, its user
+// then sees that brand in the menu, and staff keep seeing GARDA.
+export default async function ({ page, expect, openAs, goto, shot, note, world, quiet }) {
+  const menu = page.locator('.keep-light').first()
+  await openAs('admin', '/settings?tab=clients')
+  await page.getByRole('button', { name: 'Tambah klien' }).first().click()
+  await page.getByRole('dialog').getByLabel(/Nama klien/).fill('PT Maju Bersama')
+  await page.getByRole('dialog').getByRole('button', { name: 'Buat' }).click()
+
+  await page.getByRole('button', { name: 'Merek — PT Maju Bersama' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Merek PT Maju Bersama' })
+  await dialog.getByLabel(/Nama yang tampil/).fill('Maju Logistik')
+  await dialog.getByLabel(/Warna/).fill('red')
+  await dialog.getByRole('button', { name: 'Simpan' }).click()
+  await expect(dialog.getByText(/Pakai kode hex/)).toBeVisible()
+  await dialog.getByLabel(/Warna/).fill('#0F766E')
+  await dialog.getByLabel(/^Logo/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('demo') })
+  await quiet()
+  await shot('brand form filled')
+  await dialog.getByRole('button', { name: 'Simpan' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.getByRole('button', { name: 'Merek — PT Maju Bersama' }).click()
+  await expect(dialog.getByRole('img', { name: 'Logo saat ini' })).toBeVisible()
+  await quiet()
+  await shot('brand form with the stored logo')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Maju Logistik')).toHaveCount(0)
+
+  // Put the client user's location under the branded client.
+  await goto('/setup/wizard')
+  await page.getByRole('button', { name: /Perusahaan klien/ }).click()
+  await page.getByLabel(/Perusahaan klien yang sudah ada/).selectOption({ label: 'PT Maju Bersama' })
+  await page.getByRole('button', { name: 'Pakai klien ini' }).click()
+  await expect.poll(async () => (await world()).sites[0].client_org_id).toBeTruthy()
+  expect((await world()).clients[0].brand_primary_hex).toBe('#0F766E')
+  await openAs('client-readonly', '/reports')
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: /menu/i }).first().click()
+  await expect(page.getByText('Maju Logistik').first()).toBeVisible()
+  await quiet()
+  await shot('client user sees the brand')
+  await goto('/')
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: /menu/i }).first().click()
+  await expect(page.getByText('Maju Logistik').first()).toBeVisible()
+  await quiet()
+  await shot('client user on a Graphite page')
+  note('brand stored and shown to its user, not to the admin')
+}

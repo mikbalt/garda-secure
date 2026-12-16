@@ -14,6 +14,7 @@ export const ALLOWED: Record<string, string> = {
   'bootstrap/RealmPicker.tsx': 'login hero panel is bg-ink-900; the light variant of the toggle uses tokens',
   'components/RequireSite.tsx': 'hero card is bg-ink-900 (always dark)',
   'components/BrandMark.tsx': 'logo tile ring on the brand colour',
+  'components/ClientBrand.tsx': 'client mark in the always-dark sidebar; logos are stored on white',
   'pages/patrol/plan/LivePlan.tsx': 'floor-plan markers: solid status colours with a white halo that must stay white on the plan image',
   'pages/dashboard/WeeklyChart.tsx': 'hex fallbacks for recharts when a CSS variable is unreadable (jsdom/SSR)',
 }

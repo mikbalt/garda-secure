@@ -238,6 +238,7 @@ export const ERROR_CODES: Record<string, Pair> = {
     id: 'Masih ada tablet aktif di lokasi ini. Cabut atau pindahkan dulu, lalu nonaktifkan.',
   },
   // Client companies (TAQ-25).
+  invalid_brand_color: { en: 'Use a hex colour with six digits, such as #1A2B3C.', id: 'Pakai warna hex enam digit, seperti #1A2B3C.' },
   clients_disabled: { en: 'Client companies are not enabled on this installation.', id: 'Perusahaan klien belum diaktifkan pada instalasi ini.' },
   vendor_admin_required: {
     en: 'Only a vendor administrator with access to every location can do this.',

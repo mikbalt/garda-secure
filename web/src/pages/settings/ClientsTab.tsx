@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Pencil, Plus, Power, PowerOff } from 'lucide-react'
+import { Building2, Palette, Pencil, Plus, Power, PowerOff } from 'lucide-react'
 import apiClient, { apiErrorCode, apiGet } from '../../api/client'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
@@ -12,6 +12,7 @@ import { useErrorToast, useToast } from '../../components/toast/context'
 import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
 import { config } from '../../config'
+import { ClientBrandModal } from './ClientBrandModal'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import type { ClientOrg } from '../../types'
 
@@ -99,6 +100,7 @@ export function ClientsTab() {
   const qc = useQueryClient()
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<ClientOrg | null>(null)
+  const [branding, setBranding] = useState<ClientOrg | null>(null)
   const [toggling, setToggling] = useState<ClientOrg | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -188,6 +190,10 @@ export function ClientsTab() {
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{t('common.edit')}</span>
                 </Button>
+                <Button size="sm" variant="secondary" onClick={() => setBranding(c)} aria-label={`${t('adm.clt.brand')} — ${c.name}`}>
+                  <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t('adm.clt.brand')}</span>
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -206,6 +212,7 @@ export function ClientsTab() {
 
       {adding && <ClientModal existing={null} onClose={() => setAdding(false)} />}
       {editing && <ClientModal existing={editing} onClose={() => setEditing(null)} />}
+      {branding && <ClientBrandModal client={branding} onClose={() => setBranding(null)} />}
       <ConfirmDialog
         open={!!toggling}
         title={

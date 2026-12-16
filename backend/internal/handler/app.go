@@ -99,7 +99,7 @@ func (h *Handler) Mount(app *fiber.App, v *middleware.Validator) {
 		middleware.JWT(v),
 		middleware.LoadDevice(h.DB),
 		h.resolveAccess(),
-		middleware.LimitJSONBody(MaxJSONBodyBytes, "/api/v1/media", "/api/v1/sites/*/floorplans"),
+		middleware.LimitJSONBody(MaxJSONBodyBytes, "/api/v1/media", "/api/v1/sites/*/floorplans", "/api/v1/clients/*/brand"),
 		middleware.LimitWrites(h.limiter, h.Cfg.RateLimitUserWrites, h.Cfg.RateLimitDeviceWrites),
 		h.RefreshPushAudience(),
 		middleware.Audit(h.DB),

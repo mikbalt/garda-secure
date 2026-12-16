@@ -25,6 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { BrandMark } from './BrandMark'
+import { ClientBrand } from './ClientBrand'
 import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
@@ -110,6 +111,8 @@ function Brand() {
   const { t } = useI18n()
   const { user } = useAuth()
   const graphite = isGraphiteRoute(useLocation().pathname)
+  const brand = useMe().data?.brand
+  if (brand) return <ClientBrand brand={brand} />
   if (graphite) {
     return (
       <div className="flex min-w-0 flex-1 flex-col gap-2 px-5 pb-5 pt-7">

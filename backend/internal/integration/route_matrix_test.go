@@ -53,7 +53,7 @@ var unscopedRoutes = map[string][]string{
 	// Unrestricted admin of the vendor realm only (clients_test.go).
 	"vendor": {
 		"GET /api/v1/clients", "GET /api/v1/clients/preview", "POST /api/v1/clients",
-		"PUT /api/v1/clients/:id", "PUT /api/v1/sites/:id/client",
+		"PUT /api/v1/clients/:id", "PUT /api/v1/clients/:id/brand", "PUT /api/v1/sites/:id/client",
 		"PATCH /api/v1/clients/:id/deactivate", "PATCH /api/v1/clients/:id/activate",
 	},
 	// Install-wide, platform-admin only.
@@ -383,7 +383,10 @@ func TestRouteMatrix(t *testing.T) {
 	s3 := &fakeS3{objs: map[string]fakeObj{}}
 	srv := httptest.NewServer(s3)
 	defer srv.Close()
-	e := newEnv(t, func(c *config.Config) { c.MinioEndpoint = strings.TrimPrefix(srv.URL, "http://") })
+	e := newEnv(t, func(c *config.Config) {
+		c.MinioEndpoint = strings.TrimPrefix(srv.URL, "http://")
+		c.VendorRealm = realmV // serves the brand route too
+	})
 
 	adminA := e.web(realm3, "mx-admin-a", "admin")
 	adminB := e.web(realm4, "mx-admin-b", "admin")

@@ -7,6 +7,7 @@ import type {
   AttendanceRecord,
   AuditRow,
   Backup,
+  ClientOrg,
   ChannelSettings,
   DefectReport,
   Device,
@@ -41,7 +42,7 @@ export interface Scan {
 export interface World {
   sites: Site[]
   /** Client companies (TAQ-25); absent until the first is created. */
-  clients?: { id: string; name: string; home_realm?: string | null; active: boolean; created_at: string }[]
+  clients?: ClientOrg[]
   guards: Guard[]
   devices: Device[]
   templates: ShiftTemplate[]

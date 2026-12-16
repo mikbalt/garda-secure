@@ -5,6 +5,7 @@ import { Activity, BellRing, Briefcase, Building2, DatabaseBackup, History, Send
 import { apiGet } from '../api/client'
 import { PageHeader } from '../components/ui/States'
 import { useAuth } from '../hooks/useAuth'
+import { useMe } from '../hooks/useMe'
 import { useTabParam } from '../hooks/useTabParam'
 import { useI18n, type Key } from '../i18n/context'
 import { SitesTab } from './settings/SitesTab'
@@ -161,7 +162,9 @@ export default function Settings() {
   const { can } = useAuth()
   const realm = can('manageRealmSettings')
   const platform = can('managePlatform')
-  const sections = SECTIONS.filter((s) => (s.audience === 'realm' ? realm : s.audience === 'platform' ? platform : realm && !platform))
+  // Without VENDOR_REALM there are no client companies to list or brand (D-140).
+  const clientsOff = useMe().data?.branding_enabled === false
+  const sections = SECTIONS.filter((s) => (s.audience === 'realm' ? realm : s.audience === 'platform' ? platform : realm && !platform) && !(clientsOff && s.key === 'clients'))
   // A realm admin following a link to an install-wide section gets the explanation.
   const [params] = useSearchParams()
   const askedPlatform = PLATFORM_KEYS.includes(params.get('tab') as TabKey)
