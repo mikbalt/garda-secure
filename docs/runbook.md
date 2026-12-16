@@ -585,7 +585,7 @@ expected / on time / late / missed per route and day.
   tablet registers â€” allow it. *About this tablet* shows the push status (Active /
   Not configured / Permission denied / Token not sent yet) with *Ask for permission
   again*; the health beacon reports it as `push`. Server side (Firebase service
-  account, sending): see runbook: *Push notifications*.
+  account, sending, test message): *Enabling push (FCM)* in §4.
 
 ### Kiosk / MDM setup (dedicated device)
 
@@ -789,25 +789,7 @@ The server needs outbound HTTPS to the push services (`fcm.googleapis.com`,
 private addresses. The web app must be served over HTTPS (it is) for browsers
 to allow push.
 
-**Tablet push (Firebase).** One-time, by the operator:
-
-1. In the [Firebase console](https://console.firebase.google.com) create a
-   project (e.g. `garda-prod`) and add the Android app with the tablet app's
-   package name (the mobile team's `google-services.json` comes from here).
-2. *Project settings â†’ Service accounts â†’ Generate new private key* â€” a JSON
-   file for an account with the role *Firebase Cloud Messaging API Admin*
-   (the default Firebase Admin SDK account works). Make sure the *Firebase
-   Cloud Messaging API (V1)* is enabled in Google Cloud.
-3. Copy it to the server: `install -m 644 key.json infra/secrets/fcm-service-account.json`
-   (the directory is 0700; the container user needs read access). Never commit it.
-4. `make preflight && make up` (api + worker read the file at start). The API
-   log line `push notifications ... fcm=true` confirms it.
-
-An empty file (created by preflight) means FCM is off; an invalid file is
-reported by preflight and logged by the API ("FCM disabled"). To rotate the
-key: generate a new one, replace the file, restart, then delete the old key
-in Firebase. Tablets register their token themselves (`PUT /device/push-token`)
-and lose it when revoked; *Settings â†’ Tablets* shows "Push on" per tablet.
+**Tablet push (FCM).** Setup and a test message: *Enabling push (FCM)* below.
 
 **SOS reminders.** `sos_unacknowledged` fires `SOS_ESCALATE_AFTER` (3 min)
 after an SOS that nobody acknowledged, then every `SOS_ESCALATE_EVERY` (5 min),
@@ -831,6 +813,95 @@ service answering 404/410 deletes the subscription (the browser unsubscribed
 or the user cleared site data) â€” the user turns it on again. Metrics:
 `sp_push_sent_total{kind,event,result}` on the worker (and the API for test
 pushes); push failures never trigger the e-mail/WhatsApp alert rules.
+
+### Enabling push (FCM)
+
+Tablet push needs two things from **one** Firebase project: four public values
+built into the APK, and a service-account key on the server. Without them the
+stack runs normally and tablets poll.
+
+| What | Where it goes | Used by |
+|---|---|---|
+| `SP_FCM_API_KEY`, `SP_FCM_APP_ID`, `SP_FCM_PROJECT_ID`, `SP_FCM_SENDER_ID` | GitHub repository secrets (*Settings → Secrets and variables → Actions*) | release APK build (`ci-mobile.yml`) |
+| Service-account key (JSON) | `infra/secrets/fcm-service-account.json` on the server; compose mounts it and sets `FCM_CREDENTIALS_FILE` | `api` and `notification-worker` |
+
+Keep the four secret names exactly as above. If one is missing or renamed, the
+release build still succeeds, but with push off (CI notice "Push disabled").
+
+1. In the [Firebase console](https://console.firebase.google.com) create a
+   project (e.g. `garda-prod`) and add an Android app with the package name
+   `id.co.garda.tablet`.
+2. Copy the four values from *Project settings → General* into the GitHub secrets
+   ([mobile/README.md](../mobile/README.md) says which is which).
+3. Build a release APK (a `v*` tag, or run *CI — Mobile* by hand). The build log
+   says `Push (FCM) enabled for Firebase project ...`. Install it on the tablets.
+4. *Project settings → Service accounts → Generate new private key* gives the JSON
+   file. Its account needs the role *Firebase Cloud Messaging API Admin* (the default
+   Firebase Admin SDK account works). Make sure the *Firebase Cloud Messaging API
+   (V1)* is enabled in Google Cloud.
+5. Copy it to the server: `install -m 644 key.json infra/secrets/fcm-service-account.json`
+   (the directory is 0700; the container user needs read access). Never commit it.
+6. `make preflight && make restart` (`api` and `notification-worker` read the file
+   only at start).
+
+**Check the server.** `docker compose logs api notification-worker | grep -i fcm`:
+
+| Log line | Meaning |
+|---|---|
+| `push notifications` with `"fcm":true` | on |
+| `FCM disabled: FCM_CREDENTIALS_FILE is not set, missing or empty` (info, once per start) | off; normal without Firebase |
+| `FCM disabled: FCM_CREDENTIALS_FILE is not a valid service-account key` (error) | wrong or damaged file; preflight reports it too |
+
+**Check the tablet.** *About this tablet* shows push *Active*, and
+*Settings → Tablets* in the web app shows "Push on".
+
+**Send a test message.** This sends a harmless notification straight to one
+approved tablet. It raises no SOS and writes nothing to GARDA. Run it in `infra/`
+with bash (needs `jq`, `openssl`, `curl`):
+
+```bash
+TOKEN=$(docker compose exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -At \
+  -c "SELECT push_token FROM devices WHERE name = '<tablet name>' AND push_token IS NOT NULL")
+KEY=secrets/fcm-service-account.json
+b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+JWT=$(printf '{"alg":"RS256","typ":"JWT"}' | b64).$(jq -jc '{iss: .client_email,
+  scope: "https://www.googleapis.com/auth/firebase.messaging",
+  aud: "https://oauth2.googleapis.com/token", iat: (now | floor), exp: (now + 600 | floor)}' "$KEY" | b64)
+SIG=$(printf %s "$JWT" | openssl dgst -sha256 -sign <(jq -r .private_key "$KEY") | b64)
+ACCESS=$(curl -fsS https://oauth2.googleapis.com/token --data-urlencode "assertion=$JWT.$SIG" \
+  --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer | jq -r .access_token)
+jq -nc --arg token "$TOKEN" '{message: {token: $token, android: {priority: "high", ttl: "300s"},
+  data: {type: "patrol_not_started", site_id: "", ref_id: "test", title: "GARDA push test", body: "Tes notifikasi"}}}' |
+  curl -sS "https://fcm.googleapis.com/v1/projects/$(jq -r .project_id "$KEY")/messages:send" \
+    -H "Authorization: Bearer $ACCESS" -H 'Content-Type: application/json' -d @-
+```
+
+| Answer | Meaning |
+|---|---|
+| `{"name": "projects/.../messages/..."}` | Google accepted it: "GARDA push test" appears on the tablet within seconds, also when the app is in the background. Tapping it opens the home screen |
+| 403 `SENDER_ID_MISMATCH` | the APK was built for another Firebase project than the service account |
+| 404 `UNREGISTERED` | old token (e.g. app reinstalled): restart the app, it registers its current token |
+| 400 `INVALID_ARGUMENT` | often an empty `TOKEN`: the tablet has no token, or the name is wrong |
+
+Accepted but nothing on the tablet: check the notification permission (*About this
+tablet*), battery saving, and that the app was not force-stopped.
+
+**Then test the whole path** once at a test site with two approved tablets (a real
+SOS alerts everyone in that site's rules, so tell them first): raise an SOS on one;
+the other rings within seconds instead of at its next poll. The worker's deliveries:
+
+```bash
+docker compose exec -T postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -c \
+  "SELECT created_at, event_type, status, attempts, last_error FROM notification_log WHERE channel = 'fcm' ORDER BY created_at DESC LIMIT 10"
+```
+
+Tablets get `sos`, `sos_ack`, `patrol_not_started`, `device_status` and `sync`
+messages. A missed patrol SLA (`sla_missed`) goes to browsers and to the
+e-mail/WhatsApp rules, not to tablets.
+
+To rotate the key: generate a new one, replace the file, restart, then delete the
+old key in Firebase. Tablets register their token themselves (`PUT
+/device/push-token`) and lose it when revoked or when FCM answers that it is gone.
 
 ## 5. Backups and restore (NFR-07, INF-B1â€“B6)
 

@@ -188,7 +188,7 @@ func newEnv(t *testing.T, opts ...func(*config.Config)) *env {
 	}
 	log := zerolog.Nop()
 	notifier := notification.NewNotifier(pool, rdb, log)
-	pushSvc, err := push.New(cfg.Push)
+	pushSvc, err := push.New(cfg.Push, log)
 	if err != nil {
 		t.Fatal(err)
 	}

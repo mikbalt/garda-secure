@@ -88,7 +88,7 @@ flutter build apk --release   --dart-define=SP_FCM_API_KEY=<API key>   --dart-de
    same key is `current_key` in the `google-services.json` the console offers — you
    may read it from there, but don't commit that file).
 4. For the server: *Project settings → Service accounts → Generate new private key*;
-   the backend sends the messages (see [runbook: Push notifications](../docs/runbook.md)).
+   the backend sends the messages (see [runbook: Enabling push (FCM)](../docs/runbook.md#enabling-push-fcm)).
 
 **Why no `google-services.json`:** the values come from the build, so one source tree
 builds with or without push, nothing Firebase-specific is committed, and the Google

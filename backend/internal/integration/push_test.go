@@ -511,6 +511,54 @@ func TestPushNotifications(t *testing.T) {
 	_ = otherSub
 }
 
+// Only a registered, unrevoked tablet sets its push token. It needs no guard:
+// a pending or locked tablet must still hear its approval and an SOS.
+func TestDevicePushTokenRoleMatrix(t *testing.T) {
+	e := newEnv(t)
+	run := uuid.NewString()[:8]
+	admin := e.web(realm2, "tok-admin-"+run, "admin")
+	site := e.newFieldSite(realm2, admin, "Push token "+run)
+	tablet := func(status string) string {
+		tok := e.token(realm2, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
+		id := e.expect(e.do("POST", "/api/v1/device/register", tok, "", map[string]any{"name": "Pos " + status + " " + run}), 200, "register").str("id")
+		if status != "pending" {
+			e.expect(e.do("PUT", "/api/v1/devices/"+id, admin, "", map[string]any{"status": status, "site_id": site.site}), 200, status)
+		}
+		return tok
+	}
+	for _, tc := range []struct {
+		name, token string
+		want        int
+		code        string // empty for a web role: refused by the role check, not for lacking a tablet
+	}{
+		{"active tablet", site.tablet, 204, ""},
+		{"pending tablet", tablet("pending"), 204, ""},
+		{"revoked tablet", tablet("revoked"), 403, "device_revoked"},
+		{"unregistered tablet", e.token(realm2, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device"), 403, "device_unregistered"},
+		{"no token", "", 401, ""},
+		{"admin", admin, 403, ""},
+		{"supervisor", e.web(realm2, "tok-sup-"+run, "supervisor"), 403, ""},
+		{"hr", e.web(realm2, "tok-hr-"+run, "hr"), 403, ""},
+		{"client-readonly", e.web(realm2, "tok-client-"+run, "client-readonly"), 403, ""},
+		{"platform-admin", e.web(realm1, "tok-op-"+run, "platform-admin"), 403, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pushToken := "fcm-" + uuid.NewString()
+			r := e.do("PUT", "/api/v1/device/push-token", tc.token, "", map[string]any{"token": pushToken, "platform": "android"})
+			if r.status != tc.want || r.str("code") != tc.code {
+				t.Fatalf("status %d, want %d %s: %s", r.status, tc.want, tc.code, r.raw)
+			}
+			stored := 0
+			if tc.want == 204 {
+				stored = 1
+			}
+			if n := e.count(`SELECT COUNT(*) FROM devices WHERE push_token = $1`, pushToken); n != stored {
+				t.Fatalf("%d devices hold the token, want %d", n, stored)
+			}
+		})
+	}
+}
+
 func TestPushDisabledByDefault(t *testing.T) {
 	e := newEnv(t)
 	admin := e.web(realm2, "push-off-admin", "admin")

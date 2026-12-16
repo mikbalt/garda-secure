@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"net/http"
 
+	"github.com/rs/zerolog"
+
 	"github.com/securepatrol/backend/internal/config"
 )
 
@@ -42,12 +44,16 @@ type Service struct {
 
 // New builds the transports from the configuration. An unreadable or
 // invalid FCM credentials file returns the error with FCM disabled, so the
-// caller can log it and keep running with web push only.
-func New(cfg config.Push) (*Service, error) {
+// caller can log it and keep running with web push only. Absent credentials
+// are normal (push is optional): logged once here, never per send.
+func New(cfg config.Push, log zerolog.Logger) (*Service, error) {
 	s := &Service{Web: NewWebPush(cfg)}
 	f, err := LoadFCM(cfg.FCMCredentialsFile)
 	if err != nil {
 		return s, err
+	}
+	if f == nil {
+		log.Info().Msg("FCM disabled: FCM_CREDENTIALS_FILE is not set, missing or empty")
 	}
 	s.FCM = f
 	return s, nil

@@ -154,7 +154,7 @@ func main() {
 	}
 	notifier := notification.NewNotifier(pool, rdb, logger)
 	// Push transports (optional): browsers via VAPID, tablets via FCM.
-	pushSvc, err := push.New(cfg.Push)
+	pushSvc, err := push.New(cfg.Push, logger)
 	if err != nil {
 		logger.Error().Err(err).Msg("FCM disabled: FCM_CREDENTIALS_FILE is not a valid service-account key")
 	}

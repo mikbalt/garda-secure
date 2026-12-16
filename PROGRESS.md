@@ -100,7 +100,7 @@ Web
 - [ ] Device dialog: "set back to pending" action
 
 Infra / Ops
-- [ ] Create the Firebase project (Android app `id.co.garda.tablet`), install the service-account file on the server and the 4 `SP_FCM_*` values as GitHub secrets (runbook: Push notifications)
+- [ ] Turn on tablet push: the 4 `SP_FCM_*` GitHub secrets are set (2026-11-26; keep their names). Left for the owner: the service-account file on the server, and a test message that lands on a real tablet (runbook §4: Enabling push (FCM))
 - [x] Rehearse the Keycloak 24â†’26 DB migration (runbook Â§2 "Rehearsal on a copy"; run `keycloak-smoke.sh` and a real-authenticator OTP login on production after the real upgrade)
 - [ ] Configure the `production` environment secrets and do a first tagged deploy (runbook Â§7)
 - [ ] Let's Encrypt on the real hostname: first `scripts/acme.sh issue` against staging, then production (runbook Â§6; tooling + renewal tested on Pebble, D-067)
@@ -113,6 +113,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 
 | Task | Agent | Date | Ref |
 |---|---|---|---|
+| TAQ-9 closeout: tablet push (FCM) was already built (2026-10-14); this adds the runbook section *Enabling push (FCM)* with a test message, one INFO line at start when FCM is off, and a role-matrix test for `PUT /device/push-token`. No API, env or migration change. Open: delivery to a real tablet (owner) | `mikbalt/taq-9-fcm-setup` | 2026-12-16 | PR open |
 | TAQ-33 follow-up: HR and supervisor can export payroll. The Export control on `/reports/payroll` shows for admin, HR and supervisor, and `GET /payroll/export-templates?site_id=` (the format list it needs) is open to the same roles; the other template routes stay admin only. `GET /reports/payroll/export` already allowed the three roles. No migration | `mikbalt/taq-33-followup-export-roles` | 2026-12-16 | #179 (merged 8a4a748) |
 | TAQ-33 PR 5 of 5, the last payroll PR: export template editor (D-137). *Settings → Payroll rules → Export templates* lists the bundled templates (clone only) and the client's own (edit, delete). `GET/POST/PUT/DELETE /payroll/export-templates[/:id]`; bundled rows are read-only, and a template that was exported with cannot be deleted. No migration. Open: a screen for `client_holidays`, real sample files of both vendors, changing the column order on screen | `mikbalt/taq-33-pr5-template-editor` | 2026-12-16 | #178 |
 | TAQ-33 PR 4 of 5: payroll export (D-136). `GET /reports/payroll/export` sends a month as a Gadjian CSV or Talenta XLSX and refuses a file that does not add up to the recap. Migration 025: `payroll_export_templates`, `public_holidays` (2026, 2027) and `client_holidays`; `export_audit` gains the kind `payroll`. Export control on `/reports/payroll` and a menu link to it. The E2E stack workflow downloads both files through nginx. Open: real sample files of both vendors, write endpoints for templates (PR 5 needs them), a screen for `client_holidays` | `mikbalt/taq-33-pr4-export` | 2026-12-16 | #177 (merged ebe42d2) |
