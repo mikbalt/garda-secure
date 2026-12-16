@@ -127,8 +127,8 @@ export function Toolbar({ children }: { children: ReactNode }) {
 
 const noticeTone = {
   info: { box: 'border-primary-100 bg-primary-50/70 text-primary-900', icon: 'text-primary-600' },
-  warn: { box: 'border-warn/25 bg-warn-bg text-warn', icon: 'text-warn' },
-  danger: { box: 'border-danger/25 bg-danger-bg text-danger', icon: 'text-danger' },
+  warn: { box: 'border-amber-200 bg-amber-50 text-amber-900', icon: 'text-amber-600' },
+  danger: { box: 'border-red-200 bg-red-50 text-red-900', icon: 'text-red-600' },
 }
 
 export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: keyof typeof noticeTone }) {
