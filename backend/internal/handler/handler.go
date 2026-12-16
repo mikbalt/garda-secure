@@ -220,6 +220,8 @@ func (h *Handler) Register(api fiber.Router) {
 	// Payroll override: admin only; re-seals recap_runs.totals_hash and
 	// chain_appends payroll_close with origin='override' in one tx (D-135).
 	rep.Post("/payroll/override", web(rolesAdmin...), h.overridePayroll)
+	// Audit row of a report shared to WhatsApp in the browser (D-138).
+	rep.Post("/share-audit", web(rolesWeb...), h.auditShare)
 
 	// Before the admin-only /payroll group, whose middleware would catch it:
 	// everyone who may export picks a template from this list.

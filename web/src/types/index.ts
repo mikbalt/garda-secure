@@ -805,7 +805,7 @@ export interface AuditPage {
   has_more: boolean
 }
 
-export type ExportKind = 'bundle' | 'proof_pack' | 'scheduled' | 'payroll'
+export type ExportKind = 'bundle' | 'proof_pack' | 'scheduled' | 'payroll' | 'share_whatsapp'
 
 /** One row of the export audit (GET /sites/:id/chain/exports, D-075): who took what out, never the content. */
 export interface ExportAuditRow {

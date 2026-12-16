@@ -16,6 +16,7 @@ export const exportsEn = {
   'xl.kind.proof_pack': 'Proof pack',
   'xl.kind.scheduled': 'Kept monthly copy',
   'xl.kind.payroll': 'Payroll file',
+  'xl.kind.share_whatsapp': 'Shared to WhatsApp',
   'xl.result.ok': 'Done',
   'xl.result.too_large': 'Too large',
   'xl.result.failed': 'Failed',

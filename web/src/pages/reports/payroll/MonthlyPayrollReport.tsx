@@ -12,15 +12,16 @@ import { useAuth } from '../../../hooks/useAuth'
 import { useGuards } from '../../../hooks/useGuards'
 import { useI18n } from '../../../i18n/context'
 import { formatNumber, monthIn } from '../../../lib/time'
-import { addMonths } from '../format'
+import { addMonths, formatMonth, monthEnd } from '../format'
 import { MonthPicker, ReportEmpty } from '../ReportKit'
+import { ShareButton } from '../ShareButton'
 import { FIGURES } from './columns'
 import { OverrideModal } from './OverrideModal'
 import type { PayrollExportTemplate, PayrollLine, PayrollMonthly, Site } from '../../../types'
 
 /** The recap as the file of a payroll vendor (D-136). */
 function PayrollExport({ site, month, disabled }: { site: Site; month: string; disabled: boolean }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const onError = useDownloadErrorToast()
   const [chosen, setChosen] = useState('')
   const { data: templates = [], error } = useQuery({
@@ -28,9 +29,13 @@ function PayrollExport({ site, month, disabled }: { site: Site; month: string; d
     queryFn: () => apiGet<PayrollExportTemplate[]>('/payroll/export-templates', { site_id: site.id }),
   })
   const template = templates.find((x) => x.id === chosen) ?? templates[0]
+  const file = (tmpl: PayrollExportTemplate): Parameters<typeof downloadFile> => [
+    '/reports/payroll/export',
+    { site_id: site.id, period: month, template_id: tmpl.id },
+    `payroll-${month}.${tmpl.format}`,
+  ]
   const download = useMutation({
-    mutationFn: (tmpl: PayrollExportTemplate) =>
-      downloadFile('/reports/payroll/export', { site_id: site.id, period: month, template_id: tmpl.id }, `payroll-${month}.${tmpl.format}`),
+    mutationFn: (tmpl: PayrollExportTemplate) => downloadFile(...file(tmpl)),
     onError,
   })
   return (
@@ -48,6 +53,18 @@ function PayrollExport({ site, month, disabled }: { site: Site; month: string; d
         {!download.isPending && <Download className="h-4 w-4" aria-hidden="true" />}
         {t('payroll.export.action')}
       </Button>
+      {template && (
+        <ShareButton
+          site={site}
+          report="payroll"
+          from={`${month}-01`}
+          to={disabled ? '' : monthEnd(month)}
+          title={t('payroll.report.title')}
+          period={formatMonth(month, lang)}
+          file={file(template)}
+          disabled={disabled}
+        />
+      )}
     </>
   )
 }

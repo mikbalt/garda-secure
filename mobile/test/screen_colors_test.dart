@@ -4,18 +4,35 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:securepatrol/core/auth/auth_provider.dart';
+import 'package:securepatrol/core/database/sync_service.dart';
+import 'package:securepatrol/core/services/push_service.dart';
+import 'package:securepatrol/features/attendance/clock_in_screen.dart';
+import 'package:securepatrol/features/device/device_info_screen.dart';
+import 'package:securepatrol/features/home/home_screen.dart';
 import 'package:securepatrol/features/incident/defect_screen.dart';
 import 'package:securepatrol/features/incident/incident_screen.dart';
 import 'package:securepatrol/features/incident/visitors_screen.dart';
 import 'package:securepatrol/features/setup/pending_screen.dart';
 import 'package:securepatrol/features/setup/setup_screen.dart';
+import 'package:securepatrol/features/sos/sos_alerts_screen.dart';
+import 'package:securepatrol/features/sync/outbox_screen.dart';
 import 'package:securepatrol/shared/models/models.dart';
+import 'package:securepatrol/shared/widgets/ui.dart';
 import 'package:securepatrol/theme/app_icons.dart';
+import 'package:securepatrol/theme/app_theme.dart';
 
 import 'support/harness.dart';
 import 'theme_test.dart' show contrast;
 
-/// TAQ-63: the setup and report screens follow the system theme.
+class _PushIn extends PushService {
+  _PushIn(this.state, DeviceSession session) : super(session: session, config: const PushConfig(), flags: MemoryPushFlagStore());
+
+  @override
+  final PushState state;
+}
+
+/// TAQ-63: the setup and report screens follow the system theme. TAQ-42: so do
+/// clock-in, outbox, SOS alerts and tablet info, on Graphite.
 void main() {
   test('setup, report and dialog code uses theme tokens, not fixed colours', () {
     // AppColors and BukuColors.light never change with the theme; a literal or
@@ -24,12 +41,11 @@ void main() {
     final fixed = RegExp(r'AppColors|BukuColors\.light|Color\(0x|Color\.from|\bColors\.(?!transparent\b)');
     // Deliberate uses, matched as whole lines. A stale entry fails too.
     final allowed = <String>[
-      // statusTone and IconTile map the constants other screens still pass.
+      // statusTone maps the constants other screens still pass.
       'if (legacy == AppColors.ok || legacy == c.ok) return (fg: c.ok, bg: c.okBg);',
       'if (legacy == AppColors.warn || legacy == c.warn) return (fg: c.warn, bg: c.warnBg);',
       'if (legacy == AppColors.overdue || legacy == c.overdue) return (fg: c.overdue, bg: c.overdueBg);',
       'if (legacy == AppColors.danger || legacy == AppColors.sos || legacy == c.danger) return (fg: c.danger, bg: c.dangerBg);',
-      'final isStatus = color == AppColors.ok || color == AppColors.warn || color == AppColors.overdue || color == AppColors.danger || color == AppColors.sos;',
       // Over a photo, not over the theme.
       'color: has ? Colors.black : c.paper,',
       'color: Colors.black54,',
@@ -41,6 +57,10 @@ void main() {
       for (final dir in ['lib/features/setup', 'lib/features/incident', 'lib/features/auth', 'lib/shared/widgets'])
         ...Directory(dir).listSync(recursive: true).whereType<File>(),
       File('lib/features/device/sign_out.dart'),
+      File('lib/features/attendance/clock_in_screen.dart'),
+      File('lib/features/sync/outbox_screen.dart'),
+      File('lib/features/sos/sos_alerts_screen.dart'),
+      File('lib/features/device/device_info_screen.dart'),
     ];
     final hits = <String>[];
     final used = <String>{};
@@ -62,11 +82,12 @@ void main() {
 
   late Harness h;
 
-  Future<void> open(WidgetTester tester, Widget screen, {required bool dark, Size size = tabletSize}) async {
+  Future<void> open(WidgetTester tester, Widget screen, {required bool dark, Size size = tabletSize, Future<void> Function()? seed, PushState? push}) async {
     h = (await tester.runAsync(Harness.create))!;
     h.seedSite();
+    if (seed != null) await tester.runAsync(seed);
     await setSurface(tester, size);
-    await tester.pumpWidget(wrap(h, screen, dark: dark));
+    await tester.pumpWidget(wrap(h, screen, dark: dark, push: push == null ? null : _PushIn(push, h.session)));
     await tester.pump(const Duration(milliseconds: 300));
   }
 
@@ -234,12 +255,85 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expectReadable(tester);
     });
+
+    void expectGraphite(WidgetTester tester) => expect(
+        Theme.of(tester.element(find.byType(Scaffold))).extension<BukuColors>(), dark ? BukuColors.graphiteDark : BukuColors.graphiteLight);
+
+    for (final out in [false, true]) {
+      testWidgets('clock ${out ? 'out' : 'in'} is readable ($mode)', (tester) async {
+        await open(tester, ClockScreen(clockOut: out), dark: dark);
+        await settle(tester);
+        expect(tester.widget<ButtonStyleButton>(find.byWidgetPredicate((w) => w is FilledButton)).enabled, isTrue);
+        expectGraphite(tester);
+        expectReadable(tester);
+      });
+    }
+
+    testWidgets('clock in without a shift is readable ($mode)', (tester) async {
+      await open(tester, const ClockScreen(clockOut: false), dark: dark, seed: () async => h.session.guardStatus = const GuardStatus());
+      await settle(tester);
+      expect(find.byIcon(AppIcons.info), findsOneWidget);
+      expectReadable(tester);
+    });
+
+    testWidgets('clock-in confirmation is readable on home, which is always dark ($mode)', (tester) async {
+      await open(tester, const HomeScreen(), dark: dark);
+      final nav = tester.state<NavigatorState>(find.byType(Navigator))..push(MaterialPageRoute<void>(builder: (_) => const ClockScreen(clockOut: false)));
+      await settle(tester);
+      showMessage(tester.element(find.byType(ListView).last), 'Absen masuk tersimpan.');
+      nav.pop();
+      await settle(tester);
+      final icon = tester.widget<Icon>(find.descendant(of: find.byType(SnackBar), matching: find.byType(Icon)));
+      expect(contrast(icon.color!, BukuColors.graphiteDark.action), greaterThanOrEqualTo(3));
+    });
+
+    testWidgets('outbox is readable: queued, paused, failed, discard ($mode)', (tester) async {
+      await open(tester, const OutboxScreen(), dark: dark, seed: () async {
+        for (final kind in ['sos', 'scan', 'incident']) {
+          await h.outbox.enqueue(OutboxOp(id: kind, kind: kind, method: 'POST', path: '/x', guardId: 'g-1', label: 'Gerbang Utama', body: const {}), send: false);
+        }
+        await h.db.db.update('outbox', {'last_code': 'network', 'last_error': 'offline'});
+        await h.db.db.update('outbox', {'status': 'failed'}, where: 'id = ?', whereArgs: ['incident']);
+        await h.outbox.refreshCounts();
+        h.outbox.pauseCode = 'network';
+      });
+      await waitFor(tester, find.byIcon(AppIcons.siren));
+      expect(find.byIcon(AppIcons.circlePause), findsOneWidget);
+      expectGraphite(tester);
+      expectReadable(tester);
+      await tap(tester, find.byType(PopupMenuButton<String>));
+      expectReadable(tester);
+      await tap(tester, find.text('Hapus dari antrean'));
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expectReadable(tester);
+    });
+
+    testWidgets('SOS alerts are readable, open and none ($mode)', (tester) async {
+      await open(tester, const SosAlertsScreen(), dark: dark, seed: () async {
+        h.session.sosAlerts = [SosAlert(id: 's-1', guardId: 'g-4', guardName: 'Rina Wulandari', firedAt: DateTime.now().toUtc(), gpsLat: -6.2944, gpsLng: 107.1531)];
+      });
+      expect(find.text('Tanggapi'), findsOneWidget);
+      expectGraphite(tester);
+      expectReadable(tester);
+      await open(tester, const SosAlertsScreen(), dark: dark);
+      expect(find.byIcon(AppIcons.shieldCheck), findsOneWidget);
+      expectReadable(tester, atLeast: 3);
+    });
+
+    for (final push in PushState.values) {
+      testWidgets('tablet info is readable, push ${push.name} ($mode)', (tester) async {
+        await open(tester, const DeviceInfoScreen(), dark: dark, push: push);
+        await settle(tester);
+        expectGraphite(tester);
+        expectReadable(tester);
+      });
+    }
   }
 }
 
 /// Every painted text needs 4.5:1 against what is behind it, every icon 3:1
 /// (WCAG non-text). Disabled buttons are exempt, as in WCAG.
-void expectReadable(WidgetTester tester) {
+void expectReadable(WidgetTester tester, {int atLeast = 4}) {
   final bad = <String>{};
   var checked = 0;
   for (final element in find.byType(RichText).evaluate()) {
@@ -292,7 +386,7 @@ void expectReadable(WidgetTester tester) {
 
     walk((element.widget as RichText).text, const TextStyle());
   }
-  expect(checked, greaterThan(3), reason: 'the screen rendered');
+  expect(checked, greaterThanOrEqualTo(atLeast), reason: 'the screen rendered');
   expect(bad, isEmpty, reason: bad.join('\n'));
 }
 
