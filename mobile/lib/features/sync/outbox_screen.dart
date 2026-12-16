@@ -7,20 +7,29 @@ import '../../core/services/clock.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/graphite.dart';
 import '../auth/supervisor_gate.dart';
 import '../../theme/app_icons.dart';
 
 /// What is still on the tablet and why (FR-OFF-01/05): pending items are sent
 /// automatically; failed ones were rejected by the server and show the
-/// (translated) reason. Discarding needs a supervisor (MOB-2).
-class OutboxScreen extends StatefulWidget {
+/// (translated) reason. Discarding needs a supervisor (MOB-2). Graphite, light
+/// and dark (D-121).
+class OutboxScreen extends StatelessWidget {
   const OutboxScreen({super.key});
 
   @override
-  State<OutboxScreen> createState() => _OutboxScreenState();
+  Widget build(BuildContext context) => const GraphiteScope(child: _OutboxView());
 }
 
-class _OutboxScreenState extends State<OutboxScreen> {
+class _OutboxView extends StatefulWidget {
+  const _OutboxView();
+
+  @override
+  State<_OutboxView> createState() => _OutboxViewState();
+}
+
+class _OutboxViewState extends State<_OutboxView> {
   late Future<List<OutboxOp>> _items;
   Outbox? _outbox;
 
@@ -48,6 +57,7 @@ class _OutboxScreenState extends State<OutboxScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final c = context.buku;
     final o = context.watch<Outbox>();
     final last = o.lastSuccess;
     return Scaffold(
@@ -65,7 +75,7 @@ class _OutboxScreenState extends State<OutboxScreen> {
                     child: Row(children: [
                       IconTile(
                         icon: o.online ? AppIcons.cloudCheck : AppIcons.cloudOff,
-                        color: o.failed > 0 ? AppColors.danger : (o.pending > 0 ? AppColors.warn : AppColors.ok),
+                        color: o.failed > 0 ? c.danger : (o.pending > 0 ? c.warn : c.ok),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -83,16 +93,16 @@ class _OutboxScreenState extends State<OutboxScreen> {
                           ),
                         ]),
                       ),
-                      if (o.pending > 0) FilledButton.tonal(onPressed: o.flush, child: Text(s.t('sync.sendNow'))),
+                      if (o.pending > 0) ...[const SizedBox(width: 12), FilledButton.tonal(onPressed: o.flush, child: Text(s.t('sync.sendNow')))],
                     ]),
                   ),
                   if (o.pauseCode != null) ...[
                     const SizedBox(height: 12),
                     SectionCard(
-                      color: AppColors.warnBg,
-                      borderColor: const Color(0xFFFDE68A),
+                      color: c.warnBg,
+                      borderColor: c.warn,
                       child: Row(children: [
-                        const Icon(AppIcons.circlePause, color: AppColors.warn),
+                        Icon(AppIcons.circlePause, color: c.warn),
                         const SizedBox(width: 12),
                         Expanded(child: Text(s.t('sync.paused', {'reason': s.error(o.pauseCode)}), style: const TextStyle(fontWeight: FontWeight.w500))),
                       ]),
@@ -125,7 +135,7 @@ class _OpTile extends StatelessWidget {
         content: Text(s.t('sync.discardConfirm')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('common.cancel'))),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: AppColors.danger), onPressed: () => Navigator.pop(c, true), child: Text(s.t('sync.discard'))),
+          FilledButton(style: FilledButton.styleFrom(backgroundColor: c.buku.danger), onPressed: () => Navigator.pop(c, true), child: Text(s.t('sync.discard'))),
         ],
       ),
     );
@@ -137,13 +147,14 @@ class _OpTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final c = context.buku;
     final failed = op.status == 'failed';
     final o = context.read<Outbox>();
     return SectionCard(
-      borderColor: failed ? const Color(0xFFFECACA) : null,
+      borderColor: failed ? c.danger : null,
       padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(failed ? AppIcons.circleAlert : (op.kind == 'sos' ? AppIcons.siren : AppIcons.clockArrowUp), color: failed ? AppColors.danger : (op.kind == 'sos' ? AppColors.sos : AppColors.warn)),
+        Icon(failed ? AppIcons.circleAlert : (op.kind == 'sos' ? AppIcons.siren : AppIcons.clockArrowUp), color: failed || op.kind == 'sos' ? c.danger : c.warn),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -159,7 +170,7 @@ class _OpTile extends StatelessWidget {
             ),
             if (op.lastError != null || op.lastCode != null) ...[
               const SizedBox(height: 4),
-              Text(s.error(op.lastCode, op.lastError), style: TextStyle(fontSize: 13, color: failed ? AppColors.danger : AppColors.textMuted)),
+              Text(s.error(op.lastCode, op.lastError), style: TextStyle(fontSize: 13, color: failed ? c.danger : c.muted)),
             ],
           ]),
         ),

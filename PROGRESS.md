@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| Client/vendor surface PR 4 of 4: client company branding (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | 2026-12-16 | PR TBD. Reserves migration 027 and decision D-140. Merge after TAQ-65: a database already at 027 would skip a later 026 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
 | TAQ-37 Part 2 PR 1 of 6: garda-host-agent skeleton (Go binary, systemd unit, install.sh step) | `mikbalt/taq-37-part2-pr1` | 2026-12-09 | PR #135; D-114 (host-agent architecture); touches `backend/cmd/garda-host-agent/**`, `infra/systemd/**`, `install.sh`, `DECISIONS.md`. No migration |
@@ -51,7 +52,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 024 | payroll_overrides + `override` chain origin (TAQ-33 PR 3) | `mikbalt/taq-33-pr3-override` | pushed |
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
 | 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | pushed |
-| 027 | *(next free)* | | |
+| 027 | client_brand (`client_orgs.brand_*`) (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | reserved, PR TBD |
+| 028 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
@@ -113,6 +115,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 | Task | Agent | Date | Ref |
 |---|---|---|---|
 | TAQ-65: *Share to WhatsApp* button on the web report pages that have a file (D-138). The browser's share sheet where it takes files, otherwise download plus `wa.me`. `POST /reports/share-audit` records it in `export_audit` (kind `share_whatsapp`, migration 026). No mobile change: the tablet app has no report pages. Open: not tried on a real Android or iOS device | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | #181 |
+| TAQ-42 Lane B PR 2: tablet clock-in/out, outbox, SOS alerts and tablet info on Graphite in light and dark (D-121); closes the D-090 follow-up. Clock-in button in dark mode 1.33:1 -> 17.62:1. Display only, no migration. Follow-up: QA pass on a real tablet | `mikbalt/taq-42-graphite-screens` | 2026-12-16 | this PR |
 | Client/vendor surface PR 1 of 4: client users are read-only on the server (D-141). `handler/client_view.go` blanks vendor-internal fields in JSON, exports and the incident PDF; opening the scorecard no longer seals a payroll month, the monthly recap job and the payroll report do. New fields and new writes fail `TestClientViewCoversEveryField` / `TestClientUserIsReadOnly` until classified. No migration. Follow-ups: a site without a monthly recap recipient is sealed only when staff open its payroll report; PR 2 (proof pack for clients), PR 3 (overview, TAQ-31), PR 4 (branding, TAQ-26) | `mikbalt/clientvendor-pr1` | 2026-12-16 | PR #182, c6b0faa |
 | TAQ-9 closeout: tablet push (FCM) was already built (2026-10-14); this adds the runbook section *Enabling push (FCM)* with a test message, one INFO line at start when FCM is off, and a role-matrix test for `PUT /device/push-token`. No API, env or migration change. Open: delivery to a real tablet (owner) | `mikbalt/taq-9-fcm-setup` | 2026-12-16 | #180 (merged 8e6e7c5) |
 | TAQ-33 follow-up: HR and supervisor can export payroll. The Export control on `/reports/payroll` shows for admin, HR and supervisor, and `GET /payroll/export-templates?site_id=` (the format list it needs) is open to the same roles; the other template routes stay admin only. `GET /reports/payroll/export` already allowed the three roles. No migration | `mikbalt/taq-33-followup-export-roles` | 2026-12-16 | #179 (merged 8a4a748) |

@@ -10,23 +10,33 @@ import '../../core/services/photo_service.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/graphite.dart';
 import '../field_actions.dart';
 import '../home/home_screen.dart' show hm;
 import '../../core/services/clock.dart';
 import '../../theme/app_icons.dart';
 
 /// Clock in (selfie + GPS, FR-ATT-03) or clock out. Saved to the outbox, so
-/// it works offline with the real event time.
-class ClockScreen extends StatefulWidget {
+/// it works offline with the real event time. Graphite, light and dark (D-121).
+class ClockScreen extends StatelessWidget {
   const ClockScreen({super.key, required this.clockOut});
 
   final bool clockOut;
 
   @override
-  State<ClockScreen> createState() => _ClockScreenState();
+  Widget build(BuildContext context) => GraphiteScope(child: _ClockView(clockOut: clockOut));
 }
 
-class _ClockScreenState extends State<ClockScreen> {
+class _ClockView extends StatefulWidget {
+  const _ClockView({required this.clockOut});
+
+  final bool clockOut;
+
+  @override
+  State<_ClockView> createState() => _ClockViewState();
+}
+
+class _ClockViewState extends State<_ClockView> {
   LocalPhoto? _selfie;
   Fix? _fix;
   bool _locating = true;
@@ -88,6 +98,7 @@ class _ClockScreenState extends State<ClockScreen> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final c = context.buku;
     final session = context.watch<DeviceSession>();
     final shift = session.guardStatus?.shift;
     final out = widget.clockOut;
@@ -111,25 +122,26 @@ class _ClockScreenState extends State<ClockScreen> {
                       const SizedBox(height: 4),
                       Text(
                         shift == null ? s.t('home.noShift') : s.t('home.shiftNow', {'start': hm(shift.start), 'end': hm(shift.end)}),
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(color: c.muted),
                       ),
                     ]),
                   ),
                   Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text(hm(AppClock.now()), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-                    Text(session.site?.name ?? '', style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                    Text(hm(AppClock.now()), style: BukuText.mono(c, size: 30, weight: FontWeight.w600)),
+                    Text(session.site?.name ?? '', style: TextStyle(fontSize: 13, color: c.muted)),
                   ]),
                 ]),
               ),
               if (blocked) ...[
                 const SizedBox(height: 16),
-                Container(
+                SectionCard(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: AppColors.warnBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFDE68A))),
+                  color: c.warnBg,
+                  borderColor: c.warn,
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(AppIcons.info, color: AppColors.warn),
+                    Icon(AppIcons.info, color: c.warn),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(s.t('att.noShift', {'n': session.siteConfig.clockWindowMinutes}), style: const TextStyle(color: Color(0xFF92400E), height: 1.45))),
+                    Expanded(child: Text(s.t('att.noShift', {'n': session.siteConfig.clockWindowMinutes}), style: const TextStyle(height: 1.45))),
                   ]),
                 ),
               ],
@@ -139,7 +151,7 @@ class _ClockScreenState extends State<ClockScreen> {
                 Row(children: [
                   PhotoThumb(path: _selfie?.path, label: s.t('common.addPhoto'), size: 120, onTap: _takeSelfie),
                   const SizedBox(width: 16),
-                  Expanded(child: Text(s.t('att.selfieHint'), style: const TextStyle(color: AppColors.textMuted, height: 1.45))),
+                  Expanded(child: Text(s.t('att.selfieHint'), style: TextStyle(color: c.muted, height: 1.45))),
                 ]),
               ],
               const SizedBox(height: 20),
@@ -147,19 +159,19 @@ class _ClockScreenState extends State<ClockScreen> {
               Row(children: [
                 Icon(
                   _locating ? AppIcons.locate : (_fix != null ? AppIcons.locateFixed : AppIcons.locateOff),
-                  color: _locating ? AppColors.textMuted : (_fix != null ? AppColors.ok : AppColors.warn),
+                  color: _locating ? c.muted : (_fix != null ? c.ok : c.warn),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     _locating ? s.t('att.gpsWaiting') : (_fix != null ? s.t('att.gpsOk', {'m': _fix!.accuracy.round()}) : s.t('att.gpsNone')),
-                    style: const TextStyle(color: AppColors.textMuted),
+                    style: TextStyle(color: c.muted),
                   ),
                 ),
               ]),
               const SizedBox(height: 32),
               FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60), backgroundColor: out ? AppColors.ink : AppColors.primary),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60), shape: const CutCornerBorder()),
                 onPressed: _busy || blocked ? null : _submit,
                 icon: Icon(out ? AppIcons.logOut : AppIcons.logIn),
                 label: Text(s.t(out ? 'att.confirmOut' : 'att.confirmIn')),

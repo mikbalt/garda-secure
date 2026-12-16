@@ -10,6 +10,7 @@ import '../../core/services/push_service.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/ui.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/graphite.dart';
 import 'sign_out.dart';
 import '../../theme/app_icons.dart';
 
@@ -34,13 +35,14 @@ class _PushRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final c = context.buku;
     final state = push.state;
     final (text, color) = switch (state) {
-      PushState.active => (s.t('push.active'), AppColors.ok),
-      PushState.unconfigured => (s.t('push.unconfigured'), AppColors.textMuted),
-      PushState.denied => (s.t('push.denied'), AppColors.warn),
-      PushState.tokenPending => (s.t('push.tokenPending'), AppColors.warn),
-      PushState.error => (s.t('push.error'), AppColors.danger),
+      PushState.active => (s.t('push.active'), c.ok),
+      PushState.unconfigured => (s.t('push.unconfigured'), c.muted),
+      PushState.denied => (s.t('push.denied'), c.warn),
+      PushState.tokenPending => (s.t('push.tokenPending'), c.warn),
+      PushState.error => (s.t('push.error'), c.danger),
     };
     final action = switch (state) {
       PushState.denied => s.t('push.askAgain'),
@@ -50,12 +52,12 @@ class _PushRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 160, child: Text(label, style: const TextStyle(color: AppColors.textMuted))),
+        SizedBox(width: 160, child: Text(label, style: TextStyle(color: c.muted))),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: color)),
             const SizedBox(height: 2),
-            Text(s.t(state == PushState.active ? 'push.hintActive' : 'push.hintFallback'), style: const TextStyle(color: AppColors.textMuted, fontSize: 13, height: 1.4)),
+            Text(s.t(state == PushState.active ? 'push.hintActive' : 'push.hintFallback'), style: TextStyle(color: c.muted, fontSize: 13, height: 1.4)),
             if (action != null && push.canRetry) ...[
               const SizedBox(height: 6),
               TextButton.icon(
@@ -73,12 +75,21 @@ class _PushRow extends StatelessWidget {
 }
 
 /// Tablet details, language, and signing the device out (from the lock screen).
+/// Graphite, light and dark (D-121).
 class DeviceInfoScreen extends StatelessWidget {
   const DeviceInfoScreen({super.key});
 
   @override
+  Widget build(BuildContext context) => const GraphiteScope(child: _DeviceInfoView());
+}
+
+class _DeviceInfoView extends StatelessWidget {
+  const _DeviceInfoView();
+
+  @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final c = context.buku;
     final session = context.watch<DeviceSession>();
     final outbox = context.watch<Outbox>();
     final push = context.watch<PushService>();
@@ -86,7 +97,7 @@ class DeviceInfoScreen extends StatelessWidget {
     Widget row(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 160, child: Text(label, style: const TextStyle(color: AppColors.textMuted))),
+            SizedBox(width: 160, child: Text(label, style: TextStyle(color: c.muted))),
             Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
           ]),
         );
@@ -119,6 +130,7 @@ class DeviceInfoScreen extends StatelessWidget {
             const SizedBox(height: 20),
             FieldLabel(s.t('dev.language')),
             SegmentedButton<String>(
+              style: SegmentedButton.styleFrom(shape: const RoundedRectangleBorder()),
               segments: const [ButtonSegment(value: 'id', label: Text('Indonesia')), ButtonSegment(value: 'en', label: Text('English'))],
               selected: {session.locale.languageCode},
               showSelectedIcon: false,
@@ -126,7 +138,7 @@ class DeviceInfoScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
             OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger, side: const BorderSide(color: Color(0xFFFECACA))),
+              style: OutlinedButton.styleFrom(foregroundColor: c.danger, side: BorderSide(color: c.danger)),
               onPressed: () => protectedSignOut(context),
               icon: const Icon(AppIcons.logOut),
               label: Text(s.t('dev.signOut')),
