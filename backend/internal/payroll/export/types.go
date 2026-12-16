@@ -4,7 +4,10 @@
 package export
 
 import (
+	"errors"
 	"fmt"
+	"strings"
+	"unicode"
 
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/payroll"
@@ -42,6 +45,34 @@ func value(l PayrollLine, ourField string) (any, error) {
 		return l.GrossRupiah, nil
 	}
 	return nil, fmt.Errorf("unknown our_field %q", ourField)
+}
+
+// CheckMapping trims the column names and refuses a mapping that cannot be
+// rendered, or whose columns a vendor could not tell apart.
+func CheckMapping(cols []model.PayrollExportColumn) error {
+	if len(cols) == 0 {
+		return errors.New("the template has no columns")
+	}
+	fields, labels := map[string]bool{}, map[string]bool{}
+	for i := range cols {
+		c := &cols[i]
+		c.TheirColumn = strings.TrimSpace(c.TheirColumn)
+		if _, err := value(PayrollLine{}, c.OurField); err != nil {
+			return err
+		}
+		switch {
+		case c.TheirColumn == "":
+			return fmt.Errorf("the column of %s has no name", c.OurField)
+		case strings.ContainsFunc(c.TheirColumn, unicode.IsControl):
+			return fmt.Errorf("the column name of %s has a control character", c.OurField)
+		case fields[c.OurField]:
+			return fmt.Errorf("%s is listed twice", c.OurField)
+		case labels[c.TheirColumn]:
+			return fmt.Errorf("two columns are named %q", c.TheirColumn)
+		}
+		fields[c.OurField], labels[c.TheirColumn] = true, true
+	}
+	return nil
 }
 
 // totalsLine is the recap's totals in the shape of a line (the sum row).

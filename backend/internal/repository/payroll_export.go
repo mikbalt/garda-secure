@@ -30,15 +30,48 @@ func ListPayrollExportTemplates(ctx context.Context, db DBTX, clientID *string) 
 	return collect(rows, func(r pgx.Rows) (model.PayrollExportTemplate, error) { return scanPayrollTemplate(r) })
 }
 
-// GetPayrollExportTemplate reads a template the client may use; another
+// GetPayrollExportTemplate reads a template one of the clients may use; another
 // client's is ErrNotFound.
-func GetPayrollExportTemplate(ctx context.Context, db DBTX, id, clientID string) (*model.PayrollExportTemplate, error) {
+func GetPayrollExportTemplate(ctx context.Context, db DBTX, id string, clientIDs ...string) (*model.PayrollExportTemplate, error) {
 	t, err := scanPayrollTemplate(db.QueryRow(ctx, `SELECT `+payrollTemplateColumns+` FROM payroll_export_templates
-		WHERE id = $1 AND (client_id IS NULL OR client_id = $2)`, id, clientID))
+		WHERE id = $1 AND (client_id IS NULL OR client_id = ANY($2::uuid[]))`, id, clientIDs))
 	if err != nil {
 		return nil, mapNoRows(err)
 	}
 	return &t, nil
+}
+
+// InsertPayrollExportTemplate stores a client's own template (never a bundled one).
+func InsertPayrollExportTemplate(ctx context.Context, db DBTX, t model.PayrollExportTemplate) (*model.PayrollExportTemplate, error) {
+	out, err := scanPayrollTemplate(db.QueryRow(ctx, `INSERT INTO payroll_export_templates (id, client_id, name, format, column_mapping)
+		VALUES ($1, $2, $3, $4, $5) RETURNING `+payrollTemplateColumns, t.ID, t.ClientID, t.Name, t.Format, t.ColumnMapping))
+	if err != nil {
+		return nil, fmt.Errorf("InsertPayrollExportTemplate: %w", err)
+	}
+	return &out, nil
+}
+
+// UpdatePayrollExportTemplate changes the name and columns of a client's template.
+func UpdatePayrollExportTemplate(ctx context.Context, db DBTX, id, name string, mapping []model.PayrollExportColumn) (*model.PayrollExportTemplate, error) {
+	t, err := scanPayrollTemplate(db.QueryRow(ctx, `UPDATE payroll_export_templates SET name = $2, column_mapping = $3
+		WHERE id = $1 AND NOT is_bundled RETURNING `+payrollTemplateColumns, id, name, mapping))
+	if err != nil {
+		return nil, mapNoRows(err)
+	}
+	return &t, nil
+}
+
+// DeletePayrollExportTemplate removes a client's template. One that was exported
+// with fails the foreign key of export_audit, which must keep naming it.
+func DeletePayrollExportTemplate(ctx context.Context, db DBTX, id string) error {
+	ct, err := db.Exec(ctx, `DELETE FROM payroll_export_templates WHERE id = $1 AND NOT is_bundled`, id)
+	if err != nil {
+		return fmt.Errorf("DeletePayrollExportTemplate: %w", err)
+	}
+	if ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }
 
 // PayrollGuard is how a payroll vendor identifies a guard.

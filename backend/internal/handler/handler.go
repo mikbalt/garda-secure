@@ -228,7 +228,12 @@ func (h *Handler) Register(api fiber.Router) {
 	pay.Post("/rules", h.createPayrollRule)
 	pay.Put("/rules/:id", h.updatePayrollRule)
 	pay.Delete("/rules/:id", h.deletePayrollRule)
+	// Export templates (D-136, D-137): bundled ones are read-only.
 	pay.Get("/export-templates", h.listPayrollExportTemplates)
+	pay.Get("/export-templates/:id", h.getPayrollExportTemplate)
+	pay.Post("/export-templates", h.createPayrollExportTemplate)
+	pay.Put("/export-templates/:id", h.updatePayrollExportTemplate)
+	pay.Delete("/export-templates/:id", h.deletePayrollExportTemplate)
 
 	api.Get("/dashboard/summary", web(rolesWeb...), h.dashboardSummary)
 

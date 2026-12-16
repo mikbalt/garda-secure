@@ -896,20 +896,73 @@ on('POST', '/reports/payroll/override', ({ body }): PayrollOverride => {
   ;(w.payrollOverrides ??= {})[runId] = body.after_lines as PayrollLine[]
   return { recap_run_id: runId, new_totals_hash: 'demo', override_id: uid() }
 })
-// Payroll vendor files (TAQ-33 PR 4, D-136): the bundled templates, and a static file for each.
+// Payroll vendor files (TAQ-33 PR 4, D-136): the bundled templates of migration 025, and one sample row for any template.
+const bundledTemplate = (id: string, name: string, format: PayrollExportTemplate['format'], columns: Record<string, string>): PayrollExportTemplate => ({
+  id, name, format, is_bundled: true, created_at: '2026-12-16T00:00:00Z',
+  column_mapping: Object.entries(columns).map(([our_field, their_column]) => ({ our_field, their_column })),
+})
 const PAYROLL_TEMPLATES: PayrollExportTemplate[] = [
-  { id: '0a25c5f0-0000-4000-8000-000000000001', name: 'Gadjian ringkasan bulanan', format: 'csv', is_bundled: true, created_at: '2026-12-16T00:00:00Z', column_mapping: [{ our_field: 'employee_id', their_column: 'NIK' }, { our_field: 'guard_name', their_column: 'Nama Karyawan' }, { our_field: 'gross_rupiah', their_column: 'Total Kotor (Rp)' }] },
-  { id: '0a25c5f0-0000-4000-8000-000000000002', name: 'Talenta monthly payroll', format: 'xlsx', is_bundled: true, created_at: '2026-12-16T00:00:00Z', column_mapping: [{ our_field: 'employee_id', their_column: 'Employee ID' }, { our_field: 'guard_name', their_column: 'Name' }, { our_field: 'gross_rupiah', their_column: 'Gross Pay' }] },
+  bundledTemplate('0a25c5f0-0000-4000-8000-000000000001', 'Gadjian ringkasan bulanan', 'csv', {
+    employee_id: 'NIK', guard_name: 'Nama Karyawan', base_hours: 'Jam Kerja', overtime_hours: 'Lembur (jam)',
+    allowance_rupiah: 'Tunjangan (Rp)', gross_rupiah: 'Total Kotor (Rp)',
+  }),
+  bundledTemplate('0a25c5f0-0000-4000-8000-000000000002', 'Talenta monthly payroll', 'xlsx', {
+    employee_id: 'Employee ID', guard_name: 'Name', base_hours: 'Base Hours', overtime_hours: 'Overtime Hours',
+    night_hours: 'Night Hours', holiday_hours: 'Holiday Hours', allowance_rupiah: 'Allowance', gross_rupiah: 'Gross Pay',
+  }),
 ]
-on('GET', '/payroll/export-templates', () => {
+const SAMPLE_ROW: Record<string, string | number> = { employee_id: 'EMP-001', guard_name: 'Budi Santoso', base_hours: 160, allowance_rupiah: 500_000, gross_rupiah: 500_000 }
+const payrollTemplates = () => [...PAYROLL_TEMPLATES, ...(w.payrollTemplates ?? [])]
+/** A client's own template by ID (D-137); the bundled ones never change. */
+function ownTemplate(id?: string) {
   requireRoles('admin')
-  return PAYROLL_TEMPLATES
+  const tmpl = byId(payrollTemplates(), id)
+  if (tmpl.is_bundled) throw new HttpError(403, 'bundled_template_readonly', 'a bundled template cannot be changed')
+  return tmpl
+}
+/** Name and columns of a template body, checked like the API. */
+function templateBody(body: Record<string, unknown>, self?: PayrollExportTemplate): Pick<PayrollExportTemplate, 'name' | 'column_mapping'> {
+  const name = String(body.name ?? '').trim()
+  if (!name) throw bad('name_required', 'name is required')
+  const column_mapping = ((body.column_mapping ?? []) as PayrollExportTemplate['column_mapping']).map((c) => ({ ...c, their_column: c.their_column.trim() }))
+  const labels = column_mapping.map((c) => c.their_column)
+  if (labels.length === 0 || labels.includes('') || new Set(labels).size < labels.length) throw bad('template_columns_invalid', 'every column needs a name of its own')
+  const clientId = self?.client_id ?? body.client_id
+  if (w.payrollTemplates?.some((x) => x !== self && x.client_id === clientId && x.name === name)) throw new HttpError(409, 'duplicate', 'already exists')
+  return { name, column_mapping }
+}
+on('GET', '/payroll/export-templates', ({ query }) => {
+  requireRoles('admin')
+  const client = siteOf(query).client_org_id
+  return payrollTemplates().filter((x) => x.is_bundled || x.client_id === client)
+})
+on('GET', '/payroll/export-templates/:id', ({ params }) => {
+  requireRoles('admin')
+  return byId(payrollTemplates(), params.id)
+})
+on('POST', '/payroll/export-templates', ({ body }) => {
+  requireRoles('admin')
+  const row: PayrollExportTemplate = {
+    ...templateBody(body), id: uid(), client_id: String(body.client_id), format: body.format as PayrollExportTemplate['format'],
+    is_bundled: false, created_at: iso(now()),
+  }
+  ;(w.payrollTemplates ??= []).push(row)
+  return row
+})
+on('PUT', '/payroll/export-templates/:id', ({ params, body }) => {
+  const tmpl = ownTemplate(params.id)
+  return Object.assign(tmpl, templateBody(body, tmpl))
+})
+on('DELETE', '/payroll/export-templates/:id', ({ params }) => {
+  const tmpl = ownTemplate(params.id)
+  w.payrollTemplates = w.payrollTemplates?.filter((x) => x !== tmpl)
+  return null
 })
 on('GET', '/reports/payroll/export', ({ query }) => {
   requireRoles('admin', 'supervisor', 'hr')
-  const tmpl = byId(PAYROLL_TEMPLATES, query.template_id)
+  const tmpl = byId(payrollTemplates(), query.template_id)
   const header = tmpl.column_mapping.map((c) => c.their_column)
-  const rows = [['EMP-001', 'Budi Santoso', 500_000]]
+  const rows = [tmpl.column_mapping.map((c) => SAMPLE_ROW[c.our_field] ?? 0)]
   return Object.assign(tmpl.format === 'xlsx' ? xlsxBlob('Payroll', header, rows) : csvBlob(header, rows), { __file: `payroll-${query.period}.${tmpl.format}` })
 })
 on('POST', '/notifications/log/:id/retry', ({ params }) => {

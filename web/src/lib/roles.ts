@@ -96,6 +96,8 @@ export const CAPABILITIES = {
   editPayrollOverride: ADMIN,
   /** Payroll vendor file (TAQ-33 PR 4, D-136): the template list is for admins only. */
   exportPayroll: ADMIN,
+  /** A client's own vendor file layouts (TAQ-33 PR 5, D-137). */
+  editPayrollTemplates: ADMIN,
 } satisfies Record<string, Role[]>
 
 export type Capability = keyof typeof CAPABILITIES

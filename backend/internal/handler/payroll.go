@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -164,16 +165,29 @@ func (h *Handler) loadRuleForCaller(c *fiber.Ctx, id string) (*model.PayrollRule
 		}
 		return r, nil
 	}
+	clients, err := h.visibleClientIDs(c)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(clients, r.ClientID) {
+		return nil, repository.ErrNotFound
+	}
+	return r, nil
+}
+
+// visibleClientIDs lists the clients of the sites the caller may see.
+func (h *Handler) visibleClientIDs(c *fiber.Ctx) ([]string, error) {
 	sites, err := h.visibleSites(c, true)
 	if err != nil {
 		return nil, err
 	}
-	for i := range sites {
-		if sites[i].ClientOrgID != nil && *sites[i].ClientOrgID == r.ClientID {
-			return r, nil
+	ids := []string{}
+	for _, s := range sites {
+		if s.ClientOrgID != nil {
+			ids = append(ids, *s.ClientOrgID)
 		}
 	}
-	return nil, repository.ErrNotFound
+	return ids, nil
 }
 
 func scopeColumns(scope, siteID string, groupID *string) (*string, *string, error) {
