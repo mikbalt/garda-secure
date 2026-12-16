@@ -50,10 +50,7 @@ class IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.buku;
-    final tone = statusTone(c, color);
-    final isStatus = color == AppColors.ok || color == AppColors.warn || color == AppColors.overdue || color == AppColors.danger || color == AppColors.sos;
-    return SizedBox(width: size, height: size, child: Icon(icon, color: isStatus ? tone.fg : c.text, size: size * 0.55));
+    return SizedBox(width: size, height: size, child: Icon(icon, color: statusTone(context.buku, color).fg, size: size * 0.55));
   }
 }
 
@@ -336,7 +333,8 @@ void showMessage(BuildContext context, String text, {bool error = false}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Row(children: [
-        Icon(error ? AppIcons.circleAlert : AppIcons.circleCheck, color: context.buku.actionFg),
+        // The theme of the screen that shows it: after a pop, not the caller's.
+        Builder(builder: (context) => Icon(error ? AppIcons.circleAlert : AppIcons.circleCheck, color: context.buku.actionFg)),
         const SizedBox(width: 10),
         Expanded(child: Text(text)),
       ]),
