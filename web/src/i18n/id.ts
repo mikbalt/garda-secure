@@ -5,6 +5,7 @@ import { adminId } from './admin.id'
 import { platformId } from './platform.id'
 import { systemId } from './system.id'
 import { flagsId } from './flags.id'
+import { overviewId } from './overview.id'
 import { proofpackId } from './proofpack.id'
 import { scorecardId } from './scorecard.id'
 import { exportsId } from './exports.id'
@@ -484,6 +485,7 @@ export const id: Dict = {
   ...platformId,
   ...systemId,
   ...flagsId,
+  ...overviewId,
   ...proofpackId,
   ...scorecardId,
   ...exportsId,

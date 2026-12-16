@@ -6,7 +6,7 @@ import { useLocation } from 'react-router-dom'
  * routes use it for now; every other page keeps the Buku Jaga look. The class
  * goes on <html> so portals (modals, popovers, toasts) follow the page.
  */
-export const GRAPHITE_ROUTES = ['/', '/patrol'] as const
+export const GRAPHITE_ROUTES = ['/', '/overview', '/patrol'] as const
 
 export function isGraphiteRoute(pathname: string): boolean {
   return GRAPHITE_ROUTES.some((r) => (r === '/' ? pathname === '/' : pathname === r || pathname.startsWith(`${r}/`)))

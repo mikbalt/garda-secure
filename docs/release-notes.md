@@ -3,6 +3,12 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: one page with every location (TAQ-31, D-142)
+
+- Admins and supervisors with more than one location get *All locations* in the menu: open
+  incidents, missed patrols and absent guards of every location they may see, the worst first.
+  Client users and HR do not get it. No migration and nothing to configure.
+
 ## Next release: client users no longer see vendor-internal fields (D-141)
 
 - **Client users lose fields they see today**, on screen, through the API and in exports: warning

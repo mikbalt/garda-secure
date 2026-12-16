@@ -13,6 +13,7 @@ import type { Capability } from './lib/roles'
 
 // Pages are code-split so the first screen loads only what it needs.
 const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Overview = lazy(() => import('./pages/overview'))
 const Attendance = lazy(() => import('./pages/Attendance'))
 const Schedules = lazy(() => import('./pages/Schedules'))
 const Guards = lazy(() => import('./pages/Guards'))
@@ -66,6 +67,7 @@ export function App() {
                 <Routes>
                   <Route element={<Layout />}>
                     <Route index element={<Home />} />
+                    <Route path="/overview" element={page('viewOverview', <Overview />)} />
                     <Route path="/attendance" element={page('viewAttendance', <Attendance />)} />
                     <Route path="/schedules" element={page('viewSchedules', <Schedules />)} />
                     <Route path="/guards" element={page('viewGuards', <Guards />)} />

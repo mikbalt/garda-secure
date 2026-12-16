@@ -5,6 +5,7 @@ import { adminEn } from './admin.en'
 import { platformEn } from './platform.en'
 import { systemEn } from './system.en'
 import { flagsEn } from './flags.en'
+import { overviewEn } from './overview.en'
 import { proofpackEn } from './proofpack.en'
 import { scorecardEn } from './scorecard.en'
 import { exportsEn } from './exports.en'
@@ -498,6 +499,7 @@ export const en = {
   ...platformEn,
   ...systemEn,
   ...flagsEn,
+  ...overviewEn,
   ...proofpackEn,
   ...scorecardEn,
   ...exportsEn,
