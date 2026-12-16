@@ -79,7 +79,8 @@ export function DailyTab({ site, date, today, onDateChange, totalReviewCount }: 
     { key: 'late', label: t('status.late'), count: counts.late, dot: 'bg-amber-500' },
     { key: 'absent', label: t('status.absent'), count: counts.absent, dot: 'bg-red-500' },
     { key: 'pending', label: t('ppl.att.notIn'), count: counts.pending, dot: 'bg-gray-400' },
-    { key: 'review', label: t('att.needsReview'), count: totalReviewCount ?? counts.review, dot: 'bg-violet-500' },
+    // Client users are not told which records wait for review (D-141).
+    ...(can('reviewAttendance') ? [{ key: 'review' as const, label: t('att.needsReview'), count: totalReviewCount ?? counts.review, dot: 'bg-violet-500' }] : []),
     ...(counts.flagged > 0 ? [{ key: 'flagged' as const, label: t('flag.filter'), count: counts.flagged, dot: 'bg-amber-500' }] : []),
   ]
 

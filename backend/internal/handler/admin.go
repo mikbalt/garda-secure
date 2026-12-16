@@ -99,6 +99,9 @@ func (h *Handler) listSites(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		clientRows(sites, clientSite)
+	}
 	return c.JSON(sites)
 }
 
@@ -106,6 +109,9 @@ func (h *Handler) getSite(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
 		return h.fail(c, err)
+	}
+	if clientView(c) {
+		*site = clientSite(*site)
 	}
 	return c.JSON(site)
 }

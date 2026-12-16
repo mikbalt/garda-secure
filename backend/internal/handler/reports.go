@@ -35,10 +35,8 @@ func (h *Handler) reportDailyAttendance(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
-	if hidesEmployeeIDs(c) {
-		for i := range rows {
-			rows[i].EmployeeID = nil
-		}
+	if clientView(c) {
+		clientRows(rows, clientAttendance)
 	}
 	date := from.In(loc).Format("2006-01-02")
 	if format == "" {
@@ -63,8 +61,8 @@ func (h *Handler) reportDailyAttendance(c *fiber.Ctx) error {
 			r.HoursWorked, r.OverrideReason,
 		})
 	}
-	if hidesEmployeeIDs(c) {
-		withoutEmployeeID(t)
+	if clientView(c) {
+		withoutColumns(t, employeeIDColumn, "Override reason")
 	}
 	return h.sendExport(c, format, "attendance-"+date, t)
 }
@@ -113,7 +111,7 @@ func (h *Handler) reportMonthlyRecap(c *fiber.Ctx) error {
 	}
 	t.Rows = append(t.Rows, monthlyRecapCells("Total ("+strconv.Itoa(totals.Guards)+" guards)", nil, totals.RecapCounts))
 	if hidesEmployeeIDs(c) {
-		withoutEmployeeID(t)
+		withoutColumns(t, employeeIDColumn)
 	}
 	return h.sendExport(c, format, "monthly-recap-"+month, t)
 }
@@ -125,12 +123,14 @@ func hidesEmployeeIDs(c *fiber.Ctx) bool {
 	return p == nil || !p.HasRole(middleware.RoleAdmin, middleware.RoleSupervisor, middleware.RoleHR)
 }
 
-// withoutEmployeeID drops that column from an export.
-func withoutEmployeeID(t *export.Table) {
-	i := slices.IndexFunc(t.Columns, func(col export.Column) bool { return col.Name == employeeIDColumn })
-	t.Columns = slices.Delete(slices.Clone(t.Columns), i, i+1)
-	for r := range t.Rows {
-		t.Rows[r] = slices.Delete(t.Rows[r], i, i+1)
+// withoutColumns drops columns from an export.
+func withoutColumns(t *export.Table, names ...string) {
+	for _, name := range names {
+		i := slices.IndexFunc(t.Columns, func(col export.Column) bool { return col.Name == name })
+		t.Columns = slices.Delete(slices.Clone(t.Columns), i, i+1)
+		for r := range t.Rows {
+			t.Rows[r] = slices.Delete(t.Rows[r], i, i+1)
+		}
 	}
 }
 
@@ -173,6 +173,9 @@ func (h *Handler) reportPatrolSessions(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		clientRows(rows, clientSessionRow)
+	}
 	if format == "" {
 		return c.JSON(fiber.Map{"site_id": site.ID, "rows": rows})
 	}
@@ -199,6 +202,9 @@ func (h *Handler) reportPatrolSessions(c *fiber.Ctx) error {
 			r.TotalCheckpoints, r.ScannedCount, r.TotalCheckpoints - r.ScannedCount, r.SLABreaches,
 			r.FlaggedScans, r.CompletionPct, localTime(r.DueAt, loc), late,
 		})
+	}
+	if clientView(c) {
+		withoutColumns(t, "Flagged scans")
 	}
 	return h.sendExport(c, format, "patrol-sessions", t)
 }
@@ -353,6 +359,9 @@ func (h *Handler) dashboardSummary(c *fiber.Ctx) error {
 	sum, err := repository.GetDashboardSummary(c.Context(), h.DB, site.ID, dayFrom, dayTo, weekFrom, loc.String())
 	if err != nil {
 		return h.fail(c, err)
+	}
+	if clientView(c) {
+		*sum = clientSummary(*sum)
 	}
 	return c.JSON(sum)
 }

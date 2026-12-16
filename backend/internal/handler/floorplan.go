@@ -39,6 +39,9 @@ func (h *Handler) listFloorplans(c *fiber.Ctx) error {
 	for i := range rows {
 		rows[i].URL, _ = h.Storage.PresignGet(c.Context(), h.Cfg.MinioBucketPhotos, rows[i].ObjectKey, presignTTL)
 	}
+	if clientView(c) {
+		clientRows(rows, clientFloorplan)
+	}
 	return c.JSON(rows)
 }
 

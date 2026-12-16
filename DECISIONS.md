@@ -1298,6 +1298,12 @@ G(1), answered by the owner on 2026-12-08.
 - `install.sh` is unchanged: it checks no licence, permission is a matter of agreement.
 
 ### D-106 - Web: Night Watch · Graphite brand (v1.1) as a per-route example on Today and Patrol
+- Status: Accepted 2026-12-16; supersedes TAQ-42 paper/ink spec for surfaces in the Graphite lane.
+- **Palette ratified (2026-12-16, TAQ-42).** The shipped Graphite light-theme values are accepted (`.theme-graphite` in `web/src/index.css`, `BukuColors.graphiteLight` in `mobile/lib/theme/app_theme.dart`):
+  - Headings: Archivo.
+  - `sos` (critical): `#D92D30`.
+  - `danger`: `#A4191F`.
+  - `overdue-bg` (overdue tint): `#FAE6D8`.
 - **Brand.** The brand moves to "Night Watch · Graphite" v1.1 (design repo `garda-design`: `brand.html`, `garda-tokens.css`): gray neutrals from the logo's Garda Slate `#353F51` with the blue pulled back, no accent colour (white on dark / graphite on light marks active and live), colour only for status, red `#D92D30` with white text for the SOS "Acknowledge", every corner sharp, a 55 degree cut on the one filled main action, Archivo for UI and headings, IBM Plex Mono for figures.
 - **Example scope, not a full switch.** `src/lib/graphite.ts` lists the routes that use it (`/`, `/patrol`); `useGraphite()` in the Layout puts `theme-graphite` on `<html>` on those routes, so modals and popovers follow. `.theme-graphite` and `.dark .theme-graphite` in `src/index.css` re-declare the same token names as Buku Jaga, so components need no class changes; every other page keeps Buku Jaga. `tokens.test.ts` checks both Graphite themes against the same contrast table.
 - **Shape and type.** Tailwind `borderRadius` and the `ink-*` shell colours read CSS variables (`--r-*`, `--ink-*`) whose defaults are the old values; Graphite sets the radii to 0 and the shell to graphite. Archivo is self-hosted as one latin variable file (`src/assets/fonts`, OFL), loaded by `@font-face`, used only inside `.theme-graphite`; the Plex-only import rule (TAQ-44) is unchanged.
@@ -1917,6 +1923,20 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
 - **Decision.** Every web report with a file has a *Share to WhatsApp* button, for the roles that see the page. A dialog warns about personal data first. Where the browser can share files (`navigator.canShare`), the file goes to its share sheet. Elsewhere the file is downloaded and `https://wa.me/?text=` opens with the report name, site and period. `wa.me` cannot attach a file, and the dialog says so. No link to a report is created.
 - **File.** PDF where the report offers one, otherwise CSV. Chrome refuses `.xlsx` in `share()` although `canShare()` says yes, so an XLSX payroll template always takes the download path. Chrome also refuses a type with a parameter (`text/csv; charset=utf-8`), so the client keeps the bare type.
 - **The file is fetched when the dialog opens**, because browsers allow a share sheet only within seconds of a click. A proof pack or payroll file is therefore recorded as exported (D-075, D-136) even when the user then cancels: it did leave the server.
-- **Audit.** `POST /reports/share-audit` writes an `export_audit` row of kind `share_whatsapp` (migration 026) before anything is shared: no row, no share. The row says that the user confirmed a share, which report and which period. The browser does not tell which app or chat was chosen, or whether the message was sent.
+- **Audit.** `POST /reports/share-audit` writes an `export_audit` row of kind `share_whatsapp` (migration 026) before anything is shared: no row, no share. The row says that the user confirmed a share, which report and which period. The browser does not tell which app or chat was chosen, or whether the message was sent. Client users share the reports they see, so this is one of the few writes they may make (allow-listed under D-141).
 - **Not covered.** The scorecard and the export log have no file, so no button. The tablet app has no report pages, and its `device` role cannot read reports.
 - **References.** `web/src/pages/reports/ShareButton.tsx`, `backend/internal/handler/share_audit.go`, `backend/migrations/026_share_audit.up.sql`.
+
+### D-141 - Client users are read-only on the server, and may download the proof pack (TAQ-26, TAQ-27)
+- **Status.** proposed. PR 1 ships the blanked values, the two tests and the sealing change; the proof pack opens with PR 2.
+- **Context.** `client-readonly` (D-108) is correctly limited to its sites, but it still receives fraud flags, override
+  reasons, staff names and site configuration, and opening the scorecard writes payroll seals.
+- **Decision.** No new role or scope. `handler/client_view.go` blanks vendor-internal values for callers without a staff
+  role. A test over the route matrix fails on any forbidden value and on any write that is not allow-listed.
+  `GET /sites/:id/proof-pack` opens to `client-readonly`; the chain bundle does not. `scorecard.Collect` stops sealing;
+  the monthly job and the payroll report still do.
+- **Alternatives.** A `client_user` role with a `ClientSites` scope: rejected, it duplicates D-108. Hiding fields in the
+  web only: rejected, the API still sends them. Separate `/client` endpoints: rejected, two sets of rules to keep equal.
+- **Consequences.** Clients lose fields they see today; say so in the release notes. Amends D-074 (who) and D-134 (when a
+  month is sealed). D-066 stands.
+- **References.** `handler/scope.go:73`, `handler/reports.go:123`, `scorecard/scorecard.go:193`. Links D-074, D-075, D-094, D-109.

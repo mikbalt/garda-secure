@@ -5,13 +5,11 @@ package scorecard
 
 import (
 	"context"
-	"log/slog"
 	"math"
 	"slices"
 	"time"
 
 	"github.com/securepatrol/backend/internal/model"
-	"github.com/securepatrol/backend/internal/payroll"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 )
@@ -167,10 +165,8 @@ func Previous(month string) string {
 	return m.AddDate(0, -1, 0).Format("2006-01")
 }
 
-// Collect reads one site's month, bounded in the site's time zone. Past months
-// also seal a payroll close to the site's hash chain via payroll.CloseRun; the
-// seal is idempotent per (site, period, rule-set hash) so repeat views do not
-// grow the chain. Current and future months are not sealed (still in flight).
+// Collect reads one site's month, bounded in the site's time zone. It only
+// reads: client users open the scorecard too (D-141).
 func Collect(ctx context.Context, db repository.DBTX, site *model.Site, month string) (Month, error) {
 	loc := site.Location()
 	from, to, err := service.MonthRange(month, loc)
@@ -189,11 +185,6 @@ func Collect(ctx context.Context, db repository.DBTX, site *model.Site, month st
 	r, err := repository.SiteResponseCounts(ctx, db, site.ID, from, to)
 	if err != nil {
 		return Month{}, err
-	}
-	if site.ClientOrgID != nil && !to.After(service.Now()) {
-		if _, err := payroll.CloseRun(ctx, db, site, month); err != nil {
-			slog.Warn("payroll close failed", "site_id", site.ID, "month", month, "err", err)
-		}
 	}
 	return Month{
 		PatrolSessions: t.PatrolSessions, PatrolPctSum: t.PatrolCompletePct * float64(t.PatrolSessions),
