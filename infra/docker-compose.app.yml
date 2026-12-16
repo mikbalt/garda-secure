@@ -112,7 +112,7 @@ x-backend-env: &backend-env
 
 # Created empty by `make preflight`, filled by `make keycloak-config`
 # (keycloak-admin-clients) or by the operator (fcm-service-account.json,
-# runbook "Push notifications").
+# runbook "Enabling push (FCM)").
 # Also declared in docker-compose.ops.yml, which fills it.
 volumes:
   offsite-status:
