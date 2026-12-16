@@ -4,6 +4,7 @@ import { expect, openAs, seriousA11yViolations, test, type DemoRole } from './fi
 const PAGES: Record<DemoRole, string[]> = {
   admin: [
     '/',
+    '/overview',
     '/attendance',
     '/attendance?tab=review',
     '/patrol',
@@ -29,7 +30,7 @@ const PAGES: Record<DemoRole, string[]> = {
     '/settings?tab=devices',
     '/notifications',
   ],
-  supervisor: ['/', '/attendance', '/flags', '/patrol', '/patrol?view=plan', '/incidents', '/incidents?tab=visitors', '/schedules', '/guards', '/reports', '/reports?tab=compliance', '/notifications'],
+  supervisor: ['/', '/overview', '/attendance', '/flags', '/patrol', '/patrol?view=plan', '/incidents', '/incidents?tab=visitors', '/schedules', '/guards', '/reports', '/reports?tab=compliance', '/notifications'],
   hr: ['/', '/attendance', '/schedules', '/guards', '/reports', '/reports?tab=monthly', '/reports/payroll', '/notifications'],
   'client-readonly': ['/', '/attendance', '/patrol', '/patrol?view=plan', '/incidents', '/reports', '/reports?tab=compliance', '/notifications'],
   'platform-admin': ['/settings?tab=channels', '/settings?tab=ops', '/settings?tab=opslog', '/settings?tab=backups', '/settings?tab=system', '/notifications'],

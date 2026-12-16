@@ -591,6 +591,22 @@ export interface DashboardSummary {
   incidents_by_severity: Partial<Record<Severity, number>>
 }
 
+/** One site of the vendor overview (GET /dashboard/sites, D-142); "today" is the site's own day. */
+export interface SiteOverview {
+  site_id: string
+  site_name: string
+  client: { id: string; name: string } | null
+  open_incidents: number
+  missed_patrols: number
+  absent_guards: number
+  shifts_today: number
+  active_patrols: number
+  sla_breaches: number
+  active_guards: number
+  /** Newest payroll month (YYYY-MM) sealed after it ended. */
+  last_sealed_month: string | null
+}
+
 /**
  * Monthly recap counts (FR-REP-05). Attendance is counted per guard-day: a
  * calendar day in the site's time zone, keyed by the day a shift starts.

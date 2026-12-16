@@ -738,6 +738,25 @@ on('GET', '/dashboard/summary', ({ query }) => {
     incidents_by_severity: bySev,
   }
 })
+// Vendor overview (D-142): the demo seals no payroll month and records no SLA breach.
+on('GET', '/dashboard/sites', () => {
+  requireRoles('admin', 'supervisor')
+  return visibleSites(w.sites).filter((s) => s.active !== false).map((s) => {
+    const rows = dailyRows(s.id, dayRange())
+    const client = w.clients?.find((c) => c.id === s.client_org_id)
+    return {
+      site_id: s.id, site_name: s.name, client: client ? { id: client.id, name: client.name } : null,
+      open_incidents: w.incidents.filter((i) => i.site_id === s.id && i.status !== 'resolved').length,
+      missed_patrols: compliance(pw, s.id, ...rangeMs(dayRange())).totals.missed,
+      absent_guards: rows.filter((r) => r.status === 'absent').length,
+      shifts_today: rows.length,
+      active_patrols: w.sessions.filter((x) => x.site_id === s.id && x.status === 'in_progress').length,
+      sla_breaches: 0,
+      active_guards: w.guards.filter((g) => g.status === 'active' && guardSites(g).includes(s.id)).length,
+      last_sealed_month: null,
+    }
+  })
+})
 on('GET', '/reports/attendance/daily', ({ query }) => ({ site_id: query.site_id, date: query.date, rows: dailyRows(siteOf(query).id, dayRange(query.date)) }))
 on('GET', '/reports/attendance/monthly', ({ query }) => {
   const rows = monthly(siteOf(query).id, monthRange(query.month))

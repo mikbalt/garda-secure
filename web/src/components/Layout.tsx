@@ -50,11 +50,16 @@ interface NavItem {
   icon: LucideIcon
   cap: Capability
   end?: boolean
+  /** Only for a user with more than one location. */
+  multiSite?: boolean
 }
 
 const groups: { label?: Key; items: NavItem[] }[] = [
   {
-    items: [{ to: '/', label: 'nav.today', icon: LayoutGrid, cap: 'viewDashboard', end: true }],
+    items: [
+      { to: '/', label: 'nav.today', icon: LayoutGrid, cap: 'viewDashboard', end: true },
+      { to: '/overview', label: 'nav.overview', icon: Building2, cap: 'viewOverview', multiSite: true },
+    ],
   },
   {
     label: 'nav.group.ops',
@@ -146,7 +151,7 @@ function SetupMiniCard() {
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-primary-400" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-2 line-clamp-2 [@media(max-height:52rem)]:hidden text-xs leading-snug text-gray-300">{t('setup.cardBody', { step: t(s.next.title) })}</p>
+      <p className="mt-2 line-clamp-2 [@media(max-height:62rem)]:hidden text-xs leading-snug text-gray-300">{t('setup.cardBody', { step: t(s.next.title) })}</p>
     </Link>
   )
 }
@@ -254,6 +259,7 @@ function UserPanel() {
 function Sidebar({ onClose }: { onClose: () => void }) {
   const { can } = useAuth()
   const { t } = useI18n()
+  const { sites } = useSite()
   return (
     <div className="keep-light flex h-full flex-col bg-ink-900">
       <div className="flex items-start">
@@ -269,12 +275,12 @@ function Sidebar({ onClose }: { onClose: () => void }) {
       </div>
       {/* Nav and the setup card share one scroll area, so the card never covers the
           last nav items on short screens (e.g. 1366x820); with room to spare the card
-          sits at the bottom (`mt-auto`). Below 52rem of height the nav tightens and the
+          sits at the bottom (`mt-auto`). Below 62rem of height the nav tightens and the
           card drops its description so both still fit at 1366x820. */}
       <div className="scroll-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <nav aria-label={t('nav.main')} className="space-y-5 px-3 pb-4 [@media(max-height:52rem)]:space-y-4">
+        <nav aria-label={t('nav.main')} className="space-y-5 px-3 pb-4 [@media(max-height:62rem)]:space-y-4">
           {groups.map((g, gi) => {
-            const items = g.items.filter((n) => can(n.cap))
+            const items = g.items.filter((n) => can(n.cap) && (!n.multiSite || sites.length > 1))
             if (items.length === 0) return null
             return (
               <div key={gi}>
@@ -286,7 +292,7 @@ function Sidebar({ onClose }: { onClose: () => void }) {
                         to={to}
                         end={end}
                         className={({ isActive }) =>
-                          `group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
+                          `group flex items-center gap-3 rounded-lg px-3 py-2 [@media(max-height:62rem)]:py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${
                             isActive ? 'bg-white/10 text-white shadow-[inset_2px_0_0_0] shadow-primary-400' : 'text-gray-300 hover:bg-white/[0.05] hover:text-white'
                           }`
                         }
