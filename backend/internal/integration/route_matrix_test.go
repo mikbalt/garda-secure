@@ -149,6 +149,10 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/reports/guards/kpi", path: "/reports/guards/kpi?site_id={site}&" + span},
 		{route: "GET /api/v1/reports/patrol-compliance", path: "/reports/patrol-compliance?site_id={site}&" + span, has: "-"},
 		{route: "GET /api/v1/reports/scorecard", path: "/reports/scorecard?site_id={site}&month=" + month},
+		// The matrix seeds a site without a client_org, so payroll refuses with
+		// site_without_client (400). A clienting site is exercised by the replay
+		// integration test (TAQ-33 PR 2, D-134).
+		{route: "GET /api/v1/reports/payroll/monthly", path: "/reports/payroll/monthly?site_id={site}&period=" + month, own: 400, has: "-"},
 		// Targets cover every site of a client, so a site-limited admin may not set them.
 		{route: "PUT /api/v1/reports/scorecard/targets", path: "/reports/scorecard/targets?site_id={site}", body: map[string]any{}, limitedOwn: 403, has: "-"},
 		{route: "GET /api/v1/dashboard/summary", path: "/dashboard/summary?site_id={site}", has: "-"},

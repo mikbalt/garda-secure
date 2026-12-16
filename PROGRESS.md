@@ -20,6 +20,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | TAQ-36: guided onboarding wizard (web) | `mikbalt/taq-36-wizard` | 2026-12-08 | PR open for review (D-101); not yet run against a real stack or tablet; no migration |
 | TAQ-28: per-client SLA and compliance scorecard | `mikbalt/taq-28-scorecard` | 2026-12-08 | PR ready for review (D-100, migration 018). Open: response-time definition (median vs average, unverified acks, incidents), who of a client may see SOS figures and set targets, `patrol_not_started` e-mail still says "petugas" |
 | TAQ-22: daily anchor through the TAQ-7 pipeline | `mikbalt/taq-22-anchor` | 2026-12-11 | PR #128 reworked after TAQ-7 landed (D-131). Chain anchor now stages through `Notifier.Stage` with email AND/OR WhatsApp, no bespoke mailer and no `export_audit` rows; adds `GET /audit/anchor/:site/:date` for a platform-admin lookup. No migration (earlier draft's 022 dropped). Integration test rebuilt against the SMTP catcher; WhatsApp path covered by a notification_log row shape check |
+| TAQ-33 PR 2 of 5: recap compute + rule-set snapshot + payroll_close seal (TAQ-33, D-134) | `mikbalt/taq-33-pr2-recap-compute` | 2026-12-14 | Migration 023 (`recap_runs` + `payroll_close` chain kind, extends `chain_record_site`/`chain_record_hash`/`chain_record_canonical`). New `payroll.Compute`/`RuleSet`/`HolidayCalendar`/`CloseRun`. `scorecard.Collect` seals past months idempotently (current month skipped to bound chain growth). `GET /reports/payroll/monthly?site_id=&period=` (rolesStaff — client-readonly keeps attendance only). Backend-only; no `App.tsx`/`types/index.ts`/`roles.ts`/`i18n`/`mockApi.ts` touch. Unit tests: every rule kind, hash determinism, future-rule filter, totals sum. Integration test `TestPayrollReplayReproducesTotalsHash` proves rule_set_hash + totals_hash replay byte-for-byte under a future-only edit. Deviations from task text noted in D-134 (per-site recap_runs with site_id; `?site_id=` not `?client_id=`; brief's PayrollLine shape) |
 
 ## Migration numbers
 
@@ -47,7 +48,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 020 | guard_sites (TAQ-30) | `mikbalt/taq-30-rostering` | pushed |
 | 021 | guard_deactivated_at (TAQ-66) | `mikbalt/taq-66-sos` | PR #127 |
 | 022 | payroll_rules (TAQ-33 PR 1) | `mikbalt/feat-payroll-rule-model` | pushed |
-| 023 | *(next free)* | | |
+| 023 | recap_runs + payroll_close chain kind (TAQ-33 PR 2) | `mikbalt/taq-33-pr2-recap-compute` | pushed |
+| 024 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
