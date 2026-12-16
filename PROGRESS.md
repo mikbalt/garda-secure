@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| Client/vendor surface PR 3 of 4: vendor overview of all sites (TAQ-31, D-142) | `mikbalt/clientvendor-pr3` | 2026-12-16 | PR #189. Branch `mikbalt/clientvendor-pr3-vendor-overview`; no migration. `GET /dashboard/sites` and the page `/overview`, for `admin` and `supervisor` only |
 | Client/vendor surface PR 4 of 4: client company branding (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | 2026-12-16 | PR TBD. Reserves migration 027 and decision D-140. Merge after TAQ-65: a database already at 027 would skip a later 026 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |

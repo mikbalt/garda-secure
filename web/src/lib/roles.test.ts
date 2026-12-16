@@ -6,6 +6,7 @@ const ROLES: Role[] = ['admin', 'supervisor', 'hr', 'client-readonly', 'platform
 /** Expected matrix (docs/api.md route roles + D-025/D-032). */
 const EXPECTED: Record<Capability, Role[]> = {
   viewDashboard: ['admin', 'supervisor', 'hr', 'client-readonly'],
+  viewOverview: ['admin', 'supervisor'],
   viewAttendance: ['admin', 'supervisor', 'hr', 'client-readonly'],
   viewSchedules: ['admin', 'supervisor', 'hr'],
   viewGuards: ['admin', 'supervisor', 'hr'],

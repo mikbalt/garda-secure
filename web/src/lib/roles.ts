@@ -21,6 +21,8 @@ const WEB: Role[] = ['admin', 'supervisor', 'hr', 'client-readonly']
 export const CAPABILITIES = {
   // pages
   viewDashboard: WEB,
+  /** Every visible site on one page (GET /dashboard/sites, D-142); never for a client. */
+  viewOverview: OPS,
   viewAttendance: WEB,
   viewSchedules: STAFF,
   viewGuards: STAFF,
