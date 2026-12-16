@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 )
@@ -96,9 +97,9 @@ func (e *env) wantIntactChain(site, what string) {
 	}
 }
 
-func payrollEnv(t *testing.T) (*env, string) {
+func payrollEnv(t *testing.T, opts ...func(*config.Config)) (*env, string) {
 	t.Helper()
-	e := clientsEnv(t)
+	e := clientsEnv(t, opts...)
 	// Runs before clientsEnv's wipe: the RESTRICT of payroll_overrides and the
 	// plain FK of payroll_rules would block its DELETE FROM client_orgs.
 	t.Cleanup(func() { ownerExec(t, e.pool, `DELETE FROM payroll_overrides`, `DELETE FROM payroll_rules`) })
