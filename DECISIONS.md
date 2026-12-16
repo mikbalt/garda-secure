@@ -1299,8 +1299,8 @@ G(1), answered by the owner on 2026-12-08.
 
 ### D-106 - Web: Night Watch · Graphite brand (v1.1) as a per-route example on Today and Patrol
 - Status: Accepted 2026-12-16; supersedes TAQ-42 paper/ink spec for surfaces in the Graphite lane.
-- **Palette ratified (2026-12-16, TAQ-42).** The shipped Graphite values (light theme) are accepted:
-  - Headings: Archivo (`web/src/index.css`, `mobile/lib/theme/app_theme.dart`; the same files hold the colours).
+- **Palette ratified (2026-12-16, TAQ-42).** The shipped Graphite light-theme values are accepted (`.theme-graphite` in `web/src/index.css`, `BukuColors.graphiteLight` in `mobile/lib/theme/app_theme.dart`):
+  - Headings: Archivo.
   - `sos` (critical): `#D92D30`.
   - `danger`: `#A4191F`.
   - `overdue-bg` (overdue tint): `#FAE6D8`.
