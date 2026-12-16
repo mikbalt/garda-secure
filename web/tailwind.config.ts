@@ -16,11 +16,10 @@ const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '9
 const FLIP = ['red', 'amber', 'emerald', 'orange', 'violet', 'indigo', 'sky', 'teal', 'cyan', 'rose', 'green'] as const
 /** Dark mode shade for a light-mode shade: tints become deep, dark text becomes light; 400/500 (dots, bars) stay. */
 const MIRROR: Record<string, string> = { '50': '950', '100': '900', '200': '800', '300': '700', '400': '400', '500': '500', '600': '400', '700': '300', '800': '200', '900': '100', '950': '50' }
-const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
 const palette = (p: (typeof FLIP)[number]) => colors[p] as Record<string, string>
-const flipColors = Object.fromEntries(FLIP.map((p) => [p, Object.fromEntries(SHADES.map((n) => [n, rgb(`c-${p}-${n}`)]))]))
+const flipColors = Object.fromEntries(FLIP.map((p) => [p, Object.fromEntries(SHADES.map((n) => [n, `var(--c-${p}-${n})`]))]))
 const flipVars = (dark: boolean) =>
-  Object.fromEntries(FLIP.flatMap((p) => SHADES.map((n) => [`--c-${p}-${n}`, channels(palette(p)[dark ? MIRROR[n] : n])])))
+  Object.fromEntries(FLIP.flatMap((p) => SHADES.map((n) => [`--c-${p}-${n}`, palette(p)[dark ? MIRROR[n] : n]])))
 
 const config: Config = {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
