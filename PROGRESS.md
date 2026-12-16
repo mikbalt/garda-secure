@@ -9,7 +9,6 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| PR #182 defensive follow-up: staff chain-write fossil test (`TestStaffChainWrites`) + poppler-utils in the CI Test job | `mikbalt/pr182-defensive-followup` | 2026-12-16 | PR #187. Test and CI only, no migration, no new decision |
 | Client/vendor surface PR 4 of 4: client company branding (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | 2026-12-16 | PR TBD. Reserves migration 027 and decision D-140. Merge after TAQ-65: a database already at 027 would skip a later 026 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
@@ -115,6 +114,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 
 | Task | Agent | Date | Ref |
 |---|---|---|---|
+| PR #182 defensive follow-up: `TestStaffChainWrites` fails when a staff route outside `chainWriters` grows `recap_runs` or `record_chain`; the CI Test job installs poppler-utils so the PDF tests cannot skip. Test and CI only, no migration | `mikbalt/pr182-defensive-followup` | 2026-12-16 | #187 (merged 1b12ef9) |
 | TAQ-65: *Share to WhatsApp* button on the web report pages that have a file (D-138). The browser's share sheet where it takes files, otherwise download plus `wa.me`. `POST /reports/share-audit` records it in `export_audit` (kind `share_whatsapp`, migration 026). No mobile change: the tablet app has no report pages. Open: not tried on a real Android or iOS device | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | #181 |
 | TAQ-42 Lane B PR 2: tablet clock-in/out, outbox, SOS alerts and tablet info on Graphite in light and dark (D-121); closes the D-090 follow-up. Clock-in button in dark mode 1.33:1 -> 17.62:1. Display only, no migration. Follow-up: QA pass on a real tablet | `mikbalt/taq-42-graphite-screens` | 2026-12-16 | this PR |
 | Client/vendor surface PR 1 of 4: client users are read-only on the server (D-141). `handler/client_view.go` blanks vendor-internal fields in JSON, exports and the incident PDF; opening the scorecard no longer seals a payroll month, the monthly recap job and the payroll report do. New fields and new writes fail `TestClientViewCoversEveryField` / `TestClientUserIsReadOnly` until classified. No migration. Follow-ups: a site without a monthly recap recipient is sealed only when staff open its payroll report; PR 2 (proof pack for clients), PR 3 (overview, TAQ-31), PR 4 (branding, TAQ-26) | `mikbalt/clientvendor-pr1` | 2026-12-16 | PR #182, c6b0faa |
