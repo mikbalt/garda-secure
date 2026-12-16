@@ -237,6 +237,7 @@ var listRoutes = []struct {
 	{route: "GET /api/v1/guards", path: "/guards"},
 	{route: "GET /api/v1/devices", path: "/devices"},
 	{route: "GET /api/v1/sos/active", path: "/sos/active"},
+	{route: "GET /api/v1/dashboard/sites", path: "/dashboard/sites"},
 	{route: "GET /api/v1/flags", path: "/flags?{span}&limit=200"},
 	{route: "GET /api/v1/notifications/log", path: "/notifications/log?limit=1000"},
 	{route: "GET /api/v1/audit", path: "/audit?resource_type=sites&limit=500", realmWide: true, hide: "mx-admin-b"},

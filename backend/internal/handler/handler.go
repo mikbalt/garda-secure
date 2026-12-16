@@ -239,6 +239,8 @@ func (h *Handler) Register(api fiber.Router) {
 	pay.Delete("/export-templates/:id", h.deletePayrollExportTemplate)
 
 	api.Get("/dashboard/summary", web(rolesWeb...), h.dashboardSummary)
+	// Every site in the caller's scope on one page (D-142): vendor staff only.
+	api.Get("/dashboard/sites", web(rolesOps...), h.dashboardSites)
 
 	// Install-wide settings, ops alerts and backups: platform-admin only
 	// (BE-S3). Ops alerts cover every tenant, so a realm admin must not
