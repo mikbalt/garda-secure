@@ -106,7 +106,7 @@ describe('ProofPackReport unpinned new-key warning', () => {
   })
 })
 
-describe('ProofPackReport for a client user (D-142)', () => {
+describe('ProofPackReport for a client user (D-143)', () => {
   beforeEach(() => {
     staff = false
   })

@@ -1941,7 +1941,7 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   month is sealed). D-066 stands.
 - **References.** `handler/scope.go:73`, `handler/reports.go:123`, `scorecard/scorecard.go:193`. Links D-074, D-075, D-094, D-109.
 
-### D-142 - Client users download the proof pack, with a plain status banner and without flag totals (TAQ-27)
+### D-143 - Client users download the proof pack, with a plain status banner and without flag totals (TAQ-27)
 - **Status.** accepted. The owner decided that clients may download packs that are not final or whose chain check failed.
 - **Decision.** `GET /sites/:id/proof-pack` is open to `client-readonly` beside `admin` and `supervisor`; `hr` stays out. A
   client's PDF starts with a banner, and the web shows the same one after the download. Red when the status is `failed`: "This

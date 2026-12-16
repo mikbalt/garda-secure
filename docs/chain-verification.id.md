@@ -202,7 +202,7 @@ pemeriksaan yang sama dengan `garda-verify` dan menyatakannya terus terang: **UN
 setelah akhir bulan yang mencakup catatan terakhir, **PEMERIKSAAN RANTAI GAGAL** bila ada yang tidak cocok, **TIDAK ADA
 AKTIVITAS** untuk bulan tanpa catatan. Paket yang "lolos" adalah server yang memeriksa dirinya sendiri: jalankan `garda-verify`
 pada berkas ekspor dengan sidik jari yang Anda pegang. Paket untuk pengguna klien tidak memuat jumlah tanda peringatan dan
-menyatakan dalam satu kalimat bila bulan itu belum final atau pemeriksaan rantai gagal. Lihat D-074, D-142.
+menyatakan dalam satu kalimat bila bulan itu belum final atau pemeriksaan rantai gagal. Lihat D-074, D-143.
 
 ## Peringatan: ada kunci tanda tangan baru yang belum dikenal
 

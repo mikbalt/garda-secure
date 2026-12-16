@@ -69,7 +69,7 @@ export const CAPABILITIES = {
   reportKpi: STAFF,
   /** SLA and compliance scorecard (GET /reports/scorecard); who may set targets comes from the response. */
   reportScorecard: WEB,
-  /** Signed monthly proof pack made now (GET /sites/:id/proof-pack, D-142). */
+  /** Signed monthly proof pack made now (GET /sites/:id/proof-pack, D-143). */
   downloadProofPack: OPS_CLIENT,
   /** The kept copy of the pack (stored=true), the chain export bundle and the export log (/chain/export, /chain/exports). */
   exportProofPack: OPS,

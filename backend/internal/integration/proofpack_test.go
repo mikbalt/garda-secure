@@ -228,7 +228,7 @@ func TestProofPackAuthorisation(t *testing.T) {
 	}
 }
 
-// A client user may download a pack that is not final or whose chain failed; its first page says so (D-142).
+// A client user may download a pack that is not final or whose chain failed; its first page says so (D-143).
 func TestProofPackClientBanner(t *testing.T) {
 	e := newEnv(t)
 	client := e.web(realm4, "pp-cl-banner", "client-readonly")

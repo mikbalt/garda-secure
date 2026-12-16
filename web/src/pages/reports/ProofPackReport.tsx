@@ -21,7 +21,7 @@ const statusTone: Record<string, Tone> = { signed: 'green', unsigned_tail: 'yell
 /**
  * Signed monthly proof pack (TAQ-20, D-074): the PDF, the copy the scheduler
  * kept, and the export bundle its last page tells the reader to check. A
- * client user gets only a PDF made now, with a plain banner (D-142).
+ * client user gets only a PDF made now, with a plain banner (D-143).
  */
 export function ProofPackReport({ site }: { site: Site }) {
   const { t, lang } = useI18n()

@@ -239,7 +239,7 @@ above. The scheduler also keeps the pack of the previous month from the first da
 checks as `garda-verify` and says so plainly: **UNSIGNED TAIL** when no signature made after the month ended covers the last
 records, **CHAIN CHECK FAILED** when something does not hold, **NO ACTIVITY** for a month without records. A "passed" pack is
 the server checking itself: run `garda-verify` on the export bundle with the fingerprint you hold. A client user's pack leaves
-out the warning-flag totals and says in one plain line when the month is not final or the chain check failed. See D-074, D-142.
+out the warning-flag totals and says in one plain line when the month is not final or the chain check failed. See D-074, D-143.
 
 ## Warning: an unknown new signing key
 

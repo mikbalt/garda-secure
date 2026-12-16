@@ -3,7 +3,7 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
-## Next release: client users can download the proof pack (D-142)
+## Next release: client users can download the proof pack (D-143)
 
 - **Client users get *Reports > Proof pack*** for their own sites, for every month that has started,
   also when the month is not final or the chain check failed. The PDF and the page then say so in a

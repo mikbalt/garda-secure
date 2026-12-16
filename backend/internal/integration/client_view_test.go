@@ -240,7 +240,7 @@ func TestClientUserIsReadOnly(t *testing.T) {
 			}
 		})
 
-		// The proof pack (D-142): of their own sites, made now, recorded; not the kept copy, the bundle or the log.
+		// The proof pack (D-143): of their own sites, made now, recorded; not the kept copy, the bundle or the log.
 		month := now.Format("2006-01")
 		pack := "/sites/{site}/proof-pack?lang=en&month=" + month
 		other := inOwn

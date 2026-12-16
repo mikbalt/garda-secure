@@ -1,5 +1,5 @@
 // Reports: a client user downloads the proof pack and sees the status banner, without the
-// kept copy and the bundle; a supervisor has all three and no banner (D-142). Demo mock only:
+// kept copy and the bundle; a supervisor has all three and no banner (D-143). Demo mock only:
 // the API rule is proven by backend/internal/integration/{client_view,proofpack}_test.go.
 export default async function ({ page, expect, openAs, shot, note, download }) {
   const banner = page.getByRole('alert').filter({ hasText: /belum final|tidak lolos/ })

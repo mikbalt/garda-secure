@@ -9,7 +9,7 @@ type words struct {
 
 	// Banners; %s = detail.
 	signed, unsignedTail, failed, notProven, noActivity, notChecked string
-	clientNotFinal, clientFailed                                    string // D-142: above the banner of the status
+	clientNotFinal, clientFailed                                    string // D-143: above the banner of the status
 
 	summary, attendance, patrol, incidents, flags string
 	attLine, attShifts                            string // guard-days, shifts

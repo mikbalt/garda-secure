@@ -229,7 +229,7 @@ func TestUnpinnedKeyListIsBounded(t *testing.T) {
 }
 
 // A client user's pack has a plain banner for a month that is not final or a
-// chain that failed, and no warning-flag totals; the staff pack has neither (D-142).
+// chain that failed, and no warning-flag totals; the staff pack has neither (D-143).
 func TestClientPackHasAPlainBannerAndNoFlags(t *testing.T) {
 	const notFinal, failed = 0, 1
 	texts := map[string][2]string{
