@@ -35,5 +35,6 @@ func (h *Handler) reportPayrollMonthly(c *fiber.Ctx) error {
 		"totals":        close.Totals,
 		"recap_run_id":  close.RunID,
 		"rule_set_hash": close.RuleSetHash,
+		"overridden":    close.Overridden,
 	})
 }

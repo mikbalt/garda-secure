@@ -15,6 +15,9 @@ import type {
   MonthlyRecapRow,
   PatrolRoute,
   PatrolSession,
+  PayrollLine,
+  PayrollMonthly,
+  PayrollOverride,
   PayrollRule,
   SessionProgress,
   SessionSummary,
@@ -854,6 +857,43 @@ on('PUT', '/payroll/rules/:id', ({ params, body }) => {
 on('DELETE', '/payroll/rules/:id', ({ params }) => {
   w.payrollRules = (w.payrollRules ?? []).filter((r) => r.id !== params.id)
   return null
+})
+// Payroll recap + override (TAQ-33 PR 3, D-135). The demo locations have no
+// client company; unlike the API, the recap is shown for them anyway. The sample
+// shifts go back a week only, so an ended month without any gets 20 per guard.
+function payrollMonthly(siteId: string, period: string): PayrollMonthly {
+  const runId = `${siteId}:${period}`
+  const corrected = w.payrollOverrides?.[runId]
+  const line = (guard_id: string, shifts: number, hours: number): PayrollLine => ({
+    guard_id, site_id: siteId, base_hours: Math.round(hours * 10) / 10, overtime_hours: 0, night_hours: 0, holiday_hours: 0,
+    allowance_rupiah: shifts * 25_000, gross_rupiah: shifts * 25_000,
+  })
+  const range = monthRange(period)
+  const worked = monthly(siteId, range)
+  const lines =
+    corrected ??
+    (worked.length === 0 && range[1] <= now()
+      ? w.guards.filter((g) => g.site_id === siteId && g.status === 'active').map((g) => line(g.id, 20, 160))
+      : worked.map((r) => line(r.guard_id, r.present + r.late, r.total_hours)))
+  const sum = (k: Exclude<keyof PayrollLine, 'guard_id' | 'site_id'>) => Math.round(lines.reduce((n, l) => n + l[k], 0) * 10) / 10
+  return {
+    site_id: siteId, period, lines, recap_run_id: runId, rule_set_hash: 'demo', overridden: !!corrected,
+    totals: {
+      guards: lines.length, base_hours: sum('base_hours'), overtime_hours: sum('overtime_hours'), night_hours: sum('night_hours'),
+      holiday_hours: sum('holiday_hours'), allowance_rupiah: sum('allowance_rupiah'), gross_rupiah: sum('gross_rupiah'),
+    },
+  }
+}
+on('GET', '/reports/payroll/monthly', ({ query }) => {
+  requireRoles('admin', 'supervisor', 'hr')
+  return payrollMonthly(siteOf(query).id, query.period ?? '')
+})
+on('POST', '/reports/payroll/override', ({ body }): PayrollOverride => {
+  requireRoles('admin')
+  if (!String(body.reason ?? '').trim()) throw bad('reason_required', 'a reason is required')
+  const runId = String(body.recap_run_id)
+  ;(w.payrollOverrides ??= {})[runId] = body.after_lines as PayrollLine[]
+  return { recap_run_id: runId, new_totals_hash: 'demo', override_id: uid() }
 })
 on('POST', '/notifications/log/:id/retry', ({ params }) => {
   Object.assign(byId(w.log, params.id), { status: 'queued', last_error: undefined })

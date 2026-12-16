@@ -47,6 +47,8 @@ const EXPECTED: Record<Capability, Role[]> = {
   viewVisitorDetail: ['admin', 'supervisor'],
   startUpdate: ['platform-admin'],
   editPayrollRules: ['admin'],
+  readPayrollReport: ['admin', 'supervisor', 'hr'],
+  editPayrollOverride: ['admin'],
 }
 
 describe('capability matrix', () => {

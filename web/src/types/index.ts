@@ -41,6 +41,39 @@ export interface PayrollRule {
   created_at: string
 }
 
+// ── Payroll recap + override (TAQ-33 PR 2/3, D-134/D-135) ───────────────────
+
+export interface PayrollLine {
+  guard_id: string
+  site_id: string
+  base_hours: number
+  overtime_hours: number
+  night_hours: number
+  holiday_hours: number
+  allowance_rupiah: number
+  gross_rupiah: number
+}
+
+export type PayrollTotals = Omit<PayrollLine, 'guard_id' | 'site_id'> & { guards: number }
+
+export interface PayrollMonthly {
+  site_id: string
+  period: string
+  lines: PayrollLine[]
+  totals: PayrollTotals
+  recap_run_id: string
+  rule_set_hash: string
+  /** The lines are an admin correction, not computed (D-135). */
+  overridden: boolean
+}
+
+/** Answer of POST /reports/payroll/override. */
+export interface PayrollOverride {
+  recap_run_id: string
+  new_totals_hash: string
+  override_id: string
+}
+
 // ── Sites ────────────────────────────────────────────────────────────────────
 
 export interface SiteConfig {

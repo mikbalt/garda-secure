@@ -215,6 +215,9 @@ func (h *Handler) Register(api fiber.Router) {
 	// Payroll monthly is for internal staff; client-readonly sees attendance
 	// only (D-109 hides pay-sensitive data from client users).
 	rep.Get("/payroll/monthly", web(rolesStaff...), h.reportPayrollMonthly)
+	// Payroll override: admin only; re-seals recap_runs.totals_hash and
+	// chain_appends payroll_close with origin='override' in one tx (D-135).
+	rep.Post("/payroll/override", web(rolesAdmin...), h.overridePayroll)
 
 	// Payroll rules (TAQ-33 PR 1, D-133): admin per realm; rules belong to the
 	// client of the site named in site_id and are visible when the site is.

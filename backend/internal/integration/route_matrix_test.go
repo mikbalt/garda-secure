@@ -153,6 +153,9 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		// site_without_client (400). A clienting site is exercised by the replay
 		// integration test (TAQ-33 PR 2, D-134).
 		{route: "GET /api/v1/reports/payroll/monthly", path: "/reports/payroll/monthly?site_id={site}&period=" + month, own: 400, has: "-"},
+		// Payroll override (TAQ-33 PR 3, D-135): admin only. No run can exist
+		// without a client_org; TestPayrollOverride covers a real one and tenancy.
+		{route: "POST /api/v1/reports/payroll/override", path: "/reports/payroll/override", body: map[string]any{"recap_run_id": "00000000-0000-0000-0000-000000000000", "reason": "test", "after_lines": []map[string]any{{"guard_id": "00000000-0000-0000-0000-000000000000", "site_id": "{site}", "base_hours": 0, "overtime_hours": 0, "night_hours": 0, "holiday_hours": 0, "allowance_rupiah": 0, "gross_rupiah": 0}}}, own: 404, has: "-"},
 		// Targets cover every site of a client, so a site-limited admin may not set them.
 		{route: "PUT /api/v1/reports/scorecard/targets", path: "/reports/scorecard/targets?site_id={site}", body: map[string]any{}, limitedOwn: 403, has: "-"},
 		{route: "GET /api/v1/dashboard/summary", path: "/dashboard/summary?site_id={site}", has: "-"},
