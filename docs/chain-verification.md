@@ -233,12 +233,13 @@ is reused for the next export of the same site. See "What VALID does NOT prove" 
 
 ## Monthly proof pack (PDF)
 
-`GET /api/v1/sites/<site>/proof-pack?month=2026-11&lang=en` (admin, supervisor; Reports → Proof pack in the web app) returns a
+`GET /api/v1/sites/<site>/proof-pack?month=2026-11&lang=en` (admin, supervisor, client-readonly; Reports → Proof pack in the web app) returns a
 PDF with the month's summaries, the chain head, the newest signed head, the key fingerprint and, on its last page, the steps
 above. The scheduler also keeps the pack of the previous month from the first day of the month. It is built from the same
 checks as `garda-verify` and says so plainly: **UNSIGNED TAIL** when no signature made after the month ended covers the last
 records, **CHAIN CHECK FAILED** when something does not hold, **NO ACTIVITY** for a month without records. A "passed" pack is
-the server checking itself: run `garda-verify` on the export bundle with the fingerprint you hold. See D-074.
+the server checking itself: run `garda-verify` on the export bundle with the fingerprint you hold. A client user's pack leaves
+out the warning-flag totals and says in one plain line when the month is not final or the chain check failed. See D-074, D-142.
 
 ## Warning: an unknown new signing key
 

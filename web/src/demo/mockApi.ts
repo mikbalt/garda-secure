@@ -636,7 +636,7 @@ on('GET', '/sites/:id/proof-pack', ({ params, query }) => {
   if (query.lang && query.lang !== 'en' && query.lang !== 'id') throw bad('invalid_lang', 'lang must be en or id')
   if (query.stored === 'true') throw bad('proof_pack_not_kept', 'no proof pack was kept for that month')
   const lines = [`Site: ${site.name}`, `Month: ${query.month}`, 'Demo data: the real pack is made by the server (D-074).', '', 'UNSIGNED TAIL: the demo has no signer.']
-  return Object.assign(pdfBlob(`Proof pack ${query.month}`, lines), { __file: `proof-pack-${query.month}.pdf` })
+  return Object.assign(pdfBlob(`Proof pack ${query.month}`, lines), { __file: `proof-pack-${query.month}.pdf`, __headers: { 'x-proofpack-status': 'unsigned_tail' } })
 })
 on('GET', '/sites/:id/chain/exports', ({ params }) => ({
   rows: [
@@ -1374,8 +1374,9 @@ const adapter: AxiosAdapter = async (cfg: InternalAxiosRequestConfig) => {
         persist()
       }
       if (data instanceof Blob) {
-        const file = (data as Blob & { __file?: string }).__file ?? `demo${path.replace(/\//g, '-')}`
-        return respond(200, data, { 'content-type': data.type, 'content-disposition': `attachment; filename="${file}"` })
+        const { __file, __headers } = data as Blob & { __file?: string; __headers?: Record<string, string> }
+        const file = __file ?? `demo${path.replace(/\//g, '-')}`
+        return respond(200, data, { 'content-type': data.type, 'content-disposition': `attachment; filename="${file}"`, ...__headers })
       }
       if (query.format && query.format !== 'json') {
         // Exports (D-045): csv | xlsx on every report, pdf on the incident log only.

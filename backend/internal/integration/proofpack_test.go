@@ -203,9 +203,9 @@ func TestProofPackAuthorisation(t *testing.T) {
 	e := newEnv(t)
 	site := packSite(t, e, "Pack Auth")
 	url := packURL(site.site, thisMonth(), "")
-	for _, role := range []string{"client-readonly", "hr"} {
-		if r := e.do("GET", url, e.web(realm4, "pp-"+role, role), "", nil); r.status != 403 {
-			t.Errorf("%s: status %d, want 403", role, r.status)
+	for role, want := range map[string]int{"admin": 200, "supervisor": 200, "client-readonly": 200, "hr": 403, "platform-admin": 403, "device": 403, "nobody": 403} {
+		if r := e.do("GET", url, e.web(realm4, "pp-"+role, role), "", nil); r.status != want {
+			t.Errorf("%s: status %d, want %d", role, r.status, want)
 		}
 	}
 	if r := e.do("GET", url, "", "", nil); r.status != 401 {
@@ -226,6 +226,28 @@ func TestProofPackAuthorisation(t *testing.T) {
 			t.Errorf("%s: %d, want %d: %s", path, r.status, want, r.raw)
 		}
 	}
+}
+
+// A client user may download a pack that is not final or whose chain failed; its first page says so (D-142).
+func TestProofPackClientBanner(t *testing.T) {
+	e := newEnv(t)
+	client := e.web(realm4, "pp-cl-banner", "client-readonly")
+	site := packSite(t, e, "Pack Client Banner")
+	check := func(status string, banners map[string]string) {
+		t.Helper()
+		for lang, want := range banners {
+			code, hdr, body := e.raw("GET", packURL(site.site, thisMonth(), "&lang="+lang), client, nil)
+			if code != 200 || hdr.Get("X-Proofpack-Status") != status {
+				t.Fatalf("%s: %d status %q, want %q", lang, code, hdr.Get("X-Proofpack-Status"), status)
+			}
+			if txt := pdfPageText(t, body, 1, 1); !strings.Contains(txt, want) {
+				t.Errorf("%s %s: no client banner on the first page:\n%s", lang, status, txt)
+			}
+		}
+	}
+	check("unsigned_tail", map[string]string{"en": "isnotyetfinal.Figuresmaychange.", "id": "belumfinal.Angkanyamasihbisaberubah."})
+	ownerExec(t, e.pool, `UPDATE incidents SET description = 'edited later' WHERE site_id = '`+site.site+`'`)
+	check("failed", map[string]string{"en": "didnotverify.Contactyourprovider.", "id": "tidaklolosverifikasi.HubungipenyediajasaAnda."})
 }
 
 func TestProofPackUnsignedTailAndEmptyMonth(t *testing.T) {

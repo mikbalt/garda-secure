@@ -99,6 +99,7 @@ type Data struct {
 	FirstDay, LastDay                 string
 	Generated                         time.Time
 	MonthOpen                         bool // the month is not over yet
+	ForClient                         bool // D-142: a plain status banner, no warning-flag totals
 	Days                              []Day
 	Guards                            []GuardRow
 	Totals                            repository.MonthlyRecapTotals

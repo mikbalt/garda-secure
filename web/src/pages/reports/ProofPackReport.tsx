@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Badge, type Tone } from '../../components/ui/Badge'
 import { Field, Select } from '../../components/ui/Form'
 import { Notice, Toolbar } from '../../components/ui/States'
+import { useAuth } from '../../hooks/useAuth'
 import { translateMaybe, useI18n } from '../../i18n/context'
 import { monthIn } from '../../lib/time'
 import { addMonths, formatMonth, monthEnd } from './format'
@@ -19,10 +20,12 @@ const statusTone: Record<string, Tone> = { signed: 'green', unsigned_tail: 'yell
 
 /**
  * Signed monthly proof pack (TAQ-20, D-074): the PDF, the copy the scheduler
- * kept, and the export bundle its last page tells the reader to check.
+ * kept, and the export bundle its last page tells the reader to check. A
+ * client user gets only a PDF made now, with a plain banner (D-142).
  */
 export function ProofPackReport({ site }: { site: Site }) {
   const { t, lang } = useI18n()
+  const staff = useAuth().can('exportProofPack')
   const [last, setLast] = useState<{ status: string; unpinnedKeys?: string; kind: Busy } | null>(null)
   const onError = useDownloadErrorToast()
   const current = monthIn(site.timezone)
@@ -30,6 +33,9 @@ export function ProofPackReport({ site }: { site: Site }) {
   const [pickedLang, setLang] = useState('')
   const [busy, setBusy] = useState<Busy>(null)
   const valid = /^\d{4}-\d{2}$/.test(month)
+
+  // The same rule as the banner in the client's PDF (proofpack.Compose).
+  const notFinal = month >= current || last?.status === 'unsigned_tail' || last?.status === 'not_proven'
 
   const run = (kind: Exclude<Busy, null>) => async () => {
     setBusy(kind)
@@ -60,7 +66,7 @@ export function ProofPackReport({ site }: { site: Site }) {
           </Select>
         </Field>
       </Toolbar>
-      <p className="mb-4 text-sm leading-relaxed text-gray-700">{t('pp.intro', { site: site.name })}</p>
+      <p className="mb-4 text-sm leading-relaxed text-gray-700">{t(staff ? 'pp.intro' : 'pp.introClient', { site: site.name })}</p>
       {last && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-700" role="status">
           <Badge tone={statusTone[last.status] ?? 'gray'} dot>
@@ -68,6 +74,11 @@ export function ProofPackReport({ site }: { site: Site }) {
           </Badge>
           {last.kind === 'kept' && last.status !== 'signed' && <span className="text-xs text-gray-600">{t('pp.status.open')}</span>}
         </p>
+      )}
+      {!staff && last && (last.status === 'failed' || notFinal) && (
+        <div role="alert">
+          {last.status === 'failed' ? <Notice tone="danger">{t('pp.clientFailed')}</Notice> : <Notice tone="warn">{t('pp.clientNotFinal')}</Notice>}
+        </div>
       )}
       {last?.unpinnedKeys && (
         <div role="alert" className="break-words">
@@ -93,20 +104,24 @@ export function ProofPackReport({ site }: { site: Site }) {
           />
           <span className="text-xs text-gray-500">{t('pp.pdfHint')}</span>
         </li>
-        <li className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={run('kept')} loading={busy === 'kept'} disabled={!valid}>
-            <FolderClock className="h-4 w-4" aria-hidden="true" />
-            {t('pp.kept')}
-          </Button>
-          <span className="text-xs text-gray-500">{t('pp.keptHint')}</span>
-        </li>
-        <li className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={run('bundle')} loading={busy === 'bundle'} disabled={!valid}>
-            <FileArchive className="h-4 w-4" aria-hidden="true" />
-            {t('pp.bundle')}
-          </Button>
-          <span className="text-xs text-gray-500">{t('pp.bundleHint')}</span>
-        </li>
+        {staff && (
+          <>
+            <li className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" onClick={run('kept')} loading={busy === 'kept'} disabled={!valid}>
+                <FolderClock className="h-4 w-4" aria-hidden="true" />
+                {t('pp.kept')}
+              </Button>
+              <span className="text-xs text-gray-500">{t('pp.keptHint')}</span>
+            </li>
+            <li className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" onClick={run('bundle')} loading={busy === 'bundle'} disabled={!valid}>
+                <FileArchive className="h-4 w-4" aria-hidden="true" />
+                {t('pp.bundle')}
+              </Button>
+              <span className="text-xs text-gray-500">{t('pp.bundleHint')}</span>
+            </li>
+          </>
+        )}
       </ul>
       <p className="mt-6 text-sm leading-relaxed text-gray-600">{t('pp.unsigned')}</p>
     </div>

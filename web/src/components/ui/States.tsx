@@ -125,16 +125,19 @@ export function Toolbar({ children }: { children: ReactNode }) {
   )
 }
 
-export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' }) {
-  const warn = tone === 'warn'
-  const Icon = warn ? TriangleAlert : Info
+const noticeTone = {
+  info: { box: 'border-primary-100 bg-primary-50/70 text-primary-900', icon: 'text-primary-600' },
+  warn: { box: 'border-warn/25 bg-warn-bg text-warn', icon: 'text-warn' },
+  danger: { box: 'border-danger/25 bg-danger-bg text-danger', icon: 'text-danger' },
+}
+
+export function Notice({ children, tone = 'info' }: { children: ReactNode; tone?: keyof typeof noticeTone }) {
+  const Icon = tone === 'info' ? Info : TriangleAlert
   return (
     <div
-      className={`mb-4 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm ${
-        warn ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-primary-100 bg-primary-50/70 text-primary-900'
-      }`}
+      className={`mb-4 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm ${noticeTone[tone].box}`}
     >
-      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${warn ? 'text-amber-600' : 'text-primary-600'}`} aria-hidden="true" />
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${noticeTone[tone].icon}`} aria-hidden="true" />
       <div className="min-w-0">{children}</div>
     </div>
   )

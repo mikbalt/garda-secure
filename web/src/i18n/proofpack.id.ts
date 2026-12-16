@@ -3,8 +3,11 @@ import type { proofpackEn } from './proofpack.en'
 export const proofpackId: Record<keyof typeof proofpackEn, string> = {
   'pp.title': 'Paket bukti',
   'pp.q': 'PDF yang bisa disimpan dan diperiksa klien: bulan itu dalam angka, ditambah hash rantai dan tanda tangan.',
-  'pp.who': 'Admin · Supervisor',
+  'pp.who': 'Admin · Supervisor · Klien',
   'pp.intro': 'Paket bukti memuat bulan {site}: kehadiran, patroli, insiden, dan tanda peringatan, per hari dan per Satpam, dengan hash rantai catatan dan tanda tangan terbaru. Halaman terakhirnya menjelaskan cara memeriksanya dengan garda-verify.',
+  'pp.introClient': 'Paket bukti memuat bulan {site}: kehadiran, patroli, dan insiden, per hari dan per Satpam, dengan hash rantai catatan dan tanda tangan terbaru. Halaman terakhirnya menjelaskan cara memeriksanya dengan garda-verify.',
+  'pp.clientNotFinal': 'Paket bukti ini mencakup periode yang belum final. Angkanya masih bisa berubah.',
+  'pp.clientFailed': 'Rantai integritas paket ini tidak lolos verifikasi. Hubungi penyedia jasa Anda.',
   'pp.month': 'Bulan',
   'pp.lang': 'Bahasa',
   'pp.langSite': 'Bahasa lokasi ({lang})',

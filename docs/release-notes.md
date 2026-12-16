@@ -3,6 +3,15 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: client users can download the proof pack (D-142)
+
+- **Client users get *Reports > Proof pack*** for their own sites, for every month that has started,
+  also when the month is not final or the chain check failed. The PDF and the page then say so in a
+  banner; a failed check tells them to contact you. Look at the packs of your sites before the deploy.
+- Their PDF has guard names and counts but no warning-flag totals. The kept copy, the export bundle
+  and the export log stay with admin and supervisor, so send a client the bundle when they want to
+  check a pack with `garda-verify`. Each client download is a row in the export log.
+
 ## Next release: client users no longer see vendor-internal fields (D-141)
 
 - **Client users lose fields they see today**, on screen, through the API and in exports: warning
