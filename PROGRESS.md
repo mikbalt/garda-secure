@@ -9,7 +9,6 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| Client/vendor surface PR 3 of 4: vendor overview of all sites (TAQ-31, D-142) | `mikbalt/clientvendor-pr3` | 2026-12-16 | PR #189. Branch `mikbalt/clientvendor-pr3-vendor-overview`; no migration. `GET /dashboard/sites` and the page `/overview`, for `admin` and `supervisor` only |
 | Client/vendor surface PR 4 of 4: client company branding (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | 2026-12-16 | PR TBD. Reserves migration 027 and decision D-140. Merge after TAQ-65: a database already at 027 would skip a later 026 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
@@ -115,6 +114,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 
 | Task | Agent | Date | Ref |
 |---|---|---|---|
+| Client/vendor surface PR 3 of 4: vendor overview of all sites (TAQ-31, D-142). `GET /dashboard/sites` and the page `/overview`, for `admin` and `supervisor` only; one live query, no migration, index or cache. Follow-ups: the partial index `idx_incidents_open` when the endpoint passes 500 ms at p95 (`shortcut:` comment in `repository/overview.go`); a cold cache was not measured | `mikbalt/clientvendor-pr3` | 2026-12-16 | PR #189, 0280be7 |
 | PR #182 defensive follow-up: `TestStaffChainWrites` fails when a staff route outside `chainWriters` grows `recap_runs` or `record_chain`; the CI Test job installs poppler-utils so the PDF tests cannot skip. Test and CI only, no migration | `mikbalt/pr182-defensive-followup` | 2026-12-16 | #187 (merged 1b12ef9) |
 | TAQ-65: *Share to WhatsApp* button on the web report pages that have a file (D-138). The browser's share sheet where it takes files, otherwise download plus `wa.me`. `POST /reports/share-audit` records it in `export_audit` (kind `share_whatsapp`, migration 026). No mobile change: the tablet app has no report pages. Open: not tried on a real Android or iOS device | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | #181 |
 | TAQ-42 Lane B PR 2: tablet clock-in/out, outbox, SOS alerts and tablet info on Graphite in light and dark (D-121); closes the D-090 follow-up. Clock-in button in dark mode 1.33:1 -> 17.62:1. Display only, no migration. Follow-up: QA pass on a real tablet | `mikbalt/taq-42-graphite-screens` | 2026-12-16 | this PR |
