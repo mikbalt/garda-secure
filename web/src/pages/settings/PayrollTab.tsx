@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import apiClient, { apiGet } from '../../api/client'
 import { RequireSite } from '../../components/RequireSite'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
@@ -8,10 +9,13 @@ import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
 import { EmptyState, ErrorState, Notice } from '../../components/ui/States'
+import { TabPanel, Tabs, type TabItem } from '../../components/ui/Tabs'
 import { useErrorToast, useToast } from '../../components/toast/context'
+import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
 import { ConfirmDialog, SectionHeader } from './kit'
+import { TemplatesList } from './payroll/TemplatesList'
 import type { PayrollRule, PayrollRuleKind, Site } from '../../types'
 
 const KINDS: PayrollRuleKind[] = ['overtime_daily', 'overtime_weekly', 'night_diff', 'holiday_multiplier', 'shift_allowance']
@@ -317,6 +321,41 @@ function PayrollForSite({ site }: { site: Site }) {
   )
 }
 
+type View = 'rules' | 'templates'
+
+/** Payroll rules and, under `?view=templates`, the export templates (D-137). */
 export function PayrollTab() {
-  return <RequireSite>{(site) => <PayrollForSite key={site.id} site={site} />}</RequireSite>
+  const { t } = useI18n()
+  const { can } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const tabs: TabItem<View>[] = [{ key: 'rules', label: t('adm.set.payroll') }]
+  if (can('editPayrollTemplates')) tabs.push({ key: 'templates', label: t('payroll.templates.title') })
+  const view: View = tabs.some((x) => x.key === params.get('view')) ? (params.get('view') as View) : 'rules'
+  return (
+    <RequireSite>
+      {(site) => (
+        <>
+          <Tabs
+            idBase="pay"
+            label={t('adm.set.payroll')}
+            tabs={tabs}
+            active={view}
+            onChange={(v) =>
+              setParams(
+                (prev) => {
+                  const next = new URLSearchParams(prev)
+                  next.set('view', v)
+                  return next
+                },
+                { replace: true }
+              )
+            }
+          />
+          <TabPanel idBase="pay" active={view} className="mt-5">
+            {view === 'rules' ? <PayrollForSite key={site.id} site={site} /> : <TemplatesList key={site.id} site={site} />}
+          </TabPanel>
+        </>
+      )}
+    </RequireSite>
+  )
 }

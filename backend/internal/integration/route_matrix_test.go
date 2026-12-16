@@ -172,6 +172,11 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "POST /api/v1/payroll/rules", path: "/payroll/rules", body: map[string]any{"site_id": "{site}", "scope": "client", "rule_kind": "overtime_daily", "params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 400, has: "-"},
 		{route: "PUT /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", body: map[string]any{"params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 404, has: "-"},
 		{route: "DELETE /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", own: 404, has: "-"},
+		// Export templates (D-137) belong to a client_org too; TestPayrollTemplateCRUD covers real ones.
+		{route: "GET /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
+		{route: "POST /api/v1/payroll/export-templates", path: "/payroll/export-templates", body: map[string]any{"client_id": "{site}", "name": "{mark}", "format": "csv", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
+		{route: "PUT /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", body: map[string]any{"name": "{mark}", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
+		{route: "DELETE /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
 
 		// Tablet writes before the route is changed under the session.
 		{route: "POST /api/v1/device/guard-sessions", path: "/device/guard-sessions", body: map[string]any{"guard_id": "{guard}", "pin": "4826"}, tablet: true, has: "{guard}"},

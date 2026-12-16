@@ -267,6 +267,21 @@ jobs:
           PY
           [ "$(sql "select count(*) from export_audit where site_id = '$site' and kind = 'payroll'")" = 2 ]
 
+          # A client's own template (D-137): clone Gadjian, rename a column, export with it.
+          api() { curl -sS --cacert "$CACERT" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -o /tmp/answer.json -w '%{http_code}' -X "$1" "$BASE/api/v1/payroll/export-templates$2" "${@:3}"; }
+          client=$(sql "select client_org_id from sites where id = '$site'")
+          bundled=$(awk '$2 == "csv" { print $1 }' /tmp/templates)
+          get "payroll/export-templates/$bundled" | jq --arg client "$client" \
+            '{client_id: $client, name: "ci clone", format, column_mapping: (.column_mapping | map(if .our_field == "guard_name" then .their_column = "Nama Petugas" else . end))}' > /tmp/clone.json
+          code=$(api POST "" -d @/tmp/clone.json); cat /tmp/answer.json; [ "$code" = 201 ]
+          clone=$(jq -er .id /tmp/answer.json)
+          get "reports/payroll/export?site_id=$site&period=2026-02&template_id=$clone" | tee /tmp/clone.csv
+          head -1 /tmp/clone.csv | grep -q 'NIK;Nama Petugas;Jam Kerja'
+          [ "$(tr -d '\r' < /tmp/clone.csv | awk -F';' 'NR > 1 { n += $NF } END { print n }')" = "$total" ]
+          [ "$(api PUT "/$bundled" -d @/tmp/clone.json)" = 403 ]
+          [ "$(api DELETE "/$clone")" = 409 ]
+
       - name: Internal-only endpoints are NOT reachable through nginx
         run: |
           expect() { # url code [method]

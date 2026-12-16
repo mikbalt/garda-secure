@@ -385,6 +385,26 @@ export const en = {
   // payroll vendor file (TAQ-33 PR 4, D-136)
   'payroll.export.template': 'Export format',
   'payroll.export.action': 'Export',
+  // a client's own vendor file layouts (TAQ-33 PR 5, D-137)
+  'payroll.templates.title': 'Export templates',
+  'payroll.templates.intro': 'Which columns the payroll export of {site} writes, and what they are called. Templates you add are used by every location of the same client.',
+  'payroll.templates.errors.bundled_readonly': 'Bundled templates cannot be changed. Clone one to make your own.',
+  'payroll.templates.noClient': 'This location has no client company yet, so it has the bundled templates only. Assign a client in the Client companies tab first.',
+  'payroll.templates.add': 'Add template',
+  'payroll.templates.clone': 'Clone',
+  'payroll.templates.copyName': 'Copy of {name}',
+  'payroll.templates.bundled': 'Bundled',
+  'payroll.templates.format': 'File format',
+  'payroll.templates.columns': 'Columns',
+  'payroll.templates.employeeId': 'Employee ID',
+  'payroll.templates.editTitle': 'Edit {name}',
+  'payroll.templates.columnsHint': 'Type the column name your payroll system expects. Leave a field empty to keep it out of the file.',
+  'payroll.templates.preview': 'Column order in the file',
+  'payroll.templates.previewEmpty': 'No columns yet.',
+  'payroll.templates.saved': 'Template saved.',
+  'payroll.templates.deleteTitle': 'Delete this template?',
+  'payroll.templates.deleteBody': '"{name}" will no longer be offered for the payroll export.',
+  'payroll.templates.deleted': 'Template deleted.',
 
   // settings
   'set.title': 'Settings',

@@ -322,6 +322,19 @@ export const ERROR_CODES: Record<string, Pair> = {
     en: 'The file was not exported: column "{column}" adds up to Rp {got}, but the payroll recap says Rp {expected}. Report this to the operator.',
     id: 'Berkas tidak diekspor: kolom "{column}" berjumlah Rp {got}, padahal rekap penggajian menyebut Rp {expected}. Laporkan ke operator.',
   },
+  // ── payroll export templates (TAQ-33 PR 5, D-137) ────────────────────────
+  bundled_template_readonly: {
+    en: 'A bundled template cannot be changed. Clone it to make your own.',
+    id: 'Templat bawaan tidak dapat diubah. Salin untuk membuat versi Anda sendiri.',
+  },
+  template_columns_invalid: {
+    en: 'Name at least one column, and give every column a different name.',
+    id: 'Isi nama minimal satu kolom, dan setiap kolom harus punya nama yang berbeda.',
+  },
+  template_in_use: {
+    en: 'This template cannot be deleted: files were exported with it, and the export audit still refers to it.',
+    id: 'Templat ini tidak dapat dihapus: sudah ada berkas yang diekspor dengannya, dan audit ekspor masih merujuk ke templat ini.',
+  },
   ...PATROL_ERROR_CODES,
   ...PUSH_ERROR_CODES,
 }
