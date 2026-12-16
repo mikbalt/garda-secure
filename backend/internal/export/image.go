@@ -64,7 +64,8 @@ func PrepareImage(data []byte, maxPx int) ([]byte, int, int, error) {
 		}
 	}
 	scaled := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.ApproxBiLinear.Scale(scaled, scaled.Bounds(), src, b, draw.Src, nil)
+	draw.Draw(scaled, scaled.Bounds(), image.White, image.Point{}, draw.Src) // JPEG has no transparency
+	draw.ApproxBiLinear.Scale(scaled, scaled.Bounds(), src, b, draw.Over, nil)
 	var dst image.Image = scaled
 	if http.DetectContentType(data) == "image/jpeg" { // rotate after scaling: cheaper
 		dst = orient(scaled, imgmeta.JPEGOrientation(data))

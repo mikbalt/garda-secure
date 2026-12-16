@@ -110,6 +110,10 @@ No claim (or an empty one) = the whole realm; a claim whose values are all
 invalid allows no site (fail closed). `GET /me` shows `sites` and
 `sites_restricted`.
 
+`GET /me` also has `branding_enabled` (false while `VENDOR_REALM` is empty) and, for a client user whose
+visible sites all belong to one branded client, `brand: {name, primary_hex, logo_url}` (D-140). The PDF of the incident
+report, the incident PDF and the proof pack carry the brand of the site's client, whoever downloads them.
+
 **Client companies (TAQ-25, D-098, D-104).** For web users the first matching row decides
 the sites; a `sites` claim with site IDs only narrows. Tablets are unchanged.
 
@@ -182,10 +186,11 @@ Only an admin of the **vendor realm** (`VENDOR_REALM`) without a `sites` claim: 
 
 | Method | Path | Body / notes |
 |---|---|---|
-| GET | `/clients` | `[{id, name, home_realm?, active, created_at, site_count}]` by name. `home_realm` = the client's own Keycloak realm; absent = the client lives in the vendor realm |
+| GET | `/clients` | `[{id, name, home_realm?, active, created_at, site_count, brand_name?, brand_primary_hex?, brand_logo_url? (pre-signed, 15 min)}]` by name. `home_realm` = the client's own Keycloak realm; absent = the client lives in the vendor realm |
 | GET | `/clients/preview?home_realm=` | what creating a client with this realm would group: `{site_count, client_ids: [distinct client_id texts of those sites]}`. Writes nothing. Refuses a realm as `POST /clients` does (400 `client_realm_unknown` / `client_realm_vendor`, 409 `client_realm_taken` / `client_realm_in_use`) |
 | POST | `/clients` | `{name, home_realm?}` â†’ 201. With `home_realm`, all of that realm's sites without a client become this client's, in the same transaction. 400 `name_required`, `client_realm_unknown` (not in `KEYCLOAK_REALMS`), `client_realm_vendor`; 409 `client_name_taken`, `client_realm_taken`, `client_realm_in_use` (the realm has sites of another client) |
 | PUT | `/clients/:id` | `{name}` â†’ client. The home realm never changes |
+| PUT | `/clients/:id/brand` | multipart `brand_name` (≤ 80), `brand_primary_hex` (`#RRGGBB`), `logo?` (JPEG/PNG/WebP ≤ 1 MB), `remove_logo?` = `true` → client. Replaces the brand: an empty or missing text clears its field; the logo stays unless one of the two logo fields is sent. The logo is re-encoded as JPEG on white, at most 512 px. 400 `invalid_body` (not multipart), `field_too_long`, `invalid_brand_color`, `file_too_large`, `invalid_file_type`, `invalid_image`. Not registered (404) while `VENDOR_REALM` is empty (D-140) |
 | PATCH | `/clients/:id/deactivate` | â†’ client. 409 `client_has_active_sites` until every site of the client is deactivated (D-060), then `client_has_active_devices` / `client_has_future_shifts` while a tablet or shift is still on one of them |
 | PATCH | `/clients/:id/activate` | â†’ client. 400 `client_realm_unknown` when its home realm is no longer configured |
 

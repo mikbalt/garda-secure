@@ -16,6 +16,18 @@ export interface Me {
   /** Allowed sites of a site-scoped user (D-042); empty = whole realm. */
   sites?: string[]
   sites_restricted?: boolean
+  /** False on an install without VENDOR_REALM: no client companies, no branding (D-140). */
+  branding_enabled?: boolean
+  /** Client users only: the brand of the one client all their sites belong to. */
+  brand?: ClientBrandInfo
+}
+
+export interface ClientBrandInfo {
+  name: string
+  /** #RRGGBB */
+  primary_hex?: string | null
+  /** Pre-signed, 15 min. */
+  logo_url?: string
 }
 
 // ── Payroll rules (TAQ-33 PR 1, D-133) ──────────────────────────────────────
@@ -132,6 +144,10 @@ export interface ClientOrg {
   home_realm?: string | null
   active: boolean
   created_at: string
+  brand_name?: string
+  brand_primary_hex?: string
+  /** Pre-signed, 15 min. */
+  brand_logo_url?: string
 }
 
 /** Preview of what grouping a dedicated realm would yield (GET /clients/preview). */

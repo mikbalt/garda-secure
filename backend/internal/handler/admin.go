@@ -26,6 +26,14 @@ func (h *Handler) me(c *fiber.Ctx) error {
 	out := fiber.Map{
 		"subject": p.Subject, "username": p.Username, "realm": p.Realm,
 		"client_id": p.ClientID, "roles": p.Roles, "sites": scope.Sites, "sites_restricted": scope.Limited,
+		"branding_enabled": h.brandingEnabled(),
+	}
+	brand, err := h.callerBrand(c)
+	if err != nil {
+		return h.fail(c, err)
+	}
+	if brand != nil {
+		out["brand"] = brand
 	}
 	if scope.Sites == nil {
 		out["sites"] = []string{}

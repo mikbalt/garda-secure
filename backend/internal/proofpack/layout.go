@@ -24,6 +24,7 @@ type item struct {
 // the tests read, so the words in the PDF are the words checked.
 type Layout struct {
 	title string
+	brand *export.Brand
 	items []item
 }
 
@@ -100,6 +101,7 @@ var ErrLastPage = errors.New("proofpack: the verification instructions run over 
 // stay on it.
 func (l *Layout) Render(generated time.Time) ([]byte, error) {
 	d := export.NewDoc(l.title, false, generated)
+	d.BrandHeader(l.brand)
 	lastStart := 1
 	for _, i := range l.items {
 		switch i.kind {
@@ -142,7 +144,7 @@ func dec1(v float64, lang string) string {
 // Compose lays out the pack in lang ("en" or "id").
 func Compose(d *Data, lang string) *Layout {
 	w := wordsFor(lang)
-	l := &Layout{title: w.title + " " + d.Month + " - " + d.SiteName}
+	l := &Layout{title: w.title + " " + d.Month + " - " + d.SiteName, brand: d.Brand}
 
 	l.h(w.title, 16)
 	l.h(d.SiteName+" - "+d.Month, 12)

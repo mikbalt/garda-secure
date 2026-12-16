@@ -253,7 +253,13 @@ function monthly(siteId: string, range: [Date, Date]): MonthlyRecapRow[] {
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
-on('GET', '/me', () => demoMe(w.sites))
+on('GET', '/me', () => {
+  const org = hasRole('client-readonly') && w.clients?.find((c) => c.id === visibleSites(w.sites)[0]?.client_org_id)
+  const brand = org && (org.brand_name || org.brand_primary_hex || org.brand_logo_url)
+    ? { name: org.brand_name ?? org.name, primary_hex: org.brand_primary_hex, logo_url: org.brand_logo_url }
+    : undefined
+  return { ...demoMe(w.sites), branding_enabled: true, brand }
+})
 
 // Sites
 on('GET', '/sites', ({ query }) => visibleSites(w.sites).filter((s) => s.active !== false || (query.include_inactive === 'true' && hasRole('admin'))))
@@ -295,6 +301,18 @@ on('PUT', '/clients/:id', ({ params, body }) => {
   if (!name) throw bad('name_required', 'name is required')
   if (w.clients.some((x) => x.id !== c.id && x.name.toLowerCase() === name.toLowerCase())) throw new HttpError(409, 'client_name_taken', 'a client company with this name already exists')
   c.name = name
+  return c
+})
+on('PUT', '/clients/:id/brand', ({ params, body }) => {
+  const c = byId((w.clients ??= []), params.id)
+  const form = body as unknown as FormData
+  const color = String(form.get('brand_primary_hex') ?? '')
+  if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) throw bad('invalid_brand_color', 'brand_primary_hex must look like #1A2B3C')
+  c.brand_name = String(form.get('brand_name') ?? '') || undefined
+  c.brand_primary_hex = color || undefined
+  // The demo keeps no files: every uploaded logo becomes this sample.
+  if (form.get('logo')) c.brand_logo_url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 24"><rect width="60" height="24" fill="#fff"/><circle cx="12" cy="12" r="9" fill="#0f766e"/><path d="M26 12h28" stroke="#0f766e" stroke-width="6"/></svg>')}`
+  else if (form.get('remove_logo')) c.brand_logo_url = undefined
   return c
 })
 on('PATCH', '/clients/:id/deactivate', ({ params }) => {

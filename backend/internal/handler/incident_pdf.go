@@ -44,6 +44,7 @@ func (h *Handler) incidentPDF(c *fiber.Ctx) error {
 		return fmt.Sprintf("%s  (amended; filed as: %s)", v, *orig)
 	}
 	d := export.NewDoc("Incident report", false, siteNow(site))
+	d.BrandHeader(h.siteBrand(c, site))
 	d.Heading("Incident report — "+site.Name, 14)
 	kv := [][2]string{
 		{"Incident ID", inc.ID},

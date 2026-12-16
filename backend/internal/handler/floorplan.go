@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strings"
 
@@ -71,25 +72,9 @@ func (h *Handler) uploadFloorplan(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, service.BadRequest("file_required", "multipart field 'file' is required"))
 	}
-	if fh.Size > MaxPhotoBytes {
-		return h.fail(c, service.BadRequest("file_too_large", "image exceeds %d MB", MaxPhotoBytes>>20))
-	}
-	f, err := fh.Open()
+	data, ct, err := formImage(fh, MaxPhotoBytes)
 	if err != nil {
 		return h.fail(c, err)
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, MaxPhotoBytes+1))
-	if err != nil {
-		return h.fail(c, err)
-	}
-	if len(data) > MaxPhotoBytes {
-		return h.fail(c, service.BadRequest("file_too_large", "image exceeds %d MB", MaxPhotoBytes>>20))
-	}
-	ct := http.DetectContentType(data)
-	ext, ok := imageExt[ct]
-	if !ok {
-		return h.fail(c, service.BadRequest("invalid_file_type", "only JPEG, PNG or WebP images are accepted"))
 	}
 	clean, err := imgmeta.Strip(data, ct)
 	if err != nil {
@@ -100,7 +85,7 @@ func (h *Handler) uploadFloorplan(c *fiber.Ctx) error {
 		return h.fail(c, service.BadRequest("invalid_image", "the image could not be read or is too large"))
 	}
 	id := uuid.NewString()
-	key := "sites/" + site.ID + "/floorplan/" + id + "." + ext
+	key := "sites/" + site.ID + "/floorplan/" + id + "." + imageExt[ct]
 	sum := sha256.Sum256(clean)
 	if err := h.Storage.PutNew(c.Context(), h.Cfg.MinioBucketPhotos, key, clean, ct, hex.EncodeToString(sum[:])); err != nil {
 		if errors.Is(err, storage.ErrExists) {
@@ -118,6 +103,31 @@ func (h *Handler) uploadFloorplan(c *fiber.Ctx) error {
 	}
 	fp.URL, _ = h.Storage.PresignGet(c.Context(), h.Cfg.MinioBucketPhotos, key, presignTTL)
 	return c.Status(fiber.StatusCreated).JSON(fp)
+}
+
+// formImage reads an uploaded JPEG, PNG or WebP of at most limit bytes; the type
+// is told by the content, so SVG is refused.
+func formImage(fh *multipart.FileHeader, limit int64) (data []byte, contentType string, err error) {
+	tooLarge := service.BadRequest("file_too_large", "image exceeds %d MB", limit>>20)
+	if fh.Size > limit {
+		return nil, "", tooLarge
+	}
+	f, err := fh.Open()
+	if err != nil {
+		return nil, "", err
+	}
+	defer f.Close()
+	if data, err = io.ReadAll(io.LimitReader(f, limit+1)); err != nil {
+		return nil, "", err
+	}
+	if int64(len(data)) > limit {
+		return nil, "", tooLarge
+	}
+	ct := http.DetectContentType(data)
+	if _, ok := imageExt[ct]; !ok {
+		return nil, "", service.BadRequest("invalid_file_type", "only JPEG, PNG or WebP images are accepted")
+	}
+	return data, ct, nil
 }
 
 // DELETE /sites/:id/floorplans/:floorplanId (admin) — only when no

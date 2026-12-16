@@ -71,6 +71,42 @@ func NewDoc(title string, landscape bool, generated time.Time) *Doc {
 	return d
 }
 
+// Brand is the look of the client a document is made for (D-140).
+type Brand struct {
+	Name string
+	JPEG []byte // logo from PrepareImage, nil = none
+	W, H int    // its size in pixels
+	RGB  [3]int // colour of the bar; black without one
+}
+
+// BrandHeader writes logo, name and a coloured bar at the top of the first
+// page. Nil writes nothing.
+func (d *Doc) BrandHeader(b *Brand) {
+	if b == nil {
+		return
+	}
+	const logoW, logoH = 45.0, 14.0 // mm, the box the logo fits in
+	p := d.pdf
+	x, y := p.GetXY()
+	nameX, bottom := x, y
+	if len(b.JPEG) > 0 && b.W > 0 && b.H > 0 {
+		scale := min(logoW/float64(b.W), logoH/float64(b.H))
+		w, h := float64(b.W)*scale, float64(b.H)*scale
+		opts := fpdf.ImageOptions{ImageType: "JPG"}
+		p.RegisterImageOptionsReader("brand", opts, bytes.NewReader(b.JPEG))
+		p.ImageOptions("brand", x, y, w, h, false, opts, 0, "")
+		nameX, bottom = x+w+4, y+h
+	}
+	p.SetXY(nameX, y)
+	p.SetFont(family, "B", 13)
+	p.MultiCell(0, 6.5, clean(b.Name), "", "L", false)
+	bottom = max(bottom, p.GetY()) + 1.5
+	pageW, _ := p.GetPageSize()
+	p.SetFillColor(b.RGB[0], b.RGB[1], b.RGB[2])
+	p.Rect(x, bottom, pageW-2*x, 1, "F")
+	p.SetXY(x, bottom+5)
+}
+
 // Heading writes a bold heading (size in pt).
 func (d *Doc) Heading(text string, size float64) {
 	d.pdf.SetFont(family, "B", size)
@@ -258,6 +294,7 @@ func (d *Doc) Bytes() ([]byte, error) {
 // PDF renders a report table: title, filters summary and the table.
 func PDF(t *Table) ([]byte, error) {
 	d := NewDoc(t.Title, true, t.Generated)
+	d.BrandHeader(t.Brand)
 	d.Heading(t.Title, 14)
 	if t.Subtitle != "" {
 		d.Paragraph(t.Subtitle)
