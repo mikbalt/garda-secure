@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| Client/vendor surface PR 4 of 4: client company branding (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | 2026-12-16 | PR TBD. Reserves migration 027 and decision D-140. Merge after TAQ-65: a database already at 027 would skip a later 026 |
 | TAQ-65: Share button for reports to WhatsApp | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | PR TBD. Reserves migration 026 and decision D-138 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
@@ -52,7 +53,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 024 | payroll_overrides + `override` chain origin (TAQ-33 PR 3) | `mikbalt/taq-33-pr3-override` | pushed |
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
 | 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | reserved, PR TBD |
-| 027 | *(next free)* | | |
+| 027 | client_brand (`client_orgs.brand_*`) (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | reserved, PR TBD |
+| 028 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
