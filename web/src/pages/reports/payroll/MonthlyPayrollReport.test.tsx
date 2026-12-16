@@ -82,7 +82,7 @@ describe('MonthlyPayrollReport', () => {
     expect(screen.queryByRole('button', { name: /^(Override|Koreksi)$/ })).toBeNull()
   })
 
-  it('downloads the recap in the chosen vendor format, for admins only', async () => {
+  it('downloads the recap in the chosen vendor format, for admin, HR and supervisor only', async () => {
     downloadFile.mockResolvedValue(undefined)
     setup()
     await screen.findByRole('option', { name: /Talenta/ })
@@ -94,11 +94,13 @@ describe('MonthlyPayrollReport', () => {
     await waitFor(() =>
       expect(downloadFile).toHaveBeenCalledWith('/reports/payroll/export', { site_id: 's1', period, template_id: 't2' }, `payroll-${period}.xlsx`),
     )
-    cleanup()
-    roles = ['hr']
-    setup()
-    await screen.findByText('Budi')
-    expect(screen.queryByRole('button', { name: /^(Export|Ekspor)$/ })).toBeNull()
+    for (const [role, shown] of [['hr', 1], ['supervisor', 1], ['client-readonly', 0]] as const) {
+      cleanup()
+      roles = [role]
+      setup()
+      await screen.findByRole('rowheader', { name: /\(2 / })
+      expect(screen.queryAllByRole('button', { name: /^(Export|Ekspor)$/ }), role).toHaveLength(shown)
+    }
   })
 
   it('says which column does not add up when the server refuses the file', async () => {

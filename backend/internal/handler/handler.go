@@ -221,6 +221,10 @@ func (h *Handler) Register(api fiber.Router) {
 	// chain_appends payroll_close with origin='override' in one tx (D-135).
 	rep.Post("/payroll/override", web(rolesAdmin...), h.overridePayroll)
 
+	// Before the admin-only /payroll group, whose middleware would catch it:
+	// everyone who may export picks a template from this list.
+	api.Get("/payroll/export-templates", web(rolesStaff...), h.listPayrollExportTemplates)
+
 	// Payroll rules (TAQ-33 PR 1, D-133): admin per realm; rules belong to the
 	// client of the site named in site_id and are visible when the site is.
 	pay := api.Group("/payroll", web(rolesAdmin...))
@@ -229,7 +233,6 @@ func (h *Handler) Register(api fiber.Router) {
 	pay.Put("/rules/:id", h.updatePayrollRule)
 	pay.Delete("/rules/:id", h.deletePayrollRule)
 	// Export templates (D-136, D-137): bundled ones are read-only.
-	pay.Get("/export-templates", h.listPayrollExportTemplates)
 	pay.Get("/export-templates/:id", h.getPayrollExportTemplate)
 	pay.Post("/export-templates", h.createPayrollExportTemplate)
 	pay.Put("/export-templates/:id", h.updatePayrollExportTemplate)

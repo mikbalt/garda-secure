@@ -932,7 +932,7 @@ function templateBody(body: Record<string, unknown>, self?: PayrollExportTemplat
   return { name, column_mapping }
 }
 on('GET', '/payroll/export-templates', ({ query }) => {
-  requireRoles('admin')
+  requireRoles('admin', 'supervisor', 'hr')
   const client = siteOf(query).client_org_id
   return payrollTemplates().filter((x) => x.is_bundled || x.client_id === client)
 })
