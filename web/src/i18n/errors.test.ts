@@ -12,6 +12,7 @@ function apiError(status: number, data: unknown, headers: Record<string, string>
 const DOCUMENTED = [
   'targets_need_all_sites',
   'target_out_of_range',
+  'export_totals_mismatch',
   'id_conflict',
   'range_required',
   'range_too_long',

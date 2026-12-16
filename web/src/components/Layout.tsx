@@ -20,6 +20,7 @@ import {
   ShieldAlert,
   UserCog,
   Users,
+  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -72,7 +73,10 @@ const groups: { label?: Key; items: NavItem[] }[] = [
   },
   {
     label: 'nav.group.insight',
-    items: [{ to: '/reports', label: 'nav.reports', icon: BarChart3, cap: 'viewReports' }],
+    items: [
+      { to: '/reports', label: 'nav.reports', icon: BarChart3, cap: 'viewReports', end: true },
+      { to: '/reports/payroll', label: 'nav.payroll', icon: Wallet, cap: 'readPayrollReport' },
+    ],
   },
   {
     label: 'nav.group.admin',

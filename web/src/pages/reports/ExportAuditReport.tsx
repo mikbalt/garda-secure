@@ -13,7 +13,7 @@ import { signingLevel, type Level } from '../../lib/exportSigning'
 import type { ExportAuditPage, ExportAuditRow, ExportKind, Site } from '../../types'
 
 const PAGE_SIZE = 50
-const KINDS: ExportKind[] = ['bundle', 'proof_pack', 'scheduled']
+const KINDS: ExportKind[] = ['bundle', 'proof_pack', 'scheduled', 'payroll']
 
 const levelTone: Record<Level, Tone> = { ok: 'green', info: 'gray', warn: 'orange' }
 const resultTone: Record<ExportAuditRow['result'], Tone> = { ok: 'green', too_large: 'yellow', failed: 'red' }
@@ -61,7 +61,7 @@ export function ExportAuditReport({ site }: { site: Site }) {
       key: 'signing',
       header: t('xl.signing'),
       cell: (r) => {
-        if (r.result !== 'ok') return <span className="text-gray-500">—</span>
+        if (r.result !== 'ok' || r.kind === 'payroll') return <span className="text-gray-500">—</span>
         const level = signingLevel(r)
         const hint = level === 'warn' ? t('xl.signing.hint.warn') : r.signing === 'reused' || r.signing === 'stored' ? t(`xl.signing.hint.${r.signing}`) : ''
         return (

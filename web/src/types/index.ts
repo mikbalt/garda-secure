@@ -74,6 +74,18 @@ export interface PayrollOverride {
   override_id: string
 }
 
+/** File layout of a payroll vendor (GET /payroll/export-templates, D-136); bundled ones have no client. */
+export interface PayrollExportTemplate {
+  id: string
+  client_id?: string
+  name: string
+  format: 'csv' | 'xlsx'
+  /** In column order. */
+  column_mapping: { our_field: string; their_column: string }[]
+  is_bundled: boolean
+  created_at: string
+}
+
 // ── Sites ────────────────────────────────────────────────────────────────────
 
 export interface SiteConfig {
@@ -777,7 +789,7 @@ export interface AuditPage {
   has_more: boolean
 }
 
-export type ExportKind = 'bundle' | 'proof_pack' | 'scheduled'
+export type ExportKind = 'bundle' | 'proof_pack' | 'scheduled' | 'payroll'
 
 /** One row of the export audit (GET /sites/:id/chain/exports, D-075): who took what out, never the content. */
 export interface ExportAuditRow {

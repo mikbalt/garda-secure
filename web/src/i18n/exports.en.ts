@@ -15,6 +15,7 @@ export const exportsEn = {
   'xl.kind.bundle': 'Export bundle',
   'xl.kind.proof_pack': 'Proof pack',
   'xl.kind.scheduled': 'Kept monthly copy',
+  'xl.kind.payroll': 'Payroll file',
   'xl.result.ok': 'Done',
   'xl.result.too_large': 'Too large',
   'xl.result.failed': 'Failed',

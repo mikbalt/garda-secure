@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { CalendarX2, PencilLine, Wallet } from 'lucide-react'
-import { apiGet } from '../../../api/client'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { CalendarX2, Download, PencilLine, Wallet } from 'lucide-react'
+import { apiGet, downloadFile } from '../../../api/client'
+import { useDownloadErrorToast } from '../../../components/toast/context'
 import { RequireSite } from '../../../components/RequireSite'
 import { Button } from '../../../components/ui/Button'
+import { Field, Select } from '../../../components/ui/Form'
 import { Notice, PageHeader, Toolbar } from '../../../components/ui/States'
 import { Table, type Column } from '../../../components/ui/Table'
 import { useAuth } from '../../../hooks/useAuth'
@@ -14,7 +16,41 @@ import { addMonths } from '../format'
 import { MonthPicker, ReportEmpty } from '../ReportKit'
 import { FIGURES } from './columns'
 import { OverrideModal } from './OverrideModal'
-import type { PayrollLine, PayrollMonthly, Site } from '../../../types'
+import type { PayrollExportTemplate, PayrollLine, PayrollMonthly, Site } from '../../../types'
+
+/** The recap as the file of a payroll vendor (D-136). */
+function PayrollExport({ site, month, disabled }: { site: Site; month: string; disabled: boolean }) {
+  const { t } = useI18n()
+  const onError = useDownloadErrorToast()
+  const [chosen, setChosen] = useState('')
+  const { data: templates = [], error } = useQuery({
+    queryKey: ['payroll-export-templates', site.id],
+    queryFn: () => apiGet<PayrollExportTemplate[]>('/payroll/export-templates', { site_id: site.id }),
+  })
+  const template = templates.find((x) => x.id === chosen) ?? templates[0]
+  const download = useMutation({
+    mutationFn: (tmpl: PayrollExportTemplate) =>
+      downloadFile('/reports/payroll/export', { site_id: site.id, period: month, template_id: tmpl.id }, `payroll-${month}.${tmpl.format}`),
+    onError,
+  })
+  return (
+    <>
+      <Field label={t('payroll.export.template')} error={error ? t('common.loadError') : undefined}>
+        <Select value={template?.id ?? ''} onChange={(e) => setChosen(e.target.value)}>
+          {templates.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name} ({x.format.toUpperCase()})
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Button variant="secondary" onClick={() => template && download.mutate(template)} loading={download.isPending} disabled={disabled || !template}>
+        {!download.isPending && <Download className="h-4 w-4" aria-hidden="true" />}
+        {t('payroll.export.action')}
+      </Button>
+    </>
+  )
+}
 
 function PayrollForSite({ site }: { site: Site }) {
   const { t, lang } = useI18n()
@@ -58,6 +94,7 @@ function PayrollForSite({ site }: { site: Site }) {
       />
       <Toolbar>
         <MonthPicker value={month} onChange={setMonth} current={current} />
+        {can('exportPayroll') && <PayrollExport site={site} month={month} disabled={lines.length === 0} />}
       </Toolbar>
       {data?.overridden && <Notice>{t('payroll.report.overridden')}</Notice>}
       {lines.length > 0 && !ended && <Notice>{t('payroll.report.open')}</Notice>}

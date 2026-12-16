@@ -67,7 +67,11 @@ func CloseRun(ctx context.Context, db repository.DBTX, site *model.Site, month s
 	if err != nil {
 		return Close{}, err
 	}
-	lines, totals := Compute(shifts, ruleSet, BundledHolidays(), loc)
+	holidays, err := repository.ClientHolidays(ctx, db, *site.ClientOrgID)
+	if err != nil {
+		return Close{}, err
+	}
+	lines, totals := Compute(shifts, ruleSet, NewHolidayCalendar(holidays), loc)
 	totalsHash := TotalsDigest(lines, totals)
 
 	existing, err := repository.LatestRecapRun(ctx, db, site.ID, periodDate, ruleHash)

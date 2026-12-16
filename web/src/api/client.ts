@@ -46,6 +46,10 @@ export interface ApiErrorBody {
   request_id?: string
   /** `delivery_failed` of a channel test: why the test message failed. */
   reason?: string
+  /** `export_totals_mismatch` of a payroll export: the column that does not add up, in rupiah. */
+  column?: string
+  expected?: number
+  got?: number
 }
 
 function body(err: unknown): ApiErrorBody | undefined {

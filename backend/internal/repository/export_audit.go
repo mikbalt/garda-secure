@@ -12,6 +12,7 @@ import (
 const (
 	ExportBundle    = "bundle"
 	ExportProofPack = "proof_pack"
+	ExportPayroll   = "payroll"   // a payroll vendor file (migration 025)
 	ExportScheduled = "scheduled" // the monthly job keeping the final proof pack (actor "system")
 	ActorSystem     = "system"
 
@@ -42,13 +43,14 @@ type ExportAuditNew struct {
 	From, To                             time.Time
 	Bytes                                int64
 	Result, Signing, Detail              string
+	TemplateID                           *string // ExportPayroll only
 }
 
 // InsertExportAudit appends one row.
 func InsertExportAudit(ctx context.Context, db DBTX, n ExportAuditNew) error {
-	_, err := db.Exec(ctx, `INSERT INTO export_audit (realm, site_id, actor, actor_sub, kind, range_from, range_to, bytes, result, signing, detail)
-		VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		n.Realm, n.SiteID, n.Actor, n.ActorSub, n.Kind, n.From, n.To, n.Bytes, n.Result, n.Signing, truncate(n.Detail, 500))
+	_, err := db.Exec(ctx, `INSERT INTO export_audit (realm, site_id, actor, actor_sub, kind, range_from, range_to, bytes, result, signing, detail, template_id)
+		VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+		n.Realm, n.SiteID, n.Actor, n.ActorSub, n.Kind, n.From, n.To, n.Bytes, n.Result, n.Signing, truncate(n.Detail, 500), n.TemplateID)
 	if err != nil {
 		return fmt.Errorf("InsertExportAudit: %w", err)
 	}

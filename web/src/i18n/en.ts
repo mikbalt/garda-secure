@@ -112,6 +112,7 @@ export const en = {
   'nav.patrol': 'Patrol',
   'nav.incidents': 'Incidents',
   'nav.reports': 'Reports',
+  'nav.payroll': 'Payroll Report',
   'nav.settings': 'Settings',
   'nav.openMenu': 'Open menu',
   'nav.closeMenu': 'Close menu',
@@ -381,6 +382,9 @@ export const en = {
   'payroll.override.reasonHint': 'Say why the figures change, for example an allowance agreed with the client.',
   'payroll.override.save': 'Save correction',
   'payroll.override.saved': 'Payroll corrected.',
+  // payroll vendor file (TAQ-33 PR 4, D-136)
+  'payroll.export.template': 'Export format',
+  'payroll.export.action': 'Export',
 
   // settings
   'set.title': 'Settings',

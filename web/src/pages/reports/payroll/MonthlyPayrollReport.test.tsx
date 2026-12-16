@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { I18nProvider } from '../../../i18n/I18nProvider'
 import { ToastProvider } from '../../../components/toast/ToastProvider'
@@ -8,10 +9,12 @@ import MonthlyPayrollReport from './MonthlyPayrollReport'
 
 const apiGet = vi.fn()
 const post = vi.fn()
+const downloadFile = vi.fn()
 let roles = ['admin']
 vi.mock('../../../api/client', async (original) => ({
   ...(await original<typeof import('../../../api/client')>()),
   apiGet: (...a: unknown[]) => apiGet(...a),
+  downloadFile: (...a: unknown[]) => downloadFile(...a),
   default: { post: (...a: unknown[]) => post(...a) },
 }))
 vi.mock('../../../config', () => ({ config: { apiUrl: '/api/v1', demo: false, realms: [] } }))
@@ -43,11 +46,14 @@ beforeEach(() => {
   roles = ['admin']
   runId = 'run-1'
   post.mockReset()
+  downloadFile.mockReset()
   apiGet.mockReset()
   apiGet.mockImplementation((path: string, params: { period: string }) =>
     Promise.resolve(
       path === '/guards'
         ? [{ id: 'g1', name: 'Budi' }]
+        : path === '/payroll/export-templates'
+        ? [{ id: 't1', name: 'Gadjian', format: 'csv' }, { id: 't2', name: 'Talenta', format: 'xlsx' }]
         : {
             site_id: 's1', period: params.period, lines: [line('g1'), line('g2')], recap_run_id: runId, rule_set_hash: 'h', overridden: false,
             totals: { guards: 2, base_hours: 16, overtime_hours: 1, night_hours: 0, holiday_hours: 0, allowance_rupiah: 50000, gross_rupiah: 50000 },
@@ -74,6 +80,38 @@ describe('MonthlyPayrollReport', () => {
     expect(await screen.findByText('Budi')).toBeInTheDocument()
     expect(screen.getByRole('rowheader', { name: /\(2 / }).closest('tr')).toHaveTextContent(/50[.,]000/)
     expect(screen.queryByRole('button', { name: /^(Override|Koreksi)$/ })).toBeNull()
+  })
+
+  it('downloads the recap in the chosen vendor format, for admins only', async () => {
+    downloadFile.mockResolvedValue(undefined)
+    setup()
+    await screen.findByRole('option', { name: /Talenta/ })
+    fireEvent.change(screen.getByLabelText(/^(Export format|Format ekspor)$/), { target: { value: 't2' } })
+    const button = screen.getByRole('button', { name: /^(Export|Ekspor)$/ })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    const { period } = apiGet.mock.calls.find(([p]) => p === '/reports/payroll/monthly')![1]
+    await waitFor(() =>
+      expect(downloadFile).toHaveBeenCalledWith('/reports/payroll/export', { site_id: 's1', period, template_id: 't2' }, `payroll-${period}.xlsx`),
+    )
+    cleanup()
+    roles = ['hr']
+    setup()
+    await screen.findByText('Budi')
+    expect(screen.queryByRole('button', { name: /^(Export|Ekspor)$/ })).toBeNull()
+  })
+
+  it('says which column does not add up when the server refuses the file', async () => {
+    const config = { headers: new AxiosHeaders() }
+    const body = JSON.stringify({ error: 'x', code: 'export_totals_mismatch', column: 'Gross Pay', expected: 50_000, got: 25_000 })
+    const data = Object.assign(new Blob(), { text: () => Promise.resolve(body) }) // jsdom's Blob has no text()
+    downloadFile.mockRejectedValue(new AxiosError('500', 'ERR_BAD_RESPONSE', config, {}, { status: 500, statusText: '', data, headers: {}, config } as AxiosResponse))
+    setup()
+    await screen.findByRole('option', { name: /Gadjian/ })
+    const button = screen.getByRole('button', { name: /^(Export|Ekspor)$/ })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    expect(await screen.findByText(/Gross Pay.*25[.,]000.*50[.,]000/, { selector: '[role=alert] p' })).toBeInTheDocument()
   })
 
   it('posts every line with the corrected figure and refetches the report', async () => {
