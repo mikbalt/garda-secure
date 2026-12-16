@@ -361,6 +361,27 @@ export const en = {
   'rep.generatedAt': 'Generated {time}',
   'rep.rangeTooLong': 'Date range is limited to {n} days.',
 
+  // payroll recap and override (TAQ-33 PR 3, D-135)
+  'payroll.report.title': 'Monthly payroll recap',
+  'payroll.report.subtitle': 'Hours and allowances per guard for one month at {site}, worked out with the payroll rules of the client.',
+  'payroll.report.baseHours': 'Base hours',
+  'payroll.report.overtimeHours': 'Overtime hours',
+  'payroll.report.nightHours': 'Night hours',
+  'payroll.report.holidayHours': 'Holiday hours',
+  'payroll.report.allowance': 'Allowance (Rp)',
+  'payroll.report.gross': 'Gross (Rp)',
+  'payroll.report.total': 'Total ({n} guards)',
+  'payroll.report.emptyTitle': 'No shifts in this month',
+  'payroll.report.empty': 'This location had no scheduled shifts in the month. Choose another month.',
+  'payroll.report.overridden': 'An admin corrected this month. It stays as corrected: later changes to attendance or payroll rules do not change it.',
+  'payroll.report.open': 'This month has not ended, so the figures still change. An admin can correct it once it has ended.',
+  'payroll.override.action': 'Override',
+  'payroll.override.title': 'Correct the payroll of {month}',
+  'payroll.override.intro': 'Change the figures that are wrong. Gross is not recalculated from the allowance, so set both. The figures before and after are kept with your name and reason.',
+  'payroll.override.reasonHint': 'Say why the figures change, for example an allowance agreed with the client.',
+  'payroll.override.save': 'Save correction',
+  'payroll.override.saved': 'Payroll corrected.',
+
   // settings
   'set.title': 'Settings',
   'set.tabSites': 'Sites',

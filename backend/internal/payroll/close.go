@@ -24,12 +24,15 @@ type Close struct {
 	TotalsHash  string
 	Lines       []PayrollLine
 	Totals      Totals
+	Overridden  bool // Lines are an admin correction, not computed (D-135)
 }
 
 // CloseRun computes the payroll for one (site, period) and seals it to the
 // site's hash chain via recap_runs. Idempotent per (site, period, rule-set
 // snapshot): if a closed run already exists for the same rule-set hash, it is
 // returned without a new chain entry — the seal already covers that state.
+// A month an admin corrected stays as corrected: its latest override is
+// returned, whatever happened to attendance or rules since (D-135).
 func CloseRun(ctx context.Context, db repository.DBTX, site *model.Site, month string) (Close, error) {
 	if site == nil {
 		return Close{}, errors.New("CloseRun: site is required")
@@ -42,6 +45,17 @@ func CloseRun(ctx context.Context, db repository.DBTX, site *model.Site, month s
 	if err != nil {
 		return Close{}, err
 	}
+	period := from.In(loc)
+	periodDate := time.Date(period.Year(), period.Month(), 1, 0, 0, 0, 0, time.UTC)
+
+	run, after, err := repository.LatestPayrollOverride(ctx, db, site.ID, periodDate)
+	if err == nil {
+		return overriddenClose(run, after)
+	}
+	if !errors.Is(err, repository.ErrNotFound) {
+		return Close{}, err
+	}
+
 	rules, err := repository.ListPayrollRulesForClient(ctx, db, *site.ClientOrgID)
 	if err != nil {
 		return Close{}, err
@@ -54,10 +68,7 @@ func CloseRun(ctx context.Context, db repository.DBTX, site *model.Site, month s
 		return Close{}, err
 	}
 	lines, totals := Compute(shifts, ruleSet, BundledHolidays(), loc)
-	totalsHash := totalsDigest(lines, totals)
-
-	period := from.In(loc)
-	periodDate := time.Date(period.Year(), period.Month(), 1, 0, 0, 0, 0, time.UTC)
+	totalsHash := TotalsDigest(lines, totals)
 
 	existing, err := repository.LatestRecapRun(ctx, db, site.ID, periodDate, ruleHash)
 	if err != nil && !errors.Is(err, repository.ErrNotFound) {
@@ -74,10 +85,10 @@ func CloseRun(ctx context.Context, db repository.DBTX, site *model.Site, month s
 	return Close{RunID: runID, RuleSetHash: ruleHash, TotalsHash: totalsHash, Lines: lines, Totals: totals}, nil
 }
 
-// totalsDigest is sha256 of the canonicalised lines + totals: lines are sorted
+// TotalsDigest is sha256 of the canonicalised lines + totals: lines are sorted
 // by GuardID (they already are, from Compute) and fields are marshalled in a
 // fixed order via explicit structs. Replay must produce the same bytes.
-func totalsDigest(lines []PayrollLine, totals Totals) string {
+func TotalsDigest(lines []PayrollLine, totals Totals) string {
 	payload := struct {
 		Lines  []PayrollLine `json:"lines"`
 		Totals Totals        `json:"totals"`

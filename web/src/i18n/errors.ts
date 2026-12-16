@@ -304,6 +304,20 @@ export const ERROR_CODES: Record<string, Pair> = {
     id: 'Lokasi klien ini masih punya shift mendatang. Hapus dulu.',
   },
   site_inactive: { en: 'This location is deactivated. Activate it again to edit it.', id: 'Lokasi ini nonaktif. Aktifkan lagi untuk mengubahnya.' },
+  // ── payroll override (TAQ-33 PR 3, D-135) ────────────────────────────────
+  site_without_client: {
+    en: 'This location has no client company yet, so there is no payroll for it.',
+    id: 'Lokasi ini belum punya perusahaan klien, jadi belum ada penggajiannya.',
+  },
+  override_totals_recompute_failed: {
+    en: 'The payroll of this month changed since you opened it. Close this window and check the new figures before correcting them.',
+    id: 'Penggajian bulan ini berubah sejak Anda membukanya. Tutup jendela ini dan periksa angka terbaru sebelum mengoreksinya.',
+  },
+  override_lines_invalid: {
+    en: 'One of the figures is not valid. Hours are 0 to 744 and amounts cannot be negative.',
+    id: 'Salah satu angka tidak valid. Jam antara 0 dan 744, dan jumlah uang tidak boleh negatif.',
+  },
+  payroll_period_open: { en: 'This month has not ended yet, so it cannot be corrected.', id: 'Bulan ini belum berakhir, jadi belum dapat dikoreksi.' },
   ...PATROL_ERROR_CODES,
   ...PUSH_ERROR_CODES,
 }

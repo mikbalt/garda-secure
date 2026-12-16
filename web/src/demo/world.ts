@@ -16,6 +16,7 @@ import type {
   NotificationLogEntry,
   NotificationRule,
   OpsRule,
+  PayrollLine,
   PayrollRule,
   PatrolRoute,
   PatrolSession,
@@ -56,6 +57,8 @@ export interface World {
   rules: NotificationRule[]
   /** Payroll rules (TAQ-33 PR 1, D-133); absent on worlds saved before the feature. */
   payrollRules?: PayrollRule[]
+  /** Corrected payroll lines by recap run (TAQ-33 PR 3, D-135); absent until the first override. */
+  payrollOverrides?: Record<string, PayrollLine[]>
   log: NotificationLogEntry[]
   backups: Backup[]
   channels: ChannelSettings

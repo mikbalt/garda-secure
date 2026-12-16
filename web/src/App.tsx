@@ -19,6 +19,7 @@ const Guards = lazy(() => import('./pages/Guards'))
 const Patrol = lazy(() => import('./pages/Patrol'))
 const Incidents = lazy(() => import('./pages/Incidents'))
 const Reports = lazy(() => import('./pages/Reports'))
+const MonthlyPayrollReport = lazy(() => import('./pages/reports/payroll/MonthlyPayrollReport'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Setup = lazy(() => import('./pages/Setup'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
@@ -71,6 +72,7 @@ export function App() {
                     <Route path="/patrol" element={page('viewPatrol', <Patrol />)} />
                     <Route path="/incidents" element={page('viewIncidents', <Incidents />)} />
                     <Route path="/reports" element={page('viewReports', <Reports />)} />
+                    <Route path="/reports/payroll" element={page('readPayrollReport', <MonthlyPayrollReport />)} />
                     <Route path="/setup" element={page('viewSetup', <Setup />)} />
                     <Route path="/setup/wizard" element={page('viewSetup', <Onboarding />)} />
                     <Route path="/settings" element={page('viewSettings', <Settings />)} />
