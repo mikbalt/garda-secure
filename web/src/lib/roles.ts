@@ -94,6 +94,8 @@ export const CAPABILITIES = {
   readPayrollReport: STAFF,
   /** Admin correction of a sealed payroll recap (TAQ-33 PR 3, D-135). */
   editPayrollOverride: ADMIN,
+  /** Payroll vendor file (TAQ-33 PR 4, D-136): the template list is for admins only. */
+  exportPayroll: ADMIN,
 } satisfies Record<string, Role[]>
 
 export type Capability = keyof typeof CAPABILITIES

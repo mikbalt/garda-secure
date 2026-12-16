@@ -217,6 +217,56 @@ jobs:
           # No token -> 401
           test "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CACERT" "$BASE/api/v1/me")" = 401
 
+      - name: Payroll export - both vendor files, downloaded through nginx, add up to the recap (D-136)
+        run: |
+          envv() { grep "^$1=" .env | head -1 | cut -d= -f2-; }
+          sql() { docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$(envv POSTGRES_USER)" -d "$(envv POSTGRES_DB)" -qAt -c "$1"; }
+          kc() { docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/ci.config; }
+          site=$(sql "
+            with c as (insert into client_orgs (id, name) values (gen_random_uuid(), 'ci payroll') returning id),
+            s as (insert into sites (name, keycloak_realm, client_org_id) select 'ci payroll', '$REALM', id from c returning id),
+            r as (insert into payroll_rules (id, client_id, rule_kind, params, valid_from, created_by)
+                  select gen_random_uuid(), id, 'shift_allowance', '{\"amount_rupiah\":25000,\"applies_to\":\"every_shift\"}', '2026-01-01', 'ci' from c),
+            g as (insert into guards (name, role, site_id, employee_id) select n, 'guard', s.id, n from s, (values ('0017'), ('0018')) v(n) returning id, site_id),
+            h as (insert into shifts (guard_id, site_id, start_time, end_time)
+                  select id, site_id, '2026-02-02 01:00Z', '2026-02-02 09:00Z' from g returning id, guard_id, site_id, start_time, end_time),
+            a as (insert into attendance_records (shift_id, guard_id, site_id, status, clock_in_at, clock_out_at)
+                  select id, guard_id, site_id, 'present', start_time, end_time from h)
+            select id from s")
+
+          # An admin logs in with OTP in the browser; CI takes the token by password grant, allowed for this step only.
+          pw="Ci$(openssl rand -hex 12)A1"; echo "::add-mask::$pw"
+          kc create users -r "$REALM" -s username=payroll-ci -s enabled=true -s firstName=CI -s lastName=Payroll \
+            -s email=payroll-ci@example.invalid -s emailVerified=true
+          printf '%s\n' "$pw" | docker compose exec -T keycloak sh -c \
+            'read -r pw; /opt/keycloak/bin/kcadm.sh set-password --config /tmp/ci.config -r "$1" --username payroll-ci --new-password "$pw"' sh "$REALM"
+          kc add-roles -r "$REALM" --uusername payroll-ci --rolename admin
+          web=$(kc get clients -r "$REALM" -q clientId=securepatrol-web --fields id | jq -r '.[0].id')
+          kc update "clients/$web" -r "$REALM" -s directAccessGrantsEnabled=true
+          token=$(curl -fsS --cacert "$CACERT" -d grant_type=password -d client_id=securepatrol-web -d username=payroll-ci \
+            --data-urlencode "password=$pw" -d scope=openid \
+            "$BASE/auth/realms/$REALM/protocol/openid-connect/token" | jq -er .access_token)
+          echo "::add-mask::$token"
+          kc update "clients/$web" -r "$REALM" -s directAccessGrantsEnabled=false
+
+          get() { curl -fsS --cacert "$CACERT" -H "Authorization: Bearer $token" "$BASE/api/v1/$1" "${@:2}"; }
+          total=$(get "reports/payroll/monthly?site_id=$site&period=2026-02" | jq -er .totals.gross_rupiah)
+          [ "$total" = 50000 ]
+          get "payroll/export-templates?site_id=$site" | jq -r '.[] | "\(.id) \(.format)"' > /tmp/templates
+          cat /tmp/templates
+          while read -r id format; do
+            get "reports/payroll/export?site_id=$site&period=2026-02&template_id=$id" -o "/tmp/payroll.$format"
+          done < /tmp/templates
+          cat /tmp/payroll.csv
+          [ "$(tr -d '\r' < /tmp/payroll.csv | awk -F';' 'NR > 1 { n += $NF } END { print n }')" = "$total" ]
+          python3 - /tmp/payroll.xlsx "$total" <<'PY'
+          import re, sys, zipfile
+          sheet = zipfile.ZipFile(sys.argv[1]).read("xl/worksheets/sheet1.xml").decode()
+          *guards, total = [int(v) for v in re.findall(r'<c r="H\d+"[^>]*><v>(\d+)</v>', sheet)]  # H = Gross Pay
+          assert len(guards) == 2 and sum(guards) == total == int(sys.argv[2]), (guards, total)
+          PY
+          [ "$(sql "select count(*) from export_audit where site_id = '$site' and kind = 'payroll'")" = 2 ]
+
       - name: Internal-only endpoints are NOT reachable through nginx
         run: |
           expect() { # url code [method]

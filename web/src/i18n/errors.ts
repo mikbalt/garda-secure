@@ -9,7 +9,7 @@ import {
   apiRetryAfter,
   type ApiErrorBody,
 } from '../api/client'
-import type { Lang } from '../lib/time'
+import { formatNumber, type Lang } from '../lib/time'
 import { PATROL_ERROR_CODES, exportTooLargeText } from './errors.patrol'
 import { PUSH_ERROR_CODES } from './errors.push'
 
@@ -318,6 +318,10 @@ export const ERROR_CODES: Record<string, Pair> = {
     id: 'Salah satu angka tidak valid. Jam antara 0 dan 744, dan jumlah uang tidak boleh negatif.',
   },
   payroll_period_open: { en: 'This month has not ended yet, so it cannot be corrected.', id: 'Bulan ini belum berakhir, jadi belum dapat dikoreksi.' },
+  export_totals_mismatch: {
+    en: 'The file was not exported: column "{column}" adds up to Rp {got}, but the payroll recap says Rp {expected}. Report this to the operator.',
+    id: 'Berkas tidak diekspor: kolom "{column}" berjumlah Rp {got}, padahal rekap penggajian menyebut Rp {expected}. Laporkan ke operator.',
+  },
   ...PATROL_ERROR_CODES,
   ...PUSH_ERROR_CODES,
 }
@@ -418,7 +422,7 @@ export function errorText(err: unknown, lang: Lang, overrides: Overrides = {}): 
   if (code === undefined && status === 401) return ERROR_CODES.unauthorized[lang]
 
   // 5xx answers are generic — except codes that tell the user what to do (503 kc_unavailable).
-  if (status !== undefined && status >= 500 && code !== 'delivery_failed' && code !== 'kc_unavailable') {
+  if (status !== undefined && status >= 500 && code !== 'delivery_failed' && code !== 'kc_unavailable' && code !== 'export_totals_mismatch') {
     const base = ERROR_CODES.internal[lang]
     const ref = requestIdText(err, lang) ?? (b?.request_id ? fill(reference[lang], { id: b.request_id }) : undefined)
     return ref ? `${base} ${ref}` : base
@@ -441,6 +445,10 @@ export function errorText(err: unknown, lang: Lang, overrides: Overrides = {}): 
     if (code === 'delivery_failed') {
       const reason = deliveryReasonText(b?.reason ?? apiErrorReason(err), lang)
       return reason ? `${ERROR_CODES.delivery_failed[lang]} ${reason}` : ERROR_CODES.delivery_failed[lang]
+    }
+    if (code === 'export_totals_mismatch') {
+      const rupiah = (n?: number) => (n === undefined ? '?' : formatNumber(n, lang))
+      return fill(ERROR_CODES.export_totals_mismatch[lang], { column: b?.column ?? '?', expected: rupiah(b?.expected), got: rupiah(b?.got) })
     }
     return ERROR_CODES[code][lang]
   }

@@ -153,6 +153,8 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		// site_without_client (400). A clienting site is exercised by the replay
 		// integration test (TAQ-33 PR 2, D-134).
 		{route: "GET /api/v1/reports/payroll/monthly", path: "/reports/payroll/monthly?site_id={site}&period=" + month, own: 400, has: "-"},
+		// The export needs the same client; TestPayrollExport covers a real one.
+		{route: "GET /api/v1/reports/payroll/export", path: "/reports/payroll/export?site_id={site}&period=" + month + "&template_id=" + gadjianTemplate, own: 400, has: "-"},
 		// Payroll override (TAQ-33 PR 3, D-135): admin only. No run can exist
 		// without a client_org; TestPayrollOverride covers a real one and tenancy.
 		{route: "POST /api/v1/reports/payroll/override", path: "/reports/payroll/override", body: map[string]any{"recap_run_id": "00000000-0000-0000-0000-000000000000", "reason": "test", "after_lines": []map[string]any{{"guard_id": "00000000-0000-0000-0000-000000000000", "site_id": "{site}", "base_hours": 0, "overtime_hours": 0, "night_hours": 0, "holiday_hours": 0, "allowance_rupiah": 0, "gross_rupiah": 0}}}, own: 404, has: "-"},
@@ -166,6 +168,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		// without a client_org the list is empty and a create refuses with
 		// site_without_client.
 		{route: "GET /api/v1/payroll/rules", path: "/payroll/rules?site_id={site}", has: "-"},
+		{route: "GET /api/v1/payroll/export-templates", path: "/payroll/export-templates?site_id={site}", has: "-"},
 		{route: "POST /api/v1/payroll/rules", path: "/payroll/rules", body: map[string]any{"site_id": "{site}", "scope": "client", "rule_kind": "overtime_daily", "params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 400, has: "-"},
 		{route: "PUT /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", body: map[string]any{"params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 404, has: "-"},
 		{route: "DELETE /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", own: 404, has: "-"},

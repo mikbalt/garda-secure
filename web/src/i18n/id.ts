@@ -110,6 +110,7 @@ export const id: Dict = {
   'nav.patrol': 'Patroli',
   'nav.incidents': 'Insiden',
   'nav.reports': 'Laporan',
+  'nav.payroll': 'Laporan Penggajian',
   'nav.settings': 'Pengaturan',
   'nav.openMenu': 'Buka menu',
   'nav.closeMenu': 'Tutup menu',
@@ -368,6 +369,9 @@ export const id: Dict = {
   'payroll.override.reasonHint': 'Jelaskan mengapa angkanya berubah, misalnya tunjangan yang disepakati dengan klien.',
   'payroll.override.save': 'Simpan koreksi',
   'payroll.override.saved': 'Penggajian sudah dikoreksi.',
+  // payroll vendor file (TAQ-33 PR 4, D-136)
+  'payroll.export.template': 'Format ekspor',
+  'payroll.export.action': 'Ekspor',
 
   'set.title': 'Pengaturan',
   'set.tabSites': 'Lokasi',

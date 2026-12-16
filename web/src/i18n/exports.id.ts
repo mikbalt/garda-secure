@@ -16,6 +16,7 @@ export const exportsId: Record<keyof typeof exportsEn, string> = {
   'xl.kind.bundle': 'Berkas ekspor',
   'xl.kind.proof_pack': 'Paket bukti',
   'xl.kind.scheduled': 'Salinan bulanan tersimpan',
+  'xl.kind.payroll': 'Berkas penggajian',
   'xl.result.ok': 'Selesai',
   'xl.result.too_large': 'Terlalu besar',
   'xl.result.failed': 'Gagal',

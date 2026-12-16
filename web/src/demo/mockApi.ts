@@ -15,6 +15,7 @@ import type {
   MonthlyRecapRow,
   PatrolRoute,
   PatrolSession,
+  PayrollExportTemplate,
   PayrollLine,
   PayrollMonthly,
   PayrollOverride,
@@ -894,6 +895,22 @@ on('POST', '/reports/payroll/override', ({ body }): PayrollOverride => {
   const runId = String(body.recap_run_id)
   ;(w.payrollOverrides ??= {})[runId] = body.after_lines as PayrollLine[]
   return { recap_run_id: runId, new_totals_hash: 'demo', override_id: uid() }
+})
+// Payroll vendor files (TAQ-33 PR 4, D-136): the bundled templates, and a static file for each.
+const PAYROLL_TEMPLATES: PayrollExportTemplate[] = [
+  { id: '0a25c5f0-0000-4000-8000-000000000001', name: 'Gadjian ringkasan bulanan', format: 'csv', is_bundled: true, created_at: '2026-12-16T00:00:00Z', column_mapping: [{ our_field: 'employee_id', their_column: 'NIK' }, { our_field: 'guard_name', their_column: 'Nama Karyawan' }, { our_field: 'gross_rupiah', their_column: 'Total Kotor (Rp)' }] },
+  { id: '0a25c5f0-0000-4000-8000-000000000002', name: 'Talenta monthly payroll', format: 'xlsx', is_bundled: true, created_at: '2026-12-16T00:00:00Z', column_mapping: [{ our_field: 'employee_id', their_column: 'Employee ID' }, { our_field: 'guard_name', their_column: 'Name' }, { our_field: 'gross_rupiah', their_column: 'Gross Pay' }] },
+]
+on('GET', '/payroll/export-templates', () => {
+  requireRoles('admin')
+  return PAYROLL_TEMPLATES
+})
+on('GET', '/reports/payroll/export', ({ query }) => {
+  requireRoles('admin', 'supervisor', 'hr')
+  const tmpl = byId(PAYROLL_TEMPLATES, query.template_id)
+  const header = tmpl.column_mapping.map((c) => c.their_column)
+  const rows = [['EMP-001', 'Budi Santoso', 500_000]]
+  return Object.assign(tmpl.format === 'xlsx' ? xlsxBlob('Payroll', header, rows) : csvBlob(header, rows), { __file: `payroll-${query.period}.${tmpl.format}` })
 })
 on('POST', '/notifications/log/:id/retry', ({ params }) => {
   Object.assign(byId(w.log, params.id), { status: 'queued', last_error: undefined })

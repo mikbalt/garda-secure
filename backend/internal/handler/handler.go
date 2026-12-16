@@ -215,6 +215,8 @@ func (h *Handler) Register(api fiber.Router) {
 	// Payroll monthly is for internal staff; client-readonly sees attendance
 	// only (D-109 hides pay-sensitive data from client users).
 	rep.Get("/payroll/monthly", web(rolesStaff...), h.reportPayrollMonthly)
+	// The same recap as a payroll vendor's file (D-136).
+	rep.Get("/payroll/export", web(rolesStaff...), h.exportPayroll)
 	// Payroll override: admin only; re-seals recap_runs.totals_hash and
 	// chain_appends payroll_close with origin='override' in one tx (D-135).
 	rep.Post("/payroll/override", web(rolesAdmin...), h.overridePayroll)
@@ -226,6 +228,7 @@ func (h *Handler) Register(api fiber.Router) {
 	pay.Post("/rules", h.createPayrollRule)
 	pay.Put("/rules/:id", h.updatePayrollRule)
 	pay.Delete("/rules/:id", h.deletePayrollRule)
+	pay.Get("/export-templates", h.listPayrollExportTemplates)
 
 	api.Get("/dashboard/summary", web(rolesWeb...), h.dashboardSummary)
 

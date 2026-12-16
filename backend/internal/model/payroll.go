@@ -20,3 +20,22 @@ type PayrollRule struct {
 	CreatedBy    string          `json:"created_by"`
 	CreatedAt    time.Time       `json:"created_at"`
 }
+
+// PayrollExportColumn puts one figure of a payroll line (our_field) under the
+// vendor's column name.
+type PayrollExportColumn struct {
+	OurField    string `json:"our_field"`
+	TheirColumn string `json:"their_column"`
+}
+
+// PayrollExportTemplate is the file layout of a payroll vendor (D-136). A
+// bundled one has no client and is offered to all.
+type PayrollExportTemplate struct {
+	ID            string                `json:"id"`
+	ClientID      *string               `json:"client_id,omitempty"`
+	Name          string                `json:"name"`
+	Format        string                `json:"format"` // csv | xlsx
+	ColumnMapping []PayrollExportColumn `json:"column_mapping"`
+	IsBundled     bool                  `json:"is_bundled"`
+	CreatedAt     time.Time             `json:"created_at"`
+}
