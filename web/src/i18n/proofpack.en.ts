@@ -2,8 +2,11 @@
 export const proofpackEn = {
   'pp.title': 'Proof pack',
   'pp.q': 'A PDF a client can keep and check: the month in numbers, plus the chain hash and the signature.',
-  'pp.who': 'Admin · Supervisor',
+  'pp.who': 'Admin · Supervisor · Client',
   'pp.intro': 'The proof pack lists the month of {site}: attendance, patrols, incidents and warning flags, per day and per guard, with the hash of the record chain and the newest signature. Its last page tells the reader how to check it with garda-verify.',
+  'pp.introClient': 'The proof pack lists the month of {site}: attendance, patrols and incidents, per day and per guard, with the hash of the record chain and the newest signature. Its last page tells you how to check it with garda-verify.',
+  'pp.clientNotFinal': 'This proof pack covers a period that is not yet final. Figures may change.',
+  'pp.clientFailed': "This pack's integrity chain did not verify. Contact your provider.",
   'pp.month': 'Month',
   'pp.lang': 'Language',
   'pp.langSite': 'Site language ({lang})',

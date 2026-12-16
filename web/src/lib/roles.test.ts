@@ -39,6 +39,7 @@ const EXPECTED: Record<Capability, Role[]> = {
   reportIncidents: ['admin', 'supervisor', 'client-readonly'],
   reportKpi: ['admin', 'supervisor', 'hr'],
   reportScorecard: ['admin', 'supervisor', 'hr', 'client-readonly'],
+  downloadProofPack: ['admin', 'supervisor', 'client-readonly'],
   exportProofPack: ['admin', 'supervisor'],
   manageSites: ['admin'],
   manageUsers: ['admin'],

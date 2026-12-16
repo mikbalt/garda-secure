@@ -106,8 +106,8 @@ func (h *Handler) Register(api fiber.Router) {
 	sites.Get("/:id/chain/verify", web(rolesOpsCli...), h.verifyChain)
 	sites.Get("/:id/chain/export", web(rolesOps...), h.exportChainBundle)
 	sites.Get("/:id/chain/exports", web(rolesOps...), h.listExports)
-	// Signed monthly proof pack (TAQ-20): a PDF over the same chain; same roles as the export.
-	sites.Get("/:id/proof-pack", web(rolesOps...), h.proofPack)
+	// Signed monthly proof pack (TAQ-20): a PDF over the same chain, also for client users (D-143).
+	sites.Get("/:id/proof-pack", web(rolesOpsCli...), h.proofPack)
 	sites.Get("/:id/floorplans", web(rolesWeb...), h.listFloorplans)
 	sites.Post("/:id/floorplans", web(rolesAdmin...), h.uploadFloorplan)
 	sites.Delete("/:id/floorplans/:floorplanId", web(rolesAdmin...), h.deleteFloorplan)

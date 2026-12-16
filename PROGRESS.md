@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| Client/vendor surface PR 2 of 4: proof pack for client users, with a status banner (D-143) | `mikbalt/clientvendor-pr2` | 2026-12-16 | Branch `mikbalt/clientvendor-pr2-proofpack`; no migration. Reserves decision D-143 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
 | TAQ-37 Part 2 PR 1 of 6: garda-host-agent skeleton (Go binary, systemd unit, install.sh step) | `mikbalt/taq-37-part2-pr1` | 2026-12-09 | PR #135; D-114 (host-agent architecture); touches `backend/cmd/garda-host-agent/**`, `infra/systemd/**`, `install.sh`, `DECISIONS.md`. No migration |

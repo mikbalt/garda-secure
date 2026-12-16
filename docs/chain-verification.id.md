@@ -195,13 +195,14 @@ Rumus perhitungan ulang ada di [versi Inggris](chain-verification.md#bundle-form
 
 ## Paket bukti bulanan (PDF)
 
-`GET /api/v1/sites/<lokasi>/proof-pack?month=2026-11&lang=id` (admin, supervisor; Laporan → Paket bukti di aplikasi web)
+`GET /api/v1/sites/<lokasi>/proof-pack?month=2026-11&lang=id` (admin, supervisor, client-readonly; Laporan → Paket bukti di aplikasi web)
 mengembalikan PDF berisi ringkasan bulan itu, hash rantai, tanda tangan terbaru, sidik jari kunci, dan di halaman terakhir
 langkah-langkah di atas. Penjadwal juga menyimpan paket bulan sebelumnya mulai hari pertama bulan. Paket ini memakai
 pemeriksaan yang sama dengan `garda-verify` dan menyatakannya terus terang: **UNSIGNED TAIL** bila belum ada tanda tangan
 setelah akhir bulan yang mencakup catatan terakhir, **PEMERIKSAAN RANTAI GAGAL** bila ada yang tidak cocok, **TIDAK ADA
 AKTIVITAS** untuk bulan tanpa catatan. Paket yang "lolos" adalah server yang memeriksa dirinya sendiri: jalankan `garda-verify`
-pada berkas ekspor dengan sidik jari yang Anda pegang. Lihat D-074.
+pada berkas ekspor dengan sidik jari yang Anda pegang. Paket untuk pengguna klien tidak memuat jumlah tanda peringatan dan
+menyatakan dalam satu kalimat bila bulan itu belum final atau pemeriksaan rantai gagal. Lihat D-074, D-143.
 
 ## Peringatan: ada kunci tanda tangan baru yang belum dikenal
 

@@ -31,7 +31,7 @@ export const REPORTS: ReportDef[] = [
   { key: 'compliance', cap: 'reportPatrol', icon: CalendarClock, tone: 'teal', title: 'p2.rep.comp.title', question: 'p2.rep.comp.q', audience: 'p2.rep.comp.who', formats: ['xlsx', 'csv'] },
   { key: 'incidents', cap: 'reportIncidents', icon: ShieldAlert, tone: 'orange', title: 'adm.rep.incidents.title', question: 'adm.rep.incidents.q', audience: 'adm.rep.incidents.who', formats: ['xlsx', 'csv', 'pdf'] },
   { key: 'kpi', cap: 'reportKpi', icon: Trophy, tone: 'amber', title: 'adm.rep.kpi.title', question: 'adm.rep.kpi.q', audience: 'adm.rep.kpi.who', formats: ['xlsx', 'csv'] },
-  { key: 'proofpack', cap: 'exportProofPack', icon: FileCheck2, tone: 'teal', title: 'pp.title', question: 'pp.q', audience: 'pp.who', formats: ['pdf'] },
+  { key: 'proofpack', cap: 'downloadProofPack', icon: FileCheck2, tone: 'teal', title: 'pp.title', question: 'pp.q', audience: 'pp.who', formats: ['pdf'] },
   { key: 'exports', cap: 'exportProofPack', icon: FileClock, tone: 'amber', title: 'xl.title', question: 'xl.q', audience: 'xl.who', formats: [] },
 ]
 

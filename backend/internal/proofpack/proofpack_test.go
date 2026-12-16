@@ -227,3 +227,47 @@ func TestUnpinnedKeyListIsBounded(t *testing.T) {
 		t.Fatal("empty list must stay empty")
 	}
 }
+
+// A client user's pack has a plain banner for a month that is not final or a
+// chain that failed, and no warning-flag totals; the staff pack has neither (D-143).
+func TestClientPackHasAPlainBannerAndNoFlags(t *testing.T) {
+	const notFinal, failed = 0, 1
+	texts := map[string][2]string{
+		"en": {"This proof pack covers a period that is not yet final. Figures may change.", "This pack's integrity chain did not verify. Contact your provider."},
+		"id": {"Paket bukti ini mencakup periode yang belum final. Angkanya masih bisa berubah.", "Rantai integritas paket ini tidak lolos verifikasi. Hubungi penyedia jasa Anda."},
+	}
+	flagWords := map[string][]string{"en": {"late_sync", "warning flag", "Warning flags"}, "id": {"late_sync", "dengan tanda peringatan"}}
+	for lang, text := range texts {
+		for _, c := range []struct {
+			status Status
+			open   bool
+			want   int // index into text, -1 = no banner
+		}{
+			{StatusSigned, false, -1}, {StatusNoActivity, false, -1},
+			{StatusUnsignedTail, false, notFinal}, {StatusNotProven, false, notFinal}, {StatusNoActivity, true, notFinal},
+			{StatusFailed, false, failed}, {StatusFailed, true, failed},
+		} {
+			d := sample(c.status)
+			d.MonthOpen = c.open
+			staff := Compose(d, lang)
+			d.ForClient = true
+			client := Compose(d, lang)
+			for i, s := range text {
+				if client.HasNotice(s) != (i == c.want) || strings.Contains(client.FirstPageText(), s) != (i == c.want) {
+					t.Errorf("%s %s open=%v: client banner %q: want %v", lang, c.status, c.open, s, i == c.want)
+				}
+				if staff.HasNotice(s) {
+					t.Errorf("%s %s: the staff pack has the client banner %q", lang, c.status, s)
+				}
+			}
+			for _, s := range flagWords[lang] {
+				if !strings.Contains(staff.Text(), s) || strings.Contains(client.Text(), s) {
+					t.Errorf("%s %s: want %q for staff only", lang, c.status, s)
+				}
+			}
+			if _, err := client.Render(d.Generated); err != nil {
+				t.Errorf("%s %s: render: %v", lang, c.status, err)
+			}
+		}
+	}
+}

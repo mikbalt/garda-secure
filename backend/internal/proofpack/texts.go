@@ -9,10 +9,11 @@ type words struct {
 
 	// Banners; %s = detail.
 	signed, unsignedTail, failed, notProven, noActivity, notChecked string
+	clientNotFinal, clientFailed                                    string // D-143: above the banner of the status
 
 	summary, attendance, patrol, incidents, flags string
 	attLine, attShifts                            string // guard-days, shifts
-	patLine, patIssues                            string
+	patLine, patSLA, patFlagged                   string
 	incLine, incNone, incBy                       string
 	flagsIntro, flagsNone, flagsMore              string
 	flagCols                                      [3]string
@@ -45,7 +46,9 @@ type words struct {
 
 var en = words{
 	title: "Monthly proof pack", site: "Site", period: "Period", zone: "Time zone", generated: "Generated", language: "Language",
-	monthOpen: "This month is not over yet. The pack covers the days up to %s only.",
+	clientNotFinal: "This proof pack covers a period that is not yet final. Figures may change.",
+	clientFailed:   "This pack's integrity chain did not verify. Contact your provider.",
+	monthOpen:      "This month is not over yet. The pack covers the days up to %s only.",
 
 	signed:       "CHAIN CHECK PASSED when this pack was made. GARDA's own server found no break in the record chain of this month, and a signature made after the month ended covers the last record. This covers the record chain only, not the figures below. It is the server checking itself, so check it yourself with the steps on the last page.",
 	unsignedTail: "UNSIGNED TAIL. No signature made after the end of this month covers the last records of the month (%s). Do NOT treat this pack as fully verified. Make it again after the next signature (the signer signs every hour).",
@@ -58,8 +61,8 @@ var en = words{
 	attLine:   "Guard-days (one day of one guard counts once): %d scheduled, %d present, %d late, %d absent. Hours worked: %s.",
 	attShifts: "Shifts: %d scheduled, %d present, %d late, %d absent, %d not decided yet.",
 	patLine:   "Patrol rounds started: %d. On average %s%% of the checkpoints were scanned.",
-	patIssues: "Missed time limits (SLA): %d. Scans with a warning flag: %d.",
-	incLine:   "Incidents reported: %d.", incNone: "No incident reported.", incBy: "By severity: %s.",
+	patSLA:    "Missed time limits (SLA): %d.", patFlagged: "Scans with a warning flag: %d.",
+	incLine: "Incidents reported: %d.", incNone: "No incident reported.", incBy: "By severity: %s.",
 	flagsIntro: "Automatic warnings about records that look odd (for example a late upload or a position far from the checkpoint). A warning is a reason to look, not proof of wrongdoing.",
 	flagsNone:  "No warning flags this month.",
 	flagsMore:  "More than %d flags: only the first %d are counted.",
@@ -114,7 +117,9 @@ var en = words{
 
 var id = words{
 	title: "Paket bukti bulanan", site: "Lokasi", period: "Periode", zone: "Zona waktu", generated: "Dibuat", language: "Bahasa",
-	monthOpen: "Bulan ini belum selesai. Paket ini hanya mencakup hari sampai %s.",
+	clientNotFinal: "Paket bukti ini mencakup periode yang belum final. Angkanya masih bisa berubah.",
+	clientFailed:   "Rantai integritas paket ini tidak lolos verifikasi. Hubungi penyedia jasa Anda.",
+	monthOpen:      "Bulan ini belum selesai. Paket ini hanya mencakup hari sampai %s.",
 
 	signed:       "PEMERIKSAAN RANTAI LOLOS saat paket ini dibuat. Server GARDA sendiri tidak menemukan rantai catatan bulan ini yang putus, dan tanda tangan yang dibuat setelah bulan berakhir mencakup catatan terakhir. Ini hanya mencakup rantai catatan, bukan angka di bawah. Ini server yang memeriksa dirinya sendiri, jadi periksa sendiri dengan langkah di halaman terakhir.",
 	unsignedTail: "UNSIGNED TAIL (EKOR BELUM DITANDATANGANI). Belum ada tanda tangan setelah akhir bulan ini yang mencakup catatan terakhir bulan ini (%s). JANGAN anggap paket ini sudah terverifikasi penuh. Buat ulang setelah tanda tangan berikutnya (penanda tangan menandatangani setiap jam).",
@@ -127,8 +132,8 @@ var id = words{
 	attLine:   "Hari-Satpam (satu hari satu Satpam dihitung sekali): %d terjadwal, %d hadir, %d terlambat, %d absen. Jam kerja: %s.",
 	attShifts: "Shift: %d terjadwal, %d hadir, %d terlambat, %d absen, %d belum diputuskan.",
 	patLine:   "Putaran patroli dimulai: %d. Rata-rata %s%% titik pemeriksaan terpindai.",
-	patIssues: "Batas waktu terlewat (SLA): %d. Pindaian dengan tanda peringatan: %d.",
-	incLine:   "Insiden dilaporkan: %d.", incNone: "Tidak ada insiden dilaporkan.", incBy: "Menurut tingkat keparahan: %s.",
+	patSLA:    "Batas waktu terlewat (SLA): %d.", patFlagged: "Pindaian dengan tanda peringatan: %d.",
+	incLine: "Insiden dilaporkan: %d.", incNone: "Tidak ada insiden dilaporkan.", incBy: "Menurut tingkat keparahan: %s.",
 	flagsIntro: "Peringatan otomatis untuk catatan yang tampak janggal (misalnya diunggah terlambat atau posisi jauh dari titik pemeriksaan). Peringatan adalah alasan untuk memeriksa, bukan bukti kesalahan.",
 	flagsNone:  "Tidak ada tanda peringatan bulan ini.",
 	flagsMore:  "Lebih dari %d tanda: hanya %d pertama yang dihitung.",

@@ -156,6 +156,14 @@ func Compose(d *Data, lang string) *Layout {
 	}})
 
 	c := d.Chain
+	if d.ForClient {
+		switch {
+		case c.Status == StatusFailed:
+			l.banner(w.clientFailed, "alert")
+		case d.MonthOpen || c.Status == StatusUnsignedTail || c.Status == StatusNotProven:
+			l.banner(w.clientNotFinal, "warn")
+		}
+	}
 	switch c.Status {
 	case StatusSigned:
 		l.banner(w.signed, "info")
@@ -187,25 +195,31 @@ func Compose(d *Data, lang string) *Layout {
 	l.p(fmt.Sprintf(w.attShifts, t.ScheduledShifts, t.Present, t.Late, t.Absent, t.Pending))
 	l.h(w.patrol, 10)
 	l.p(fmt.Sprintf(w.patLine, d.PatrolSessions, dec1(d.PatrolAvgPct, lang)))
-	l.p(fmt.Sprintf(w.patIssues, d.SLABreaches, d.FlaggedScans))
+	if d.ForClient {
+		l.p(fmt.Sprintf(w.patSLA, d.SLABreaches))
+	} else {
+		l.p(fmt.Sprintf(w.patSLA+" "+w.patFlagged, d.SLABreaches, d.FlaggedScans))
+	}
 	l.h(w.incidents, 10)
 	if d.IncidentsTotal == 0 {
 		l.p(w.incNone)
 	} else {
 		l.p(fmt.Sprintf(w.incLine, d.IncidentsTotal) + " " + fmt.Sprintf(w.incBy, severities(d.IncidentsBySeverity)))
 	}
-	l.h(w.flags, 10)
-	l.p(w.flagsIntro)
-	if len(d.Flags) == 0 {
-		l.p(w.flagsNone)
-	} else {
-		rows := make([][]any, 0, len(d.Flags))
-		for _, f := range d.Flags {
-			rows = append(rows, []any{f.Flag, f.Count, f.Reviewed})
-		}
-		l.add(item{kind: "table", cols: []export.Column{{Name: w.flagCols[0], Width: 2}, {Name: w.flagCols[1], Kind: export.Int}, {Name: w.flagCols[2], Kind: export.Int}}, rows: rows})
-		if d.FlagsTruncated {
-			l.p(fmt.Sprintf(w.flagsMore, maxFlags, maxFlags))
+	if !d.ForClient {
+		l.h(w.flags, 10)
+		l.p(w.flagsIntro)
+		if len(d.Flags) == 0 {
+			l.p(w.flagsNone)
+		} else {
+			rows := make([][]any, 0, len(d.Flags))
+			for _, f := range d.Flags {
+				rows = append(rows, []any{f.Flag, f.Count, f.Reviewed})
+			}
+			l.add(item{kind: "table", cols: []export.Column{{Name: w.flagCols[0], Width: 2}, {Name: w.flagCols[1], Kind: export.Int}, {Name: w.flagCols[2], Kind: export.Int}}, rows: rows})
+			if d.FlagsTruncated {
+				l.p(fmt.Sprintf(w.flagsMore, maxFlags, maxFlags))
+			}
 		}
 	}
 

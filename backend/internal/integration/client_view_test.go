@@ -240,6 +240,42 @@ func TestClientUserIsReadOnly(t *testing.T) {
 			}
 		})
 
+		// The proof pack (D-143): of their own sites, made now, recorded; not the kept copy, the bundle or the log.
+		month := now.Format("2006-01")
+		pack := "/sites/{site}/proof-pack?lang=en&month=" + month
+		other := inOwn
+		if who.tenant == inOwn {
+			other = inVendor
+		}
+		audited := func() int { return e.count(`SELECT count(*) FROM export_audit WHERE kind = 'proof_pack'`) }
+		before := audited()
+		staffPack, clientPack := get(who.staff, pack), get(who.token, pack)
+		if n := audited() - before; n != 2 {
+			t.Errorf("%s: %d export audit rows for 2 packs", who.name, n)
+		}
+		for path, want := range map[string]int{
+			who.tenant.fill(pack + "&stored=true"):                                   403,
+			who.tenant.fill("/sites/{site}/chain/export?from=" + from + "&to=" + to): 403,
+			who.tenant.fill("/sites/{site}/chain/exports"):                           403,
+			other.fill(pack): 404,
+		} {
+			if r := e.do("GET", "/api/v1"+path, who.token, "", nil); r.status != want {
+				t.Errorf("%s: %s: %d %.200s, want %d", who.name, path, r.status, r.raw, want)
+			}
+		}
+		t.Run("proof pack/"+who.name, func(t *testing.T) { // skipped without pdftotext
+			staffPDF, clientPDF := pdfText(t, staffPack), pdfText(t, clientPack)
+			for _, s := range []string{"guard_unverified", "Scanswithawarningflag"} {
+				if !strings.Contains(staffPDF, s) || strings.Contains(clientPDF, s) {
+					t.Errorf("want %q for staff only", s)
+				}
+			}
+			// The updates above changed chained records, so the chain check fails.
+			if s := "didnotverify.Contactyourprovider."; strings.Contains(staffPDF, s) || !strings.Contains(clientPDF, s) {
+				t.Errorf("want the banner %q for the client only", s)
+			}
+		})
+
 		// A tablet shares GET /patrol/sessions/:id and keeps the flags.
 		tablet := e.expect(e.do("GET", "/api/v1/patrol/sessions/"+who.tenant.session, who.tenant.tablet, who.tenant.guard, nil), 200, "tablet")
 		if !bodyHas(tablet.raw, "guard_unverified") || !bodyHas(tablet.raw, "gps_far") {

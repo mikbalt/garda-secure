@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../../i18n/I18nProvider'
 import { ProofPackReport } from './ProofPackReport'
 import type { Site } from '../../types'
@@ -10,6 +10,9 @@ vi.mock('../../config', () => ({ config: { apiUrl: '/api/v1', demo: false, realm
 const onError = vi.fn()
 vi.mock('../../components/toast/context', () => ({ useDownloadErrorToast: () => onError }))
 vi.mock('../../lib/time', async (orig) => ({ ...(await orig<typeof import('../../lib/time')>()), monthIn: () => '2026-11' }))
+
+let staff = true
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ can: () => staff }) }))
 
 const site = { id: 's1', name: 'Gate A', timezone: 'Asia/Jakarta', active: true, created_at: '', config_json: { language: 'id' } } as Site
 
@@ -101,4 +104,51 @@ describe('ProofPackReport unpinned new-key warning', () => {
     await screen.findByRole('status')
     expect(screen.queryByRole('alert')).toBeNull()
   })
+})
+
+describe('ProofPackReport for a client user (D-143)', () => {
+  beforeEach(() => {
+    staff = false
+  })
+  afterEach(() => {
+    staff = true
+  })
+  const notFinal = /not yet final|belum final/i
+  const failed = /did not verify|tidak lolos verifikasi/i
+  const download = async (status: string, month?: string) => {
+    downloadFile.mockReset().mockResolvedValue({ status })
+    setup()
+    if (month) fireEvent.change(screen.getByDisplayValue('2026-10'), { target: { value: month } })
+    fireEvent.click(screen.getByRole('button', { name: /proof pack \(PDF\)|paket bukti \(PDF\)/i }))
+    await screen.findByRole('status')
+  }
+
+  it.each([
+    ['unsigned_tail', undefined, notFinal],
+    ['not_proven', undefined, notFinal],
+    ['no_activity', '2026-11', notFinal], // the running month
+    ['failed', undefined, failed],
+    ['failed', '2026-11', failed],
+  ])('warns about a %s pack (month %s)', async (status, month, text) => {
+    await download(status, month)
+    expect(screen.getByRole('alert')).toHaveTextContent(text)
+  })
+
+  it.each(['signed', 'no_activity'])('shows no banner for a %s pack of a past month', async (status) => {
+    await download(status)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('offers neither the kept copy nor the bundle', () => {
+    setup()
+    expect(screen.getAllByRole('button', { name: /download|unduh/i })).toHaveLength(1)
+  })
+})
+
+it('shows staff no client banner', async () => {
+  downloadFile.mockReset().mockResolvedValue({ status: 'failed' })
+  setup()
+  fireEvent.click(screen.getByRole('button', { name: /proof pack \(PDF\)|paket bukti \(PDF\)/i }))
+  await screen.findByRole('status')
+  expect(screen.queryByRole('alert')).toBeNull()
 })

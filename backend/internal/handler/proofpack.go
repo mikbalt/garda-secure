@@ -32,9 +32,10 @@ func packLang(c *fiber.Ctx, def string) (string, error) {
 // The signed monthly proof pack (TAQ-20, D-074): a PDF with the month's
 // summaries, the chain head, the newest signed head and the signer's key
 // fingerprint, and on its last page the steps to check it with garda-verify.
-// Same roles as the chain export (admin, supervisor). It is made now from the
-// database; stored=true returns the copy the scheduled job kept instead
-// (404 proof_pack_not_kept when there is none). X-Proofpack-Status says
+// For admin, supervisor and client-readonly. It is made now from the database;
+// stored=true returns the copy the scheduled job kept instead (404
+// proof_pack_not_kept when there is none; 403 for a client user, because that
+// copy has the flag totals). X-Proofpack-Status says
 // signed, unsigned_tail, failed, not_proven or no_activity.
 // X-Proofpack-Unpinned-Keys is set, beside any status, when the keyring has a new
 // signing key (TAQ-64, D-087).
@@ -59,6 +60,9 @@ func (h *Handler) proofPack(c *fiber.Ctx) error {
 		return h.fail(c, err)
 	}
 	if c.Query("stored") == "true" {
+		if clientView(c) {
+			return h.fail(c, service.Forbidden("forbidden", "the kept copy is for staff; download a pack made now"))
+		}
 		return h.storedPack(c, site, from, to, month, lang)
 	}
 
@@ -95,6 +99,7 @@ func (h *Handler) proofPack(c *fiber.Ctx) error {
 		return fail(err)
 	}
 	_ = tx.Rollback(c.Context())
+	data.ForClient = clientView(c)
 	data.Brand = h.siteBrand(c, site)
 	pdf, err := proofpack.Compose(data, lang).Render(now.In(site.Location()))
 	if err != nil {
