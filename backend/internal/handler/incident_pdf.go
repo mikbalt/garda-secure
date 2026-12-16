@@ -33,6 +33,9 @@ func (h *Handler) incidentPDF(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		*inc = clientIncident(*inc)
+	}
 	loc := site.Location()
 	withOriginal := func(v string, orig *string) string {
 		if orig == nil {
@@ -68,12 +71,15 @@ func (h *Handler) incidentPDF(c *fiber.Ctx) error {
 
 	if len(amendments) > 0 {
 		d.Heading("Amendments", 11)
-		rows := make([][]any, 0, len(amendments))
+		t := &export.Table{Columns: []export.Column{{Name: "When", Kind: export.Time}, {Name: "By", Kind: export.Text},
+			{Name: "Changes", Kind: export.Text, Width: 2.5}, {Name: "Reason", Kind: export.Text, Width: 2}}}
 		for _, a := range amendments {
-			rows = append(rows, []any{a.CreatedAt.In(loc), a.AmendedBy, changesText(a.Changes), a.Reason})
+			t.Rows = append(t.Rows, []any{a.CreatedAt.In(loc), a.AmendedBy, changesText(a.Changes), a.Reason})
 		}
-		d.Table([]export.Column{{Name: "When", Kind: export.Time}, {Name: "By", Kind: export.Text},
-			{Name: "Changes", Kind: export.Text, Width: 2.5}, {Name: "Reason", Kind: export.Text, Width: 2}}, rows)
+		if clientView(c) {
+			withoutColumns(t, "By", "Reason")
+		}
+		d.Table(t.Columns, t.Rows)
 	}
 
 	if keys := service.IncidentKeys(inc.PhotoObjectKeys, inc.SiteID); len(keys) > 0 {

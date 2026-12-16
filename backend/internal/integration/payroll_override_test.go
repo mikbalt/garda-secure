@@ -169,7 +169,6 @@ func TestPayrollOverride(t *testing.T) {
 		FROM sites WHERE id = $1`, site); err != nil {
 		t.Fatal(err)
 	}
-	e.expect(e.do("GET", "/api/v1/reports/scorecard?site_id="+site+"&month="+payrollMonth, admin, "", nil), 200, "scorecard closes the month too")
 	report = e.payrollReport(admin, site, payrollMonth)
 	if report["overridden"] != true || report["recap_run_id"] != run || report["totals"].(map[string]any)["gross_rupiah"] != 6_000_000.0 {
 		t.Fatalf("report after the override: %+v", report)

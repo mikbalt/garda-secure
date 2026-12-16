@@ -3,6 +3,17 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: client users no longer see vendor-internal fields (D-141)
+
+- **Client users lose fields they see today**, on screen, through the API and in exports: warning
+  flags, tablet IDs, the reason of an attendance correction and whether a record waits for review,
+  who amended an incident and why, the site's Keycloak realm and settings, and the counts of open
+  SOS alerts, defects and reviews. They still see that a record was amended, what changed and when.
+  Tell clients who use these before the deploy. Staff and tablets see what they saw before.
+- **Opening the scorecard no longer seals a payroll month.** A month is sealed when the monthly
+  recap is sent or when staff open the payroll report. A site without a recipient for the monthly
+  recap is sealed only by the payroll report: open it once for each month that needs a seal.
+
 ## Next release: SOS during a shift survives a deactivation (TAQ-66, migration 021)
 
 - Deactivating a guard no longer cuts off their SOS for shifts that **start no later than 24 hours
