@@ -9,7 +9,6 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| TAQ-65: Share button for reports to WhatsApp | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | PR TBD. Reserves migration 026 and decision D-138 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
 | TAQ-37 Part 2 PR 1 of 6: garda-host-agent skeleton (Go binary, systemd unit, install.sh step) | `mikbalt/taq-37-part2-pr1` | 2026-12-09 | PR #135; D-114 (host-agent architecture); touches `backend/cmd/garda-host-agent/**`, `infra/systemd/**`, `install.sh`, `DECISIONS.md`. No migration |
@@ -51,7 +50,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 023 | recap_runs + payroll_close chain kind (TAQ-33 PR 2) | `mikbalt/taq-33-pr2-recap-compute` | pushed |
 | 024 | payroll_overrides + `override` chain origin (TAQ-33 PR 3) | `mikbalt/taq-33-pr3-override` | pushed |
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
-| 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | reserved, PR TBD |
+| 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | pushed |
 | 027 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
@@ -113,6 +112,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 
 | Task | Agent | Date | Ref |
 |---|---|---|---|
+| TAQ-65: *Share to WhatsApp* button on the web report pages that have a file (D-138). The browser's share sheet where it takes files, otherwise download plus `wa.me`. `POST /reports/share-audit` records it in `export_audit` (kind `share_whatsapp`, migration 026). No mobile change: the tablet app has no report pages. Open: not tried on a real Android or iOS device | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | #181 |
 | TAQ-33 follow-up: HR and supervisor can export payroll. The Export control on `/reports/payroll` shows for admin, HR and supervisor, and `GET /payroll/export-templates?site_id=` (the format list it needs) is open to the same roles; the other template routes stay admin only. `GET /reports/payroll/export` already allowed the three roles. No migration | `mikbalt/taq-33-followup-export-roles` | 2026-12-16 | #179 (merged 8a4a748) |
 | TAQ-33 PR 5 of 5, the last payroll PR: export template editor (D-137). *Settings → Payroll rules → Export templates* lists the bundled templates (clone only) and the client's own (edit, delete). `GET/POST/PUT/DELETE /payroll/export-templates[/:id]`; bundled rows are read-only, and a template that was exported with cannot be deleted. No migration. Open: a screen for `client_holidays`, real sample files of both vendors, changing the column order on screen | `mikbalt/taq-33-pr5-template-editor` | 2026-12-16 | #178 |
 | TAQ-33 PR 4 of 5: payroll export (D-136). `GET /reports/payroll/export` sends a month as a Gadjian CSV or Talenta XLSX and refuses a file that does not add up to the recap. Migration 025: `payroll_export_templates`, `public_holidays` (2026, 2027) and `client_holidays`; `export_audit` gains the kind `payroll`. Export control on `/reports/payroll` and a menu link to it. The E2E stack workflow downloads both files through nginx. Open: real sample files of both vendors, write endpoints for templates (PR 5 needs them), a screen for `client_holidays` | `mikbalt/taq-33-pr4-export` | 2026-12-16 | #177 (merged ebe42d2) |
