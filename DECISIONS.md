@@ -1299,6 +1299,11 @@ G(1), answered by the owner on 2026-12-08.
 
 ### D-106 - Web: Night Watch · Graphite brand (v1.1) as a per-route example on Today and Patrol
 - Status: Accepted 2026-12-16; supersedes TAQ-42 paper/ink spec for surfaces in the Graphite lane.
+- **Palette ratified (2026-12-16, TAQ-42).** The shipped Graphite light-theme values are accepted (`.theme-graphite` in `web/src/index.css`, `BukuColors.graphiteLight` in `mobile/lib/theme/app_theme.dart`):
+  - Headings: Archivo.
+  - `sos` (critical): `#D92D30`.
+  - `danger`: `#A4191F`.
+  - `overdue-bg` (overdue tint): `#FAE6D8`.
 - **Brand.** The brand moves to "Night Watch · Graphite" v1.1 (design repo `garda-design`: `brand.html`, `garda-tokens.css`): gray neutrals from the logo's Garda Slate `#353F51` with the blue pulled back, no accent colour (white on dark / graphite on light marks active and live), colour only for status, red `#D92D30` with white text for the SOS "Acknowledge", every corner sharp, a 55 degree cut on the one filled main action, Archivo for UI and headings, IBM Plex Mono for figures.
 - **Example scope, not a full switch.** `src/lib/graphite.ts` lists the routes that use it (`/`, `/patrol`); `useGraphite()` in the Layout puts `theme-graphite` on `<html>` on those routes, so modals and popovers follow. `.theme-graphite` and `.dark .theme-graphite` in `src/index.css` re-declare the same token names as Buku Jaga, so components need no class changes; every other page keeps Buku Jaga. `tokens.test.ts` checks both Graphite themes against the same contrast table.
 - **Shape and type.** Tailwind `borderRadius` and the `ink-*` shell colours read CSS variables (`--r-*`, `--ink-*`) whose defaults are the old values; Graphite sets the radii to 0 and the shell to graphite. Archivo is self-hosted as one latin variable file (`src/assets/fonts`, OFL), loaded by `@font-face`, used only inside `.theme-graphite`; the Plex-only import rule (TAQ-44) is unchanged.
