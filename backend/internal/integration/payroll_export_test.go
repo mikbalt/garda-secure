@@ -45,15 +45,14 @@ func TestPayrollExport(t *testing.T) {
 	}
 
 	// The templates offered: bundled ones, not another client's.
+	hr := e.web(realmV, "exp-hr", "hr")
 	var names []string
-	for _, tmpl := range e.expect(e.do("GET", "/api/v1/payroll/export-templates?site_id="+site, admin, "", nil), 200, "templates").list() {
+	for _, tmpl := range e.expect(e.do("GET", "/api/v1/payroll/export-templates?site_id="+site, hr, "", nil), 200, "templates for HR").list() {
 		names = append(names, tmpl.(map[string]any)["name"].(string))
 	}
 	if got := strings.Join(names, "|"); got != "Gadjian ringkasan bulanan|Talenta monthly payroll" {
 		t.Fatalf("templates %s", got)
 	}
-	hr := e.web(realmV, "exp-hr", "hr")
-	e.expect(e.do("GET", "/api/v1/payroll/export-templates?site_id="+site, hr, "", nil), 403, "templates for HR")
 
 	export := func(token, template string) resp {
 		return e.do("GET", "/api/v1/reports/payroll/export?site_id="+site+"&period="+payrollMonth+"&template_id="+template, token, "", nil)
@@ -110,6 +109,11 @@ func TestPayrollExport(t *testing.T) {
 	}
 	if n := audited(); n != 2 {
 		t.Fatalf("audit rows = %d, want 2", n)
+	}
+	for role, want := range map[string]int{"admin": 200, "hr": 200, "supervisor": 200, "guard": 403, "client-readonly": 403, "device": 403} {
+		token := e.web(realmV, "exp-role-"+role, role)
+		e.expect(e.do("GET", "/api/v1/payroll/export-templates?site_id="+site, token, "", nil), want, "templates as "+role)
+		e.expect(export(token, gadjianTemplate), want, "export as "+role)
 	}
 }
 

@@ -49,7 +49,7 @@ const EXPECTED: Record<Capability, Role[]> = {
   editPayrollRules: ['admin'],
   readPayrollReport: ['admin', 'supervisor', 'hr'],
   editPayrollOverride: ['admin'],
-  exportPayroll: ['admin'],
+  exportPayroll: ['admin', 'supervisor', 'hr'],
   editPayrollTemplates: ['admin'],
 }
 
