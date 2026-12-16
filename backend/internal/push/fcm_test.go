@@ -1,6 +1,7 @@
 package push
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
@@ -19,6 +20,9 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/rs/zerolog"
+
+	"github.com/securepatrol/backend/internal/config"
 )
 
 // serviceAccountJSON returns a service-account key file for project p.
@@ -66,6 +70,49 @@ func TestLoadFCM(t *testing.T) {
 		if _, err := ParseFCMCredentials(data); err == nil {
 			t.Errorf("%s accepted", name)
 		}
+	}
+}
+
+func TestNewLogsDisabledFCMOnce(t *testing.T) {
+	key, _ := rsa.GenerateKey(rand.Reader, 2048)
+	dir := t.TempDir()
+	file := func(name string, data []byte) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	const line = `{"level":"info","message":"FCM disabled: FCM_CREDENTIALS_FILE is not set, missing or empty"}` + "\n"
+	for name, tc := range map[string]struct {
+		path    string
+		want    string
+		wantErr bool
+	}{
+		"not set":           {path: "", want: line},
+		"missing file":      {path: filepath.Join(dir, "missing.json"), want: line},
+		"empty placeholder": {path: file("empty.json", nil), want: line},
+		"valid key":         {path: file("sa.json", serviceAccountJSON(t, key, googleTokenURL))},
+		// The caller logs this one as an error.
+		"invalid key": {path: file("bad.json", []byte("{")), wantErr: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var out bytes.Buffer
+			s, err := New(config.Push{FCMCredentialsFile: tc.path}, zerolog.New(&out))
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("err = %v", err)
+			}
+			if !s.FCMEnabled() {
+				for range 3 {
+					if err := s.FCM.Send(context.Background(), "tok", TabletMessage{Type: TabletSOS}); !errors.Is(err, ErrDisabled) {
+						t.Fatalf("send while disabled: %v", err)
+					}
+				}
+			}
+			if out.String() != tc.want {
+				t.Fatalf("log = %q, want %q", out.String(), tc.want)
+			}
+		})
 	}
 }
 
