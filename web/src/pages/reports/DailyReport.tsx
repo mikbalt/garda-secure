@@ -75,6 +75,7 @@ export function DailyReport({ site, title }: { site: Site; title: string }) {
       title={title}
       period={date ? formatDay(date, lang) : ''}
       csv={{ path: '/reports/attendance/daily', params: { site_id: site.id, date }, filename: `attendance-${date}.csv`, disabled: !date }}
+      share={{ report: 'daily', from: date, to: date }}
       filters={<DayPicker value={date} onChange={setDate} today={today} />}
       stats={
         rows.length > 0 || isLoading ? (

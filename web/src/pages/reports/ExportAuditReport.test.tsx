@@ -33,7 +33,7 @@ describe('ExportAuditReport', () => {
     expect(signingLevel({ result: 'ok', signing: 'stored' })).toBe('info')
     for (const s of ['unreachable', 'refused', 'not_configured', '']) expect(signingLevel({ result: 'ok', signing: s })).toBe('warn')
     expect(signingLevel({ result: 'failed', signing: '' })).toBe('ok')
-    expect(signingLevel({ kind: 'payroll', result: 'ok', signing: '' })).toBe('ok')
+    for (const kind of ['payroll', 'share_whatsapp'] as const) expect(signingLevel({ kind, result: 'ok', signing: '' })).toBe('ok')
   })
 
   it('lists the exports and warns about the unsigned one', async () => {

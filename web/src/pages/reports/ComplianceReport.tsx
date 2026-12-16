@@ -56,6 +56,7 @@ export function ComplianceReport({ site, title }: { site: Site; title: string })
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
       csv={{ path: '/reports/patrol-compliance', params: { site_id: site.id, from, to }, filename: `patrol-compliance-${from}-${to}`, disabled: !valid }}
+      share={{ report: 'compliance', from, to }}
       filters={<RangePicker value={range} onChange={setRange} today={today} />}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}
       stats={

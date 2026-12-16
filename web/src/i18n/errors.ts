@@ -158,6 +158,7 @@ export const ERROR_CODES: Record<string, Pair> = {
     id: 'Shift ini sudah memiliki kehadiran — gunakan koreksi kehadiran.',
   },
   range_too_long: { en: 'The date range is too long.', id: 'Rentang tanggal terlalu panjang.' },
+  invalid_report: { en: 'Unknown report.', id: 'Laporan tidak dikenal.' },
   invalid_range: { en: "'To' must not be before 'from'.", id: "'Sampai' tidak boleh sebelum 'dari'." },
   // ── attendance ───────────────────────────────────────────────────────────
   no_shift: { en: 'There is no shift to clock in to.', id: 'Tidak ada shift untuk absen masuk.' },

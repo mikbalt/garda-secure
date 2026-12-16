@@ -958,6 +958,7 @@ on('DELETE', '/payroll/export-templates/:id', ({ params }) => {
   w.payrollTemplates = w.payrollTemplates?.filter((x) => x !== tmpl)
   return null
 })
+on('POST', '/reports/share-audit', () => null)
 on('GET', '/reports/payroll/export', ({ query }) => {
   requireRoles('admin', 'supervisor', 'hr')
   const tmpl = byId(payrollTemplates(), query.template_id)

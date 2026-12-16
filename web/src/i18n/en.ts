@@ -8,6 +8,7 @@ import { flagsEn } from './flags.en'
 import { proofpackEn } from './proofpack.en'
 import { scorecardEn } from './scorecard.en'
 import { exportsEn } from './exports.en'
+import { shareEn } from './share.en'
 import { usersEn } from './users.en'
 import { patrol2En } from './patrol2.en'
 import { pushEn } from './push.en'
@@ -501,6 +502,7 @@ export const en = {
   ...proofpackEn,
   ...scorecardEn,
   ...exportsEn,
+  ...shareEn,
   ...usersEn,
   ...patrol2En,
   ...pushEn,
