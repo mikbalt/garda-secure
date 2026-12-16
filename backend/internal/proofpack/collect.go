@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/securepatrol/backend/internal/chainproof"
+	"github.com/securepatrol/backend/internal/export"
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
@@ -112,6 +113,7 @@ type Data struct {
 	Flags               []FlagCount
 	FlagsTruncated      bool
 	Chain               Chain
+	Brand               *export.Brand // header of page 1; nil = none
 }
 
 // BundleName is the file name of the chain export of [from, to] (to inclusive).

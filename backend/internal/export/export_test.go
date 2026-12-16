@@ -116,3 +116,29 @@ func TestOrient(t *testing.T) {
 		t.Fatal("pixel not rotated")
 	}
 }
+
+func TestPDFBrandHeader(t *testing.T) {
+	logo := image.NewRGBA(image.Rect(0, 0, 90, 30))
+	var src bytes.Buffer
+	if err := jpeg.Encode(&src, logo, nil); err != nil {
+		t.Fatal(err)
+	}
+	tb := sample()
+	plain, err := PDF(tb)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, b := range map[string]*Brand{
+		"name only": {Name: strings.Repeat("Perusahaan ", 8)},
+		"logo":      {Name: "Acme", JPEG: src.Bytes(), W: 90, H: 30, RGB: [3]int{26, 43, 60}},
+	} {
+		tb.Brand = b
+		out, err := PDF(tb)
+		if err != nil || len(out) <= len(plain) {
+			t.Fatalf("%s: %d bytes, plain %d: %v", name, len(out), len(plain), err)
+		}
+		if got, want := bytes.Contains(out, []byte("/Subtype /Image")), b.JPEG != nil; got != want {
+			t.Errorf("%s: image drawn = %v", name, got)
+		}
+	}
+}

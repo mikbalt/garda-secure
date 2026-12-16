@@ -141,13 +141,13 @@ func LimitWrites(l *Limiter, userPerMinute, devicePerMinute int) fiber.Handler {
 }
 
 // LimitJSONBody rejects request bodies larger than max bytes (413
-// body_too_large), except for the given POST paths (image uploads), which
+// body_too_large), except for POST and PUT to the given paths (image uploads), which
 // keep the server-wide limit. A "*" segment in an exempt path matches any
 // one path segment (e.g. "/api/v1/sites/*/floorplans").
-func LimitJSONBody(max int, exemptPOST ...string) fiber.Handler {
+func LimitJSONBody(max int, uploads ...string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		if c.Method() == fiber.MethodPost {
-			for _, p := range exemptPOST {
+		if c.Method() == fiber.MethodPost || c.Method() == fiber.MethodPut {
+			for _, p := range uploads {
 				if pathMatches(p, c.Path()) {
 					return c.Next()
 				}

@@ -159,6 +159,9 @@ func (h *Handler) listClients(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	for i := range clients {
+		h.withLogoURL(c, &clients[i])
+	}
 	return c.JSON(clients)
 }
 

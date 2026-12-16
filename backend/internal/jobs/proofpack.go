@@ -147,6 +147,7 @@ func (s *Scheduler) packSite(ctx context.Context, store PackStore, site *model.S
 		failed("error")
 		return fmt.Errorf("proof pack %s %s: %w", site.ID, month, err)
 	}
+	data.Brand = service.SiteBrand(ctx, s.pool, s.stg, s.cfg, s.log, site)
 	pdf, err := proofpack.Compose(data, site.Config().Language).Render(now.In(site.Location()))
 	if err != nil {
 		failed("render")

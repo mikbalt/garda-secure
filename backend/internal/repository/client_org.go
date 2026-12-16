@@ -13,11 +13,13 @@ import (
 // Client companies (TAQ-25).
 
 const clientColumns = `id, name, home_realm, active, created_at,
-	(SELECT count(*) FROM sites s WHERE s.client_org_id = client_orgs.id)`
+	(SELECT count(*) FROM sites s WHERE s.client_org_id = client_orgs.id),
+	brand_name, brand_primary_hex, brand_logo_key`
 
 func scanClient(row pgx.Row) (model.ClientOrg, error) {
 	var c model.ClientOrg
-	err := row.Scan(&c.ID, &c.Name, &c.HomeRealm, &c.Active, &c.CreatedAt, &c.SiteCount)
+	err := row.Scan(&c.ID, &c.Name, &c.HomeRealm, &c.Active, &c.CreatedAt, &c.SiteCount,
+		&c.BrandName, &c.BrandPrimaryHex, &c.BrandLogoKey)
 	return c, err
 }
 
@@ -184,6 +186,18 @@ func RenameClient(ctx context.Context, db DBTX, id, name string) error {
 		return fmt.Errorf("RenameClient: %w", err)
 	}
 	return nil
+}
+
+// SetClientBrand replaces a client's brand; an empty text clears its field. The
+// logo changes only with setLogo (nil key = none).
+func SetClientBrand(ctx context.Context, db DBTX, id, name, hex string, setLogo bool, logoKey *string) (*model.ClientOrg, error) {
+	c, err := scanClient(db.QueryRow(ctx, `UPDATE client_orgs SET brand_name = nullif($2, ''), brand_primary_hex = nullif($3, ''),
+		brand_logo_key = CASE WHEN $4 THEN $5 ELSE brand_logo_key END
+		WHERE id = $1 RETURNING `+clientColumns, id, name, hex, setLogo, logoKey))
+	if err != nil {
+		return nil, mapNoRows(err)
+	}
+	return &c, nil
 }
 
 // AssignRealmSites gives the client every site of the realm that has none.
