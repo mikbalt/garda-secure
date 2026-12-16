@@ -69,6 +69,8 @@ jobs:
           MINIO_TEST_ACCESS_KEY: testuser
           MINIO_TEST_SECRET_KEY: testpassword123
         run: go test ./... -race -coverprofile=coverage.out
+      - name: Install poppler-utils (pdftotext)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Run integration tests (embedded Postgres 16)
         run: go test -tags integration -count=1 ./internal/integration/
       - name: Upload coverage
