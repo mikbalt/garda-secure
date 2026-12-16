@@ -80,6 +80,9 @@ func (h *Handler) listIncidentsPage(c *fiber.Ctx, f repository.IncidentFilter) e
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		clientRows(rows, clientIncident)
+	}
 	setPageHeaders(c, total, page.Offset, len(rows))
 	return c.JSON(rows)
 }
@@ -100,6 +103,10 @@ func (h *Handler) getIncident(c *fiber.Ctx) error {
 	guardName := ""
 	if g, err := repository.GetGuard(c.Context(), h.DB, inc.GuardID); err == nil {
 		guardName = g.Name
+	}
+	if clientView(c) {
+		*inc = clientIncident(*inc)
+		clientRows(amendments, clientAmendment)
 	}
 	return c.JSON(fiber.Map{
 		"incident": inc, "guard_name": guardName, "amendments": amendments,

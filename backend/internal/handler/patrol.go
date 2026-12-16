@@ -155,6 +155,9 @@ func (h *Handler) livePatrols(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		clientRows(progress, clientProgress)
+	}
 	out := make([]fiber.Map, 0, len(progress))
 	for i := range progress {
 		p := &progress[i]
@@ -183,6 +186,9 @@ func (h *Handler) listSessions(c *fiber.Ctx) error {
 	if err != nil {
 		return h.fail(c, err)
 	}
+	if clientView(c) {
+		clientRows(rows, clientSessionRow)
+	}
 	return c.JSON(rows)
 }
 
@@ -201,6 +207,9 @@ func (h *Handler) getSession(c *fiber.Ctx) error {
 	}
 	if middleware.GetDevice(c) != nil {
 		service.HideSignedQR(p)
+	}
+	if clientView(c) {
+		*p = clientProgress(*p)
 	}
 	return c.JSON(p)
 }

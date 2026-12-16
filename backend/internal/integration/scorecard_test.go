@@ -145,12 +145,24 @@ func TestScorecard(t *testing.T) {
 	}
 	w.expect(w.do("POST", "/api/v1/notifications/rules", w.admin, "", map[string]any{
 		"site_id": w.a1, "event_type": "monthly_recap", "channel": "whatsapp", "recipient": "081200002801"}), 201, "whatsapp rule")
+	// Opening the scorecard seals nothing; the monthly job seals both months (D-141).
+	seals := func() int {
+		t.Helper()
+		return w.count(`SELECT count(*) FROM recap_runs r JOIN record_chain c ON c.record_id = r.id AND c.kind = 'payroll_close'
+			WHERE r.site_id = $1 AND r.period_month IN ('2026-07-01', '2026-08-01')`, w.a1)
+	}
+	want("payroll seals before the job", seals(), 0)
 	orig := service.Now
 	service.Now = func() time.Time { return time.Date(2026, 9, 1, 8, 0, 0, 0, wib) }
 	defer func() { service.Now = orig }()
 	if err := w.sched.MonthlyRecap(ctx); err != nil {
 		t.Fatal(err)
 	}
+	want("payroll seals after the job", seals(), 2)
+	if err := w.sched.MonthlyRecap(ctx); err != nil {
+		t.Fatal(err)
+	}
+	want("payroll seals after a second run", seals(), 2)
 	mail := func(recipient string) string {
 		t.Helper()
 		var body string

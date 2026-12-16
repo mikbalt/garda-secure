@@ -1325,6 +1325,23 @@ function table(data: unknown): { columns: string[]; rows: unknown[][] } {
   return { columns, rows: list.map((r) => columns.map((k) => r[k])) }
 }
 
+/** Keys the API blanks for client users (D-141, handler/client_view.go); left out here, so exports have no column. */
+const VENDOR_ONLY = [
+  'flags', 'scan_flags', 'flagged_scans', 'device_id', 'override_reason', 'needs_review', 'selfie_object_key', 'amended_by', 'created_by',
+  'keycloak_realm', 'client_id', 'sos_alerts_unacknowledged', 'open_defects', 'attendance_pending_review',
+]
+function forRole(v: unknown): unknown {
+  if (hasRole('admin', 'supervisor', 'hr') || !hasRole('client-readonly')) return v
+  if (v instanceof Paged) return new Paged(v.rows.map(forRole), v.total)
+  if (Array.isArray(v)) return v.map(forRole)
+  if (!v || typeof v !== 'object' || Object.getPrototypeOf(v) !== Object.prototype) return v
+  return Object.fromEntries(
+    Object.entries(v)
+      .filter(([k]) => !VENDOR_ONLY.includes(k) && !(k === 'reason' && 'amended_by' in v))
+      .map(([k, x]) => [k, k === 'config_json' ? { language: (x as { language?: string })?.language } : forRole(x)])
+  )
+}
+
 /** Paged lists (D-045): default page size per path. */
 const PAGED: [RegExp, number, number][] = [
   [/^\/incidents\/?$/, 1000, 1000],
@@ -1350,7 +1367,7 @@ const adapter: AxiosAdapter = async (cfg: InternalAxiosRequestConfig) => {
     if (!m) continue
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]))
     try {
-      const data = r.fn({ params, query, body })
+      const data = forRole(r.fn({ params, query, body }))
       if (method !== 'GET') {
         recordAudit(method, path, params, body)
         persist()

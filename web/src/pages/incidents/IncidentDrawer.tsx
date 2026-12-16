@@ -401,7 +401,7 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
                   <span className="absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 text-primary-600 ring-1 ring-primary-200" aria-hidden="true">
                     <FilePen className="h-4 w-4" />
                   </span>
-                  <p className="pt-1 text-sm font-medium text-gray-900">{t('ops.inc.amendedBy', { who: a.amended_by })}</p>
+                  <p className="pt-1 text-sm font-medium text-gray-900">{a.amended_by ? t('ops.inc.amendedBy', { who: a.amended_by }) : t('p2.inc.amended')}</p>
                   <p className="text-xs text-gray-500">{formatDateTime(a.created_at, tz, lang)}</p>
                   <dl className="mt-2 space-y-1 rounded-xl border border-gray-200/80 bg-surface p-3 text-sm">
                     {Object.entries(a.changes ?? {}).map(([k, v]) => (
@@ -411,10 +411,13 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-2 border-l-2 border-gray-200 pl-3 text-sm italic text-gray-600">
-                    <span className="sr-only">{t('common.reason')}: </span>
-                    {a.reason}
-                  </p>
+                  {/* Who and why are blank for client users (D-141). */}
+                  {a.reason && (
+                    <p className="mt-2 border-l-2 border-gray-200 pl-3 text-sm italic text-gray-600">
+                      <span className="sr-only">{t('common.reason')}: </span>
+                      {a.reason}
+                    </p>
+                  )}
                 </li>
               ))}
             </ol>
