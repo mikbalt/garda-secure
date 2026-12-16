@@ -7,10 +7,10 @@ export type Level = 'ok' | 'info' | 'warn'
  * fully good; a head signed a moment before ("reused") and a read of the kept copy
  * ("stored") are explained, not alarming; everything else (signer unreachable, refused,
  * not set up, not recorded) is a warning. A failed or too-large export has no file, and a
- * payroll file is never signed.
+ * payroll file or a share to WhatsApp is never signed.
  */
 export function signingLevel(row: Pick<ExportAuditRow, 'result' | 'signing'> & { kind?: ExportAuditRow['kind'] }): Level {
-  if (row.result !== 'ok' || row.kind === 'payroll' || row.signing === 'signed') return 'ok'
+  if (row.result !== 'ok' || row.kind === 'payroll' || row.kind === 'share_whatsapp' || row.signing === 'signed') return 'ok'
   if (row.signing === 'reused' || row.signing === 'stored') return 'info'
   return 'warn'
 }

@@ -143,26 +143,41 @@ export async function apiGet<T>(path: string, params: Params = {}): Promise<T> {
   return data
 }
 
-/**
- * Downloads a file (e.g. a CSV report) with the bearer token — a plain
- * `<a href>` cannot send the Authorization header. The file is handed to the
- * browser as a `blob:` URL (WEB-9).
- */
-export async function downloadFile(path: string, params: Params, fallbackName: string): Promise<{ status: string; unpinnedKeys?: string } | undefined> {
+async function requestFile(path: string, params: Params, fallbackName: string) {
   const res = await apiClient.get<Blob>(path, { params: cleanParams(params), responseType: 'blob' })
   const disposition = String(res.headers['content-disposition'] ?? '')
   const match = /filename="?([^";]+)"?/i.exec(disposition)
   const name = (match?.[1] ?? fallbackName).replace(/[\\/]/g, '_')
-  const url = URL.createObjectURL(res.data)
+  // Without "; charset=utf-8": Chrome refuses to share a file whose type has a parameter.
+  return { file: new File([res.data], name, { type: res.data.type.split(';')[0] }), headers: res.headers }
+}
+
+/** Fetches a file with the bearer token without saving it. */
+export async function fetchFile(path: string, params: Params, fallbackName: string): Promise<File> {
+  return (await requestFile(path, params, fallbackName)).file
+}
+
+/** Hands a fetched file to the browser as a `blob:` URL download (WEB-9). */
+export function saveFile(file: File): void {
+  const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url
-  a.download = name
+  a.download = file.name
   document.body.appendChild(a)
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
-  const status = res.headers['x-proofpack-status']
-  const keys = res.headers['x-proofpack-unpinned-keys']
+}
+
+/**
+ * Downloads a file (e.g. a CSV report) with the bearer token — a plain
+ * `<a href>` cannot send the Authorization header.
+ */
+export async function downloadFile(path: string, params: Params, fallbackName: string): Promise<{ status: string; unpinnedKeys?: string } | undefined> {
+  const { file, headers } = await requestFile(path, params, fallbackName)
+  saveFile(file)
+  const status = headers['x-proofpack-status']
+  const keys = headers['x-proofpack-unpinned-keys']
   return typeof status === 'string' && status ? { status, unpinnedKeys: typeof keys === 'string' && keys ? keys : undefined } : undefined
 }
 

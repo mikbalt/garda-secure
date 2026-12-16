@@ -82,6 +82,7 @@ export function IncidentReport({ site, title }: { site: Site; title: string }) {
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
       csv={{ path: '/reports/incidents', params, filename: `incidents-${from}-${to}`, disabled: !valid, formats: ['xlsx', 'csv', 'pdf'] }}
+      share={{ report: 'incidents', from, to }}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}
       filters={
         <>

@@ -12,9 +12,11 @@ import (
 const (
 	ExportBundle    = "bundle"
 	ExportProofPack = "proof_pack"
-	ExportPayroll   = "payroll"   // a payroll vendor file (migration 025)
-	ExportScheduled = "scheduled" // the monthly job keeping the final proof pack (actor "system")
-	ActorSystem     = "system"
+	ExportPayroll   = "payroll" // a payroll vendor file (migration 025)
+	// ExportShareWhatsApp is a report handed to WhatsApp in the browser (migration 026).
+	ExportShareWhatsApp = "share_whatsapp"
+	ExportScheduled     = "scheduled" // the monthly job keeping the final proof pack (actor "system")
+	ActorSystem         = "system"
 
 	ExportOK       = "ok"
 	ExportTooLarge = "too_large"

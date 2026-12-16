@@ -367,9 +367,9 @@ func (h *Handler) listExports(c *fiber.Ctx) error {
 	}
 	kind := c.Query("kind")
 	switch kind {
-	case "", repository.ExportBundle, repository.ExportProofPack, repository.ExportScheduled, repository.ExportPayroll:
+	case "", repository.ExportBundle, repository.ExportProofPack, repository.ExportScheduled, repository.ExportPayroll, repository.ExportShareWhatsApp:
 	default:
-		return h.fail(c, service.BadRequest("invalid_kind", "kind must be bundle, proof_pack, scheduled or payroll"))
+		return h.fail(c, service.BadRequest("invalid_kind", "kind must be bundle, proof_pack, scheduled, payroll or share_whatsapp"))
 	}
 	rows, err := repository.ListExportAudit(c.Context(), h.DB, repository.ExportAuditFilter{
 		SiteID: site.ID, Actor: c.Query("actor"), Kind: kind,

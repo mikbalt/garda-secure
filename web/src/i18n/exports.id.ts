@@ -17,6 +17,7 @@ export const exportsId: Record<keyof typeof exportsEn, string> = {
   'xl.kind.proof_pack': 'Paket bukti',
   'xl.kind.scheduled': 'Salinan bulanan tersimpan',
   'xl.kind.payroll': 'Berkas penggajian',
+  'xl.kind.share_whatsapp': 'Dibagikan ke WhatsApp',
   'xl.result.ok': 'Selesai',
   'xl.result.too_large': 'Terlalu besar',
   'xl.result.failed': 'Gagal',

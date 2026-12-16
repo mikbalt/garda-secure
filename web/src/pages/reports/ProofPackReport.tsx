@@ -8,18 +8,14 @@ import { Field, Select } from '../../components/ui/Form'
 import { Notice, Toolbar } from '../../components/ui/States'
 import { translateMaybe, useI18n } from '../../i18n/context'
 import { monthIn } from '../../lib/time'
-import { addMonths } from './format'
+import { addMonths, formatMonth, monthEnd } from './format'
 import { MonthPicker } from './ReportKit'
+import { ShareButton } from './ShareButton'
 import type { Site } from '../../types'
 
 type Busy = 'pdf' | 'kept' | 'bundle' | null
 
 const statusTone: Record<string, Tone> = { signed: 'green', unsigned_tail: 'yellow', failed: 'red', not_proven: 'yellow', no_activity: 'gray' }
-
-/** The last day of "YYYY-MM". */
-function monthEnd(month: string): string {
-  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10)
-}
 
 /**
  * Signed monthly proof pack (TAQ-20, D-074): the PDF, the copy the scheduler
@@ -85,6 +81,16 @@ export function ProofPackReport({ site }: { site: Site }) {
             <FileCheck2 className="h-4 w-4" aria-hidden="true" />
             {t('pp.pdf')}
           </Button>
+          <ShareButton
+            site={site}
+            report="proofpack"
+            from={`${month}-01`}
+            to={valid ? monthEnd(month) : ''}
+            title={t('pp.title')}
+            period={valid ? formatMonth(month, lang) : ''}
+            file={[`/sites/${site.id}/proof-pack`, { month, lang: pickedLang || undefined }, `proof-pack-${month}.pdf`]}
+            disabled={!valid}
+          />
           <span className="text-xs text-gray-500">{t('pp.pdfHint')}</span>
         </li>
         <li className="flex flex-wrap items-center gap-3">

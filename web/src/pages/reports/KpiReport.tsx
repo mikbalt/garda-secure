@@ -64,6 +64,7 @@ export function KpiReport({ site, title }: { site: Site; title: string }) {
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
       csv={{ path: '/reports/guards/kpi', params: { site_id: site.id, from, to }, filename: `guard-kpi-${from}-${to}`, disabled: !valid }}
+      share={{ report: 'kpi', from, to }}
       filters={<RangePicker value={range} onChange={setRange} today={today} />}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}
       stats={

@@ -53,6 +53,7 @@ var clientWrites = []string{
 	"POST /api/v1/ws/ticket",
 	"POST /api/v1/push/subscriptions", "DELETE /api/v1/push/subscriptions/:id",
 	"PUT /api/v1/push/preferences", "POST /api/v1/push/test",
+	"POST /api/v1/reports/share-audit", // the audit row of the client's own share (D-138)
 }
 
 // eachKey calls fn for every key of a JSON value with the name of its parent.

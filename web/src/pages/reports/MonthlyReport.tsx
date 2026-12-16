@@ -8,7 +8,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/context'
 import { recapTotals } from '../../lib/recap'
 import { formatNumber, monthIn } from '../../lib/time'
-import { formatMonth, ratio } from './format'
+import { formatMonth, monthEnd, ratio } from './format'
 import { MonthPicker, PctCell, ReportEmpty, Stat, StatRow } from './ReportKit'
 import { ReportShell } from './ReportShell'
 import type { MonthlyRecapRow, RowsReport, Site } from '../../types'
@@ -81,6 +81,7 @@ export function MonthlyReport({ site, title }: { site: Site; title: string }) {
       title={title}
       period={valid ? formatMonth(month, lang) : month}
       csv={{ path: '/reports/attendance/monthly', params: { site_id: site.id, month }, filename: `monthly-recap-${month}`, disabled: !valid }}
+      share={{ report: 'monthly', from: `${month}-01`, to: valid ? monthEnd(month) : '' }}
       filters={<MonthPicker value={month} onChange={setMonth} current={current} />}
       stats={
         rows.length > 0 || isLoading ? (

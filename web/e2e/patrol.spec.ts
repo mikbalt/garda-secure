@@ -72,6 +72,34 @@ test.describe('patrol & reports features (demo) @desktop', () => {
     expect(problems).toEqual([])
   })
 
+  for (const theme of ['light', 'dark'] as const) {
+    test(`share to WhatsApp: warning, download and wa.me where files cannot be shared, ${theme} (D-138)`, async ({ page, context, problems }) => {
+      await context.route('https://wa.me/**', (route) => route.fulfill({ body: 'wa' }))
+      await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }))
+      await openAs(page, 'admin', '/reports?tab=daily', 'id', theme)
+      const button = page.getByRole('button', { name: 'Bagikan ke WhatsApp' })
+      await button.click()
+      const dialog = page.getByRole('dialog', { name: 'Bagikan laporan ini?' })
+      await expect(dialog).toContainText('data pribadi Satpam')
+      await expect(dialog).toContainText('lampirkan sendiri berkasnya')
+      expect(await seriousA11yViolations(page)).toEqual([])
+      await dialog.getByRole('button', { name: 'Batal' }).click()
+      await expect(dialog).toHaveCount(0)
+      await expect(button).toBeFocused()
+
+      await button.click()
+      const [download, tab] = await Promise.all([
+        page.waitForEvent('download'),
+        context.waitForEvent('page'),
+        dialog.getByRole('button', { name: 'Bagikan' }).click(),
+      ])
+      expect(download.suggestedFilename()).toMatch(/\.csv$/)
+      await expect(tab).toHaveURL(/^https:\/\/wa\.me\/\?text=\S+/)
+      await expect(dialog).toHaveCount(0)
+      expect(problems).toEqual([])
+    })
+  }
+
   test('monthly recap counts guard-days with a site total (F13)', async ({ page, problems }) => {
     await openAs(page, 'hr', '/reports?tab=monthly')
     await settle(page)
