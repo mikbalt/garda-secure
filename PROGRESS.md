@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| TAQ-65: Share button for reports to WhatsApp | `mikbalt/taq-65-share-whatsapp` | 2026-12-16 | PR TBD. Reserves migration 026 and decision D-138 |
 | TAQ-66: SOS refused for a guard deactivated while on shift | `mikbalt/taq-66-sos` | 2026-12-08 | PR #127 for review (D-110, migration 021); not yet tried on a real tablet. Merge before #128, which moves its migration to 022 |
 | TAQ-37 part 2: web-triggered update + /health version | `mikbalt/taq-37-admin` | 2026-12-09 | Owner picked A=2 / B=No / C=Private / D=Yes (D-112 supersedes the closed PR #130's D-111). This PR ships D only: `/health` now reports the real `APP_VERSION` from `cfg.AppVersion`. A=2 (host-agent update) and C=Private (registry-token storage shape) are routed to Architect through the CEO; not in this PR. No migration |
 | TAQ-37 Part 2 PR 1 of 6: garda-host-agent skeleton (Go binary, systemd unit, install.sh step) | `mikbalt/taq-37-part2-pr1` | 2026-12-09 | PR #135; D-114 (host-agent architecture); touches `backend/cmd/garda-host-agent/**`, `infra/systemd/**`, `install.sh`, `DECISIONS.md`. No migration |
@@ -50,7 +51,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 023 | recap_runs + payroll_close chain kind (TAQ-33 PR 2) | `mikbalt/taq-33-pr2-recap-compute` | pushed |
 | 024 | payroll_overrides + `override` chain origin (TAQ-33 PR 3) | `mikbalt/taq-33-pr3-override` | pushed |
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
-| 026 | *(next free)* | | |
+| 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | reserved, PR TBD |
+| 027 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
