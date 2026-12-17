@@ -212,7 +212,7 @@ Redis  ────────────────────────�
 |---|---|---|
 | OQ-1 | Site and guard capacity? | **v1: 2 sites, 10 guards.** Architecture scales to 50 sites / 500 guards. |
 | OQ-2 | Notification channels? | **SMTP + WhatsApp Business API only.** LINE and Telegram dropped (D-050). API keys provided by operator. |
-| OQ-3 | Payroll system integration? | **Descoped for v1.** HR uses the monthly recap report (FR-REP-05) as payroll reference. CSV export added if needed in v2. |
+| OQ-3 | Payroll system integration? | **Descoped for v1.** HR uses the monthly recap report (FR-REP-05) as payroll reference. CSV export added if needed in v2. SUPERSEDED: payroll rules and export shipped in D-133 to D-137. |
 | OQ-4 | SLA default for checkpoints? | **No system-wide default.** SLA is optional and set per-checkpoint in the route editor. Routes with no SLA produce no alerts. |
 | OQ-5 | Client site owner access model? | **Both:** read-only Keycloak login to web dashboard + automated monthly recap email. |
 | OQ-6 | Keycloak realm strategy? | **One realm per client.** Full user namespace isolation between clients. |
@@ -226,10 +226,10 @@ Redis  ────────────────────────�
 
 - Biometric authentication (fingerprint / face ID)
 - Live video streaming from patrol
-- Payroll system integration (monthly recap report is the handoff)
+- Payroll system integration (monthly recap report is the handoff). SUPERSEDED: shipped in D-133 to D-137 (Gadjian CSV, Talenta XLSX)
 - LINE / Telegram notifications (not planned — e-mail + WhatsApp only, D-050)
 - Additional UI languages beyond English + Bahasa Indonesia (i18n hooks in place)
-- Mobile push notifications via FCM/APNs
+- Mobile push notifications via FCM/APNs. SUPERSEDED: FCM tablet push shipped (migration 008, enabled in TAQ-9, PR #180)
 - Kubernetes / multi-node HA deployment (Docker Compose single-node)
 
 ---

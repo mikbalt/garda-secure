@@ -26,6 +26,15 @@ the CD workflow does not read this file.
   incidents, missed patrols and absent guards of every location they may see, the worst first.
   Client users and HR do not get it. No migration and nothing to configure.
 
+## Next release: share reports to WhatsApp (TAQ-65, D-138, migration 026)
+
+- Web report pages with a file get *Share to WhatsApp*, for the roles that see the page. A dialog
+  warns about personal data first. Where the browser can share files the report goes to its share
+  sheet; elsewhere it is downloaded and `wa.me` opens with the report name, and the file must be
+  attached by hand. No API key and nothing to configure.
+- Each share is a row in the export log (kind `share_whatsapp`), written before anything is shared.
+  A proof pack or payroll file counts as exported once the dialog opens, even if the user cancels.
+
 ## Next release: client users no longer see vendor-internal fields (D-141)
 
 - **Client users lose fields they see today**, on screen, through the API and in exports: warning
@@ -36,6 +45,30 @@ the CD workflow does not read this file.
 - **Opening the scorecard no longer seals a payroll month.** A month is sealed when the monthly
   recap is sent or when staff open the payroll report. A site without a recipient for the monthly
   recap is sealed only by the payroll report: open it once for each month that needs a seal.
+
+## Next release: tablet push can be switched on (TAQ-9)
+
+- Tablet push over Firebase (FCM) was already built; it stays off until the server has a service
+  account key in `FCM_CREDENTIALS_FILE`. The API and the worker now log one INFO line at start when
+  it is off. Setup and a test message to one tablet: *Enabling push (FCM)* in
+  [runbook.md](runbook.md). No migration.
+- FCM messages pass Google's servers readable (guard and site names): name Google as a processor in
+  the privacy notice, or keep tablet push off.
+
+## Next release: payroll rules and export (TAQ-33, D-133 to D-137, migrations 022 to 025)
+
+- Admins set per-client payroll rules (overtime, night differential, holiday multiplier, shift
+  allowance) in *Settings → Payroll rules*, with site and guard-group overrides. With no rules,
+  built-in defaults apply.
+- *Payroll Report* in the menu shows a month's recap for admin, supervisor and HR. Each ended month is sealed
+  in the site's hash chain; an admin can correct a sealed month with a reason, and the correction
+  stays until the next one. Client users see no pay figures.
+- The month exports as a Gadjian CSV or Talenta XLSX, or a client's own template (*Settings →
+  Payroll rules → Export templates*). A file that does not add up to the sealed totals is refused
+  (`export_totals_mismatch`). Each export is a row in the export log.
+- Public holidays for 2026 and 2027 are seeded; each new year needs a migration. Client-specific
+  holidays (`client_holidays`) have no screen yet. The bundled column layouts are defaults until a
+  real sample file from each vendor is checked.
 
 ## Next release: SOS during a shift survives a deactivation (TAQ-66, migration 021)
 

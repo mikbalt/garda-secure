@@ -32,6 +32,6 @@ renamed; only the displayed text. The rules are enforced by `web/src/i18n/glossa
 Banned (case-insensitive, in the language noted): `galat`, `sinkron*`, `mnt`, `petugas`, `silakan` (ID only);
 `e-mail`, `EMAIL`, `NIK/ID`, `!` (both languages).
 
-Both tests list every string with a banned word. Until the copy fix (TAQ-55) lands, today's violations sit in an
-allowlist inside the test (`<file>::<key>::<rule>`): a new violation fails the test, and so does an allowlist entry
-that is already fixed, so the list can only shrink. When TAQ-55 empties it, delete the allowlist.
+Both tests (`web/src/i18n/glossary.test.ts`, `mobile/test/glossary_test.dart`) fail on any string with a banned
+word. The copy fix (TAQ-55) emptied their allowlists; an entry (`<file>::<key>::<rule>`) is only for a justified
+exception, and an entry that is already fixed fails the test too.

@@ -22,7 +22,10 @@ Docker Compose deploy a single operator can run.
 - A hold-to-fire **SOS** reaches the supervisor within seconds; it works from the lock
   screen without a PIN.
 - Patrols run against a schedule; missed checkpoints raise an **SLA alert** on their own.
-- HR gets daily attendance and a monthly recap with no manual timesheets.
+- HR gets daily attendance and a monthly recap with no manual timesheets, and exports a
+  payroll month as a Gadjian CSV or Talenta XLSX under per-client payroll rules (D-133 to D-137).
+- Tablets get push notifications over Firebase (FCM) once the operator adds a key (TAQ-9);
+  report pages can be shared to WhatsApp from the browser (D-138).
 - The site owner opens one read-only view and sees the patrol live, without calling ops.
 - Every export carries a **hash chain and a signed head** — anyone with the verifier
   can prove the records were not changed after the fact.
@@ -64,6 +67,31 @@ Tablet, Night Desk design — lock / PIN, home and patrol running (see
 - **Bring the stack up by hand:** the `up` target in [infra/Makefile](infra/Makefile)
   (preflight, start services, configure Keycloak)
 
+## Develop
+
+The quickest look needs only Node 24 and npm: the web dashboard in demo mode, on sample
+data, with no backend or Keycloak. The commands are the same in PowerShell (Windows) and
+bash (WSL/Linux):
+
+```sh
+git clone https://github.com/mikbalt/garda-secure.git
+cd garda-secure/web
+npm ci
+npm run dev:demo
+```
+
+Then open `http://localhost:5173`. Each part has its own guide, with PowerShell and bash
+steps where they differ:
+
+- Backend (API, worker, signer, test users): [backend/README.md](backend/README.md)
+- Web dashboard: [web/README.md](web/README.md)
+- Tablet app: [mobile/README.md](mobile/README.md)
+- Infra (local Docker stack): infra setup docs in progress; until then, the local
+  development paragraph of [docs/runbook.md](docs/runbook.md)
+
+How the parts fit together: [ARCHITECTURE.md](ARCHITECTURE.md). Working rules for this
+repo: [CLAUDE.md](CLAUDE.md).
+
 ## Docs
 
 - Requirements: [SecurePatrol PRD-v3.md](SecurePatrol%20PRD-v3.md)
@@ -82,6 +110,7 @@ Tablet, Night Desk design — lock / PIN, home and patrol running (see
 ## Security / TLS
 
 TLS uses a private CA the installer generates — see [docs/tls-ca.md](docs/tls-ca.md).
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Support
 
@@ -95,9 +124,9 @@ Self-hosted, standard tier (business-hours WIB, product bugs only) — see [SUPP
 | Auth | Keycloak 26 (OIDC, RBAC, enforced TOTP for staff) |
 | Database | PostgreSQL 16 |
 | Object storage | S3-compatible (Silo — maintained MinIO fork) |
-| Cache / queue | Redis 7 |
+| Cache / queue | Redis 8.6.10 |
 | Web | React 19 + Vite + TanStack Query |
-| Tablet | Flutter 3.47 (Dart 3.13) |
+| Tablet | Flutter 3.50.3 (Dart >=3.14) |
 | Reverse proxy | nginx 1.30 (TLS, CSP, rate limits) |
 | Monitoring | Prometheus + Alertmanager + Grafana |
 | Backups | pg_dump to object storage + encrypted off-site restic copy |
