@@ -1,0 +1,97 @@
+# GARDA backend
+
+Go 1.26 + Fiber v2. Conventions (layers, auth, tenancy, time, errors) are in
+[../CLAUDE.md](../CLAUDE.md#backend-conventions); the HTTP contract is
+[../docs/api.md](../docs/api.md).
+
+## Binaries (`cmd/`)
+
+| Binary | Purpose |
+|---|---|
+| `securepatrol` | The REST API (`/api/v1`). `securepatrol worker` runs the notification worker and scheduler; `securepatrol vapid-keys` prints a Web Push key pair. |
+| `signer` | Chain-head signer with its own process, key and database role (`signer run`, `keygen`, `rotate`, `verify`, `export`, …; D-071). |
+| `garda-host-agent` | Host-side updater daemon outside Docker that will carry out the `/system/update/*` requests the API drops in its request directory (D-118). Still a skeleton: it watches the directory and serves `/healthz`, but plan and apply return "not implemented". |
+| `garda-verify` | Offline checker for a chain export bundle: no database, network or account needed (D-073). |
+
+## Run the API locally
+
+The API runs on your machine with `go run`; Postgres, Redis, MinIO and Keycloak
+run in Docker. You need Go 1.26, Docker with the `docker compose` v2 plugin
+(the Makefile calls `docker compose`; the old `docker-compose` v1 is not
+supported), `make`, `sh`, `openssl` and `jq`.
+
+1. **Infra and Keycloak.** Follow the *Local development* paragraph of
+   [docs/runbook.md](../docs/runbook.md) (lines 104-107): `make env`, two edits in
+   `infra/.env`, `make up-infra`, `make keycloak-config`. The realms in
+   `infra/keycloak/realms/` (`securepatrol-client1`, `securepatrol-client2`) are
+   imported on Keycloak's first start. `make keycloak-config` also writes
+   `infra/secrets/keycloak-admin-clients`, which the API needs for user management.
+2. **Backend env.** Copy `.env.example` to `.env` and replace the `change_me_*`
+   values with the generated ones from `infra/.env` (`APP_DB_PASSWORD`,
+   `REDIS_PASSWORD`, `MINIO_APP_SECRET_KEY`). The binary reads plain environment
+   variables and does not load `.env` itself.
+3. **Migrations** run automatically when the API starts (`MIGRATIONS_PATH=./migrations`,
+   so start it from `backend/`). The worker never runs them.
+4. **Run** the API (`:8080`) and, in a second shell, the worker if you need
+   notifications or scheduled jobs.
+
+**WSL / Linux (bash)**, from `backend/`:
+
+```bash
+cp .env.example .env   # then edit the change_me_* values
+set -a; . ./.env; set +a
+go run ./cmd/securepatrol          # API
+go run ./cmd/securepatrol worker   # worker, in another shell (load .env there too)
+```
+
+**Native Windows (PowerShell)**, from `backend\`. Run the `infra/` make steps
+from WSL or Git Bash (Git for Windows ships `sh` and `openssl`; `make` and `jq`
+must be installed separately); Docker Desktop serves both.
+
+```powershell
+Copy-Item .env.example .env   # then edit the change_me_* values
+Get-Content .env | Where-Object { $_ -match '^[A-Z0-9_]+=' } | ForEach-Object {
+  $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v
+}
+go run ./cmd/securepatrol          # API
+go run ./cmd/securepatrol worker   # worker, in another shell (load .env there too)
+```
+
+Check it is up: `curl http://localhost:8080/ready` answers `{"status":"ready",...}`.
+
+## Test users (manual)
+
+There is no seed script. Create the users by hand in the Keycloak admin console
+(the runbook's [§2](../docs/runbook.md#2-keycloak-users-roles-mfa) has the
+production version):
+
+1. Open `http://localhost:8081/auth/admin/`.
+2. Sign in with `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` from `infra/.env`.
+3. Switch to the realm `securepatrol-client1`.
+4. *Users → Add user*, one per role below; under *Credentials* set a password
+   (turn *Temporary* off to skip the change-password step).
+5. *Role mapping → Assign role* → the realm role. Every web role needs OTP, so the
+   first sign-in in the web app asks you to enrol an authenticator app.
+
+| Realm role | What that user lets you test |
+|---|---|
+| `admin` | Operations manager: sites, schedules, guards, devices, reports and system settings, plus user and tablet-account management. |
+| `supervisor` | Shift supervisor: team status, SOS, incidents and attendance review. |
+| `hr` | HR / payroll: attendance and the monthly recap, read-only. |
+| `client-readonly` | Client / site owner: read-only reports and live patrol status. |
+| `platform-admin` | Install-wide operator: notification channels, backups, ops alerts and `/system/status`. The `/system/update/*` routes also need the realm in `PLATFORM_ADMIN_REALMS` and an OTP sign-in in the last 10 minutes. |
+
+Guards (officers) are not Keycloak users: an `admin` creates them in the web app
+(*Guards*) and they unlock a tablet with a PIN. Tablets sign in with `device`
+accounts that an `admin` creates in the web app (*Tablet accounts*). A user without a `sites`
+attribute sees every site of the realm (D-042).
+
+## Test
+
+```bash
+go build ./... && go vet ./... && go test ./...
+go test -tags integration ./...   # embedded Postgres 16, no Docker needed
+```
+
+Lint and security scans (`golangci-lint`, `gosec`, `govulncheck`) are listed in
+[../CLAUDE.md](../CLAUDE.md#build--test).
