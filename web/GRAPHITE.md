@@ -20,7 +20,7 @@ Graphite is scoped by route. A page uses it when its path is in `GRAPHITE_ROUTES
 
 ```ts
 // src/lib/graphite.ts
-export const GRAPHITE_ROUTES = ['/', '/patrol', '/attendance'] as const  // add your route
+export const GRAPHITE_ROUTES = ['/', '/overview', '/patrol'] as const  // add your route
 ```
 
 `useGraphite()` in the Layout then puts `theme-graphite` on `<html>`, so the
