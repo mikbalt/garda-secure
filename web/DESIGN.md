@@ -5,7 +5,7 @@ security company's admin, supervisor, HR officer or client understands
 **without training** — every screen says what it is for, what needs attention,
 and what to do next.
 
-**New style:** pages in the Night Watch · Graphite brand (Today and Patrol so far)
+**New style:** pages in the Night Watch · Graphite brand (Today, All locations and Patrol so far)
 follow [GRAPHITE.md](GRAPHITE.md) on top of this guide: tokens, page anatomy,
 recipes to copy, and a prompt for converting the next page.
 
@@ -87,6 +87,9 @@ actions, mono for evidence, **no gradients**, muted status colours. Tokens are
 CSS variables ("R G B" channels, so `/80` opacity works) in `src/index.css`:
 `:root` is light, `.dark` on `<html>` is dark. The header button (`ThemeToggle`) cycles system, light, dark and remembers it in `localStorage` (`sp.theme`); `public/theme-init.js` applies it before first paint (D-081). Tailwind reads
 them in `tailwind.config.ts`; `src/lib/tokens.test.ts` enforces the table below.
+The flipping status palettes (`red-*`, `amber-*` and friends, see below) are the
+exception: `tailwind.config.ts` defines them as `--c-<palette>-<shade>` variables
+that hold whole colours, since Tailwind 4 applies opacity with `color-mix`.
 
 - Neutral scale: `gray-*` (warm paper to ink; flips in dark). Page background
   `gray-50` (paper), cards `bg-surface` + `border-gray-200` + `shadow-card` (none:
