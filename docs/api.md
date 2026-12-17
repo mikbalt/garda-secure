@@ -553,6 +553,42 @@ with no SOS rule), `ops_job_failing` (a scheduled job failed 5 times in a row;
 hourly). Retry schedules: SOS 10 s, 20 s, 30 s, then every 60 s for 30 min;
 other events 30 s, 2 min, 10 min, 30 min, then `failed`.
 
+### Web-triggered update — `platform-admin` + fresh OTP (TAQ-37, D-118)
+
+Stricter than the table above: the caller needs `platform-admin`, a realm listed in
+`PLATFORM_ADMIN_REALMS` (empty = these routes are closed to everyone) and a sign-in
+(`auth_time`) within `UPDATE_FRESH_OTP_WINDOW` (default 10 min). Otherwise 403
+`platform_admin_required`, or 403 `fresh_otp_required` (sign in again with OTP).
+The API never runs Docker itself: it drops a request file
+`<request_id>.<plan|apply>.json` into `UPDATE_REQUESTS_DIR` (default
+`/srv/garda-agent/requests`) for the host-agent and tails
+`<request_id>.jsonl` in `UPDATE_RESULTS_DIR` (default `/srv/garda-agent/results`).
+The host-agent does not process requests yet (`backend/cmd/garda-host-agent` is a
+skeleton), so today a stream stays silent until it times out. 5xx `internal` when
+the request directory cannot be written.
+
+| Method | Path | Body / notes |
+|---|---|---|
+| POST | `/system/update/plan` | `{target}`, a release tag matching `vX.Y.Z[-pre]` → 201 `{request_id}` (a new UUID); 400 `invalid_body`, `invalid_target` |
+| POST | `/system/update/apply` | `{request_id}` from a plan → 202 `{request_id}`; 400 `invalid_body`, `invalid_request_id` (not a UUID). The API does not check that the plan exists; that is left to the host-agent |
+| GET | `/system/update/stream?id=<request_id>` | Server-sent events (`text/event-stream`, `Cache-Control: no-cache`). Each line the host-agent appends to the result file is forwarded verbatim as one `data:` event; the web app reads `{state, message?, at?, target?, signer?}`. Progress states: `planned`, `pulling`, `verifying`, `backing_up`, `applying`, `rolling_back`, `update_in_progress`. The stream ends after a terminal `state` (`applied`, `rolled_back`, `failed_pull`, `failed_verify`, `failed_backup`, `needs_human`), when the client disconnects, or after 30 min. A result file that exists but cannot be read sends one `event: error` whose data is a JSON string. 400 `invalid_request_id` |
+
+The bearer token goes in `Authorization` as everywhere else; a browser
+`EventSource` cannot send it, so the web app reads the stream with `fetch`.
+
+```
+POST /api/v1/system/update/plan   {"target": "v1.4.0"}
+→ 201 {"request_id": "3f2a9c1e-8b4d-4e5f-9a6b-7c8d9e0f1a2b"}
+
+POST /api/v1/system/update/apply  {"request_id": "3f2a9c1e-8b4d-4e5f-9a6b-7c8d9e0f1a2b"}
+→ 202 {"request_id": "3f2a9c1e-8b4d-4e5f-9a6b-7c8d9e0f1a2b"}
+
+GET /api/v1/system/update/stream?id=3f2a9c1e-8b4d-4e5f-9a6b-7c8d9e0f1a2b
+data: {"state":"pulling","target":"v1.4.0"}
+
+data: {"state":"applied","target":"v1.4.0"}
+```
+
 ## Push notifications
 
 Browser push (Web Push, RFC 8030/8291/8292 with VAPID) for dashboard users and
