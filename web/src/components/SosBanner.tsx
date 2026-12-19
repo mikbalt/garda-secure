@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, ChevronDown, MapPin, Siren, Timer, Volume2, VolumeX } from 'lucide-react'
 import apiClient from '../api/client'
+import { dashboard } from '../api/resources/org'
 import { useSite } from '../context/site'
 import { useActiveSos } from '../hooks/useActiveSos'
 import { useAuth } from '../hooks/useAuth'
@@ -163,7 +164,7 @@ export function SosBanner() {
     onSuccess: () => {
       toast.success(t('sos.ackDone'))
       qc.invalidateQueries({ queryKey: ['sos'] })
-      qc.invalidateQueries({ queryKey: ['dashboard'] })
+      qc.invalidateQueries({ queryKey: dashboard.key })
     },
     onError,
   })

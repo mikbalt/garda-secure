@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { CalendarSearch, CheckCheck, CircleCheckBig, CloudOff } from 'lucide-react'
 import apiClient from '../../api/client'
+import { dashboard } from '../../api/resources/org'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { FlagBadges } from '../../components/FlagBadges'
 import { MediaPhotoButton } from '../../components/MediaPhoto'
@@ -40,7 +41,7 @@ export function ReviewTab({ site, query, onOpenDay }: Props) {
       toast.success(t('att.reviewedDone'))
       qc.invalidateQueries({ queryKey: ['attendance-review', site.id] })
       qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
       setTarget(null)
       setNote('')
     },

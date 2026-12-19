@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleUserRound, KeyRound, LogOut, ShieldCheck, ShieldOff, Smartphone, UserCheck } from 'lucide-react'
-import apiClient, { apiErrorField } from '../../api/client'
+import { apiErrorField } from '../../api/client'
+import { users } from '../../api/resources/org'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input } from '../../components/ui/Form'
@@ -67,10 +68,10 @@ export function UserDrawer({ user, isSelf, callerRoles, callerRestricted, onClos
   const shownRoles = [...available, ...user.roles.filter((r) => !(available as readonly string[]).includes(r))]
 
   const save = useMutation({
-    mutationFn: (patch: ReturnType<typeof diffUser>) => apiClient.put<ManagedUser>(`/users/${user.id}`, patch).then((r) => r.data),
+    mutationFn: (patch: ReturnType<typeof diffUser>) => users.update(user.id, patch),
     onSuccess: () => {
       toast.success(t('common.saved'))
-      qc.invalidateQueries({ queryKey: ['users'] })
+      qc.invalidateQueries({ queryKey: users.key })
       onClose()
     },
     onError: (err) => {
@@ -79,10 +80,10 @@ export function UserDrawer({ user, isSelf, callerRoles, callerRestricted, onClos
     },
   })
   const enable = useMutation({
-    mutationFn: () => apiClient.put<ManagedUser>(`/users/${user.id}`, { enabled: true }),
+    mutationFn: () => users.update(user.id, { enabled: true }),
     onSuccess: () => {
       toast.success(t('acc.usr.enabledToast', { name: displayName(user) }))
-      qc.invalidateQueries({ queryKey: ['users'] })
+      qc.invalidateQueries({ queryKey: users.key })
       setEnabled(true)
     },
   })

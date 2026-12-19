@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { apiGet } from '../../api/client'
+import { dashboardSites } from '../../api/resources/org'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Dot } from '../../components/ui/Badge'
 import { EmptyState, ErrorState } from '../../components/ui/States'
@@ -28,8 +28,7 @@ export default function Overview() {
   const { t, lang } = useI18n()
   const { setSiteId } = useSite()
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['dashboard-sites'],
-    queryFn: () => apiGet<SiteOverview[]>('/dashboard/sites'),
+    ...dashboardSites.list(),
     refetchInterval: 30_000,
   })
 

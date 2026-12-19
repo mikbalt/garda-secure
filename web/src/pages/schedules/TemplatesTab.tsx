@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarRange, Moon, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import apiClient, { apiGet } from '../../api/client'
+import { dashboard } from '../../api/resources/org'
 import { CardSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -80,7 +81,7 @@ export function TemplatesTab({ site, canEdit, onNew, onEdit }: Props) {
       qc.invalidateQueries({ queryKey: ['shifts', site.id] })
       // Later shifts of today are deleted too.
       qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
       setDeleting(null)
     },
   })

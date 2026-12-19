@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, MapPin, RotateCcw, Wrench } from 'lucide-react'
 import apiClient from '../../api/client'
 import { apiGetPage } from '../../api/paging'
+import { dashboard } from '../../api/resources/org'
 import { PageFooter } from '../../components/PageInfo'
 import { MediaPhotoButton } from '../../components/MediaPhoto'
 import { CardSkeleton } from '../../components/LoadingSkeleton'
@@ -104,7 +105,7 @@ export function DefectsTab({ site }: { site: Site }) {
     onSuccess: () => {
       toast.success(t('inc.statusDone'))
       qc.invalidateQueries({ queryKey: ['defects', site.id] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,
   })

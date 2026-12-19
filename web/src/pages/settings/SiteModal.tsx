@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import apiClient, { apiErrorCode } from '../../api/client'
+import { apiErrorCode } from '../../api/client'
 import { clients } from '../../api/resources/clients'
+import { sites } from '../../api/resources/org'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -91,12 +92,11 @@ export function SiteModal({
         config_json,
       }
       // client_org_id is accepted on POST only (server ignores it on PUT; use PUT /sites/:id/client to move).
-      const res = site ? await apiClient.put<Site>(`/sites/${site.id}`, body) : await apiClient.post<Site>('/sites', clientOrg ? { ...body, client_org_id: clientOrg } : body)
-      return res.data
+      return site ? sites.update(site.id, body) : sites.create(clientOrg ? { ...body, client_org_id: clientOrg } : body)
     },
     onSuccess: (saved) => {
       toast.success(t('site.created'))
-      qc.invalidateQueries({ queryKey: ['sites'] })
+      qc.invalidateQueries({ queryKey: sites.key })
       if (!site) setSiteId(saved.id)
       onClose()
       onSaved?.(saved)

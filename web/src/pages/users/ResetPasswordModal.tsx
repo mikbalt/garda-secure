@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { KeyRound, Mail } from 'lucide-react'
-import apiClient from '../../api/client'
+import { users } from '../../api/resources/org'
 import { SecretOnce } from '../../components/SecretOnce'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input } from '../../components/ui/Form'
@@ -9,7 +9,7 @@ import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/toast/context'
 import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
-import type { ManagedUser, PasswordResetResult } from '../../types'
+import type { ManagedUser } from '../../types'
 import { displayName } from './userRules'
 
 /** Reset a user's password: e-mail a reset link, or set a temporary password shown once. */
@@ -23,10 +23,7 @@ export function ResetPasswordModal({ user, onClose }: { user: ManagedUser; onClo
   const name = displayName(user)
 
   const reset = useMutation({
-    mutationFn: () =>
-      apiClient
-        .post<PasswordResetResult>(`/users/${user.id}/reset-password`, mode === 'email' ? { send_email: true } : own ? { temporary_password: own } : {})
-        .then((r) => r.data),
+    mutationFn: () => users.resetPassword(user.id, mode === 'email' ? { send_email: true } : own ? { temporary_password: own } : {}),
     onSuccess: (res) => {
       if (res.email_sent) {
         toast.success(t('acc.usr.resetEmailSent', { email: user.email }))

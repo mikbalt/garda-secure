@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, FileDown, FilePen, FileText, ImageOff, Plus } from 'lucide-react'
 import apiClient, { apiGet, downloadFile } from '../../api/client'
+import { dashboard } from '../../api/resources/org'
 import { AmendedBadge } from '../../components/AmendedBadge'
 import { AMENDABLE, amendedFields, gpsText } from '../../lib/incidents'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
@@ -257,7 +258,7 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
       toast.success(t('inc.statusDone'))
       qc.invalidateQueries({ queryKey: ['incident', id] })
       qc.invalidateQueries({ queryKey: ['incidents', site.id] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,
   })

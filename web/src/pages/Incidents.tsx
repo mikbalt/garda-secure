@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
 import { apiGet } from '../api/client'
+import { dashboard } from '../api/resources/org'
 import { SOS_POLL_MS } from '../hooks/useActiveSos'
 import { RequireSite } from '../components/RequireSite'
 import { PageHeader } from '../components/ui/States'
@@ -12,7 +13,7 @@ import { IncidentsTab } from './incidents/IncidentsTab'
 import { SosTab } from './incidents/SosTab'
 import { DefectsTab } from './incidents/DefectsTab'
 import { VisitorsTab } from './incidents/VisitorsTab'
-import type { DashboardSummary, SosAlert, Site } from '../types'
+import type { SosAlert, Site } from '../types'
 
 type TabKey = 'incidents' | 'sos' | 'defects' | 'visitors'
 
@@ -28,8 +29,7 @@ function IncidentsContent({ site }: { site: Site }) {
   })
   // Shares the dashboard summary (open incidents / defects counts).
   const summary = useQuery({
-    queryKey: ['dashboard', site.id],
-    queryFn: () => apiGet<DashboardSummary>('/dashboard/summary', { site_id: site.id }),
+    ...dashboard.summary(site.id),
     refetchInterval: 30_000,
   })
   const s = summary.data

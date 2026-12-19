@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import apiClient from '../../api/client'
+import { dashboard } from '../../api/resources/org'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Textarea } from '../../components/ui/Form'
@@ -50,7 +51,7 @@ export function OverrideModal({ site, row, onClose }: Props) {
       toast.success(t('att.overrideDone'))
       qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
       qc.invalidateQueries({ queryKey: ['attendance-review', site.id] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
       qc.invalidateQueries({ queryKey: ['attendance-history'] })
       onClose()
     },

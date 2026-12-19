@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Clock, Globe2, MapPin, Pencil, Plus, Power, RotateCcw, Tablet } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
 import { devices as devicesApi } from '../../api/resources/devices'
+import { sites as sitesApi } from '../../api/resources/org'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -130,17 +130,16 @@ export function SitesTab() {
   const [confirming, setConfirming] = useState<Site | null>(null)
   // Admins also get the deactivated locations (the selector only has active ones).
   const all = useQuery({
-    queryKey: ['sites', 'all'],
-    queryFn: () => apiGet<Site[]>('/sites', { include_inactive: 'true' }),
+    ...sitesApi.withInactive(),
     enabled: can('manageSites'),
   })
   const inactive = (all.data ?? []).filter((s) => s.active === false)
   const toggle = useMutation({
-    mutationFn: async (s: Site) => (await apiClient.patch<Site>(`/sites/${s.id}/${s.active === false ? 'activate' : 'deactivate'}`)).data,
+    mutationFn: (s: Site) => sitesApi.setActive(s.id, s.active === false),
     onSuccess: (s) => {
       toast.success(t(s.active ? 'adm.site.activated' : 'adm.site.deactivated'))
       setConfirming(null)
-      qc.invalidateQueries({ queryKey: ['sites'] })
+      qc.invalidateQueries({ queryKey: sitesApi.key })
     },
     onError: (e) => {
       setConfirming(null)
