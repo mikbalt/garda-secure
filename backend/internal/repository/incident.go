@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -132,23 +131,17 @@ func CreateIncident(ctx context.Context, db DBTX, i model.Incident, clientID *st
 }
 
 func createIncident(ctx context.Context, db DBTX, i model.Incident, clientID *string) (*model.Incident, bool, error) {
-	out, err := scanIncident(db.QueryRow(ctx, `
-		INSERT INTO incidents
-		  (id, site_id, guard_id, device_id, type, severity, description, photo_object_keys,
-		   location, status, occurred_at, flags, gps_lat, gps_lng)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, 'open', $10, $11, $12, $13)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+incidentRetColumn,
-		clientID, i.SiteID, i.GuardID, i.DeviceID, i.Type, i.Severity, i.Description,
-		i.PhotoObjectKeys, i.Location, i.OccurredAt, flagsOrEmpty(i.Flags), i.GPSLat, i.GPSLng))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("CreateIncident: %w", err)
-	}
-	existing, err := GetIncident(ctx, db, *clientID)
-	return existing, false, err
+	return insertOrGet("CreateIncident", clientID, func() (model.Incident, error) {
+		return scanIncident(db.QueryRow(ctx, `
+			INSERT INTO incidents
+			  (id, site_id, guard_id, device_id, type, severity, description, photo_object_keys,
+			   location, status, occurred_at, flags, gps_lat, gps_lng)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, 'open', $10, $11, $12, $13)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+incidentRetColumn,
+			clientID, i.SiteID, i.GuardID, i.DeviceID, i.Type, i.Severity, i.Description,
+			i.PhotoObjectKeys, i.Location, i.OccurredAt, flagsOrEmpty(i.Flags), i.GPSLat, i.GPSLng))
+	}, func(id string) (*model.Incident, error) { return GetIncident(ctx, db, id) })
 }
 
 // GetIncident retrieves an incident by ID.
@@ -244,20 +237,14 @@ func scanSosRows(rows pgx.Rows) (model.SosAlert, error) { return scanSos(rows) }
 // until confirmed, so a client-supplied ID makes the retries collapse into
 // one alert (created=false on repeats).
 func CreateSosAlert(ctx context.Context, db DBTX, a model.SosAlert, clientID *string) (*model.SosAlert, bool, error) {
-	out, err := scanSos(db.QueryRow(ctx, `
-		INSERT INTO sos_alerts (id, guard_id, site_id, device_id, fired_at, gps_lat, gps_lng, flags)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+sosColumns,
-		clientID, a.GuardID, a.SiteID, a.DeviceID, a.FiredAt, a.GPSLat, a.GPSLng, flagsOrEmpty(a.Flags)))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("CreateSosAlert: %w", err)
-	}
-	existing, err := GetSosAlert(ctx, db, *clientID)
-	return existing, false, err
+	return insertOrGet("CreateSosAlert", clientID, func() (model.SosAlert, error) {
+		return scanSos(db.QueryRow(ctx, `
+			INSERT INTO sos_alerts (id, guard_id, site_id, device_id, fired_at, gps_lat, gps_lng, flags)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+sosColumns,
+			clientID, a.GuardID, a.SiteID, a.DeviceID, a.FiredAt, a.GPSLat, a.GPSLng, flagsOrEmpty(a.Flags)))
+	}, func(id string) (*model.SosAlert, error) { return GetSosAlert(ctx, db, id) })
 }
 
 // GetSosAlert retrieves an SOS alert by ID.
@@ -355,22 +342,16 @@ func scanDefectRows(rows pgx.Rows) (model.DefectReport, error) { return scanDefe
 
 // CreateDefect inserts a defect report; idempotent on a client-supplied ID.
 func CreateDefect(ctx context.Context, db DBTX, d model.DefectReport, clientID *string) (*model.DefectReport, bool, error) {
-	out, err := scanDefect(db.QueryRow(ctx, `
-		INSERT INTO defect_reports
-		  (id, site_id, guard_id, device_id, defect_type, location, description, photo_object_key, created_at, flags)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+defectColumns,
-		clientID, d.SiteID, d.GuardID, d.DeviceID, d.DefectType, d.Location, d.Description,
-		d.PhotoObjectKey, d.CreatedAt, flagsOrEmpty(d.Flags)))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("CreateDefect: %w", err)
-	}
-	existing, err := GetDefect(ctx, db, *clientID)
-	return existing, false, err
+	return insertOrGet("CreateDefect", clientID, func() (model.DefectReport, error) {
+		return scanDefect(db.QueryRow(ctx, `
+			INSERT INTO defect_reports
+			  (id, site_id, guard_id, device_id, defect_type, location, description, photo_object_key, created_at, flags)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+defectColumns,
+			clientID, d.SiteID, d.GuardID, d.DeviceID, d.DefectType, d.Location, d.Description,
+			d.PhotoObjectKey, d.CreatedAt, flagsOrEmpty(d.Flags)))
+	}, func(id string) (*model.DefectReport, error) { return GetDefect(ctx, db, id) })
 }
 
 // GetDefect retrieves a defect report by ID.
@@ -433,23 +414,17 @@ func scanVisitorRows(rows pgx.Rows) (model.VisitorLog, error) { return scanVisit
 
 // CreateVisitor inserts a visitor log; idempotent on a client-supplied ID.
 func CreateVisitor(ctx context.Context, db DBTX, v model.VisitorLog, clientID *string) (*model.VisitorLog, bool, error) {
-	out, err := scanVisitor(db.QueryRow(ctx, `
-		INSERT INTO visitor_logs
-		  (id, site_id, guard_id, device_id, visitor_name, id_type, id_number, plate, host_name,
-		   entry_at, exit_at, purpose, photo_object_key, flags)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+visitorColumns,
-		clientID, v.SiteID, v.GuardID, v.DeviceID, v.VisitorName, v.IDType, v.IDNumber, v.Plate,
-		v.HostName, v.EntryAt, v.ExitAt, v.Purpose, v.PhotoObjectKey, flagsOrEmpty(v.Flags)))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("CreateVisitor: %w", err)
-	}
-	existing, err := GetVisitor(ctx, db, *clientID)
-	return existing, false, err
+	return insertOrGet("CreateVisitor", clientID, func() (model.VisitorLog, error) {
+		return scanVisitor(db.QueryRow(ctx, `
+			INSERT INTO visitor_logs
+			  (id, site_id, guard_id, device_id, visitor_name, id_type, id_number, plate, host_name,
+			   entry_at, exit_at, purpose, photo_object_key, flags)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+visitorColumns,
+			clientID, v.SiteID, v.GuardID, v.DeviceID, v.VisitorName, v.IDType, v.IDNumber, v.Plate,
+			v.HostName, v.EntryAt, v.ExitAt, v.Purpose, v.PhotoObjectKey, flagsOrEmpty(v.Flags)))
+	}, func(id string) (*model.VisitorLog, error) { return GetVisitor(ctx, db, id) })
 }
 
 // GetVisitor retrieves a visitor log by ID.
