@@ -33,7 +33,7 @@ func TestVerifyChainsSetsChainMetrics(t *testing.T) {
 		case tamperedID:
 			return &repository.ChainBreak{Seq: 4242, Reason: "entry_hash mismatch deadbeef"}, nil
 		case unsignedID:
-			return &repository.ChainBreak{Seq: 1, Reason: "signed head " + signer.StatusUnsigned + ": no signed head"}, nil
+			return &repository.ChainBreak{Seq: 1, Reason: "signed head " + signer.StatusUnsigned + ": no signed head", Unproven: true}, nil
 		case downID:
 			return nil, errors.New("db down")
 		}
