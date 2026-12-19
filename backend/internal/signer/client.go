@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // What came of asking the signer for a fresh head (Outcome.Status).
@@ -52,9 +54,10 @@ type HeadSigner interface {
 	SignNow(ctx context.Context, siteID string) Outcome
 }
 
-// HeadSource returns the signer's own record of the newest head per site.
+// HeadSource returns the signer's own record of the newest head per site, or a
+// HeadSource error verdict when it cannot be had.
 type HeadSource interface {
-	LatestHeads(ctx context.Context) ([]SignedHead, error)
+	LatestHeads(ctx context.Context) ([]SignedHead, verdict.Verdict)
 }
 
 // latestHeadsFormat tags the body of GET /heads/latest.
@@ -168,8 +171,17 @@ func (c *Client) ask(ctx context.Context, siteID string) Outcome {
 // LatestHeads fetches GET /heads/latest: the signer's own record of the newest
 // head per site. Every call is a fresh request (no SignNow caching). Heads are
 // not signature-checked here: Verify checks every Local head against the
-// keyring, so a forged head reads as broken. Errors carry no site or seq.
-func (c *Client) LatestHeads(ctx context.Context) ([]SignedHead, error) {
+// keyring, so a forged head reads as broken. A failure is a HeadSource verdict
+// whose error carries no site or seq.
+func (c *Client) LatestHeads(ctx context.Context) ([]SignedHead, verdict.Verdict) {
+	heads, err := c.latestHeads(ctx)
+	if err != nil {
+		return nil, verdict.Verdict{Reason: verdict.HeadSource, Err: fmt.Errorf("signer record: %w", err)}
+	}
+	return heads, verdict.Verdict{}
+}
+
+func (c *Client) latestHeads(ctx context.Context) ([]SignedHead, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/heads/latest", nil)
 	if err != nil {
 		return nil, errors.New("the signer address is not valid")
