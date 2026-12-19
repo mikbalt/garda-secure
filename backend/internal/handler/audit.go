@@ -53,7 +53,7 @@ func (h *Handler) listAudit(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"rows": rows, "limit": want, "offset": f.Offset, "has_more": more})
 }
 
-// GET /audit/anchor/:site/:date â€” the newest chain head of the site signed
+// GET /audit/anchor/:site/:date — the newest chain head of the site signed
 // on `date` (YYYY-MM-DD, site-local). Platform-admin of a signer realm only
 // (install-wide read). The shape is what garda-verify --anchor stores plus
 // the sealed_at timestamp for manual comparison (TAQ-22, D-131).
