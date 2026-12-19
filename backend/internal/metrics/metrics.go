@@ -92,12 +92,28 @@ var (
 		Help: "Unix time of the last successful run per job.",
 	}, []string{"job"})
 
-	// DeviceOutboxPending is the outbox backlog each tablet last reported
-	// (POST /device/telemetry); API process, label = device ID.
-	DeviceOutboxPending = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "sp_device_outbox_pending",
-		Help: "Pending outbox items last reported by each tablet (health beacon).",
-	}, []string{"device"})
+	// DeviceOutboxPendingSum is the outbox backlog the active tablets of a
+	// realm last reported (POST /device/telemetry); realm = the site's realm.
+	// Replaces the per-device sp_device_outbox_pending (one series per
+	// tablet, never deleted).
+	DeviceOutboxPendingSum = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_device_outbox_pending_sum",
+		Help: "Pending outbox items last reported by the active tablets of a realm (health beacon).",
+	}, []string{"realm"})
+
+	// DeviceBeacons counts stored tablet health beacons by the site's realm.
+	DeviceBeacons = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_device_beacons_total",
+		Help: "Tablet health beacons stored, by the site's realm.",
+	}, []string{"realm"})
+
+	// DeviceBeaconLegacyFields counts beacon fields received in the legacy
+	// app shape (D-144; field = sos_pending, outbox_paused, pin_failures,
+	// errors). Zero for a while = the fleet runs the fixed app.
+	DeviceBeaconLegacyFields = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_device_beacon_legacy_fields_total",
+		Help: "Tablet health beacon fields received in the legacy app shape, by field.",
+	}, []string{"field"})
 
 	// RetentionItems counts records/objects handled by the retention job
 	// (kind = visitor_log, visitor_photo, selfie, attendance_gps, scan_gps,
@@ -125,7 +141,7 @@ var TenancyErrors = prometheus.NewGauge(prometheus.GaugeOpts{
 
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPending, PushSent, TenancyErrors)
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors)
 	registerRuntime(r)
 }
 
