@@ -1594,6 +1594,7 @@ Metric contract with the backend (alert rules and dashboards depend on it):
 
 - API: `sp_http_requests_total{method,route,status}`,
   `sp_http_request_duration_seconds{method,route}` (route = route pattern),
+  `sp_audit_write_failures_total` (audit_log rows that could not be written; the request still succeeded),
   `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2).
 - Worker: `sp_notifications_total{channel,event,result=sent|retry|failed}`,
   `sp_notification_queue_depth{lane=sos|normal}`, `sp_notifications_failed_total{event}`,

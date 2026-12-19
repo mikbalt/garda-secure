@@ -228,11 +228,10 @@ func TestSecurityLimitsAndAudit(t *testing.T) {
 		t.Fatalf("bad from: %d", r.status)
 	}
 
-	// The audit log is append-only for the application.
-	if _, err := e.pool.Exec(ctx, `UPDATE audit_log SET action = 'x'`); err == nil {
-		t.Fatal("audit_log UPDATE allowed")
-	}
-	if _, err := e.pool.Exec(ctx, `DELETE FROM audit_log`); err == nil {
-		t.Fatal("audit_log DELETE allowed")
+	// The audit log is append-only for the application (trigger, migration 005).
+	for _, q := range []string{`UPDATE audit_log SET action = 'x'`, `DELETE FROM audit_log`, `TRUNCATE audit_log`} {
+		if _, err := e.pool.Exec(ctx, q); err == nil || !strings.Contains(err.Error(), "audit_log is append-only") {
+			t.Fatalf("%s: want the append-only trigger error, got %v", q, err)
+		}
 	}
 }

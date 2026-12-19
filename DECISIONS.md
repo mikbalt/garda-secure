@@ -1994,3 +1994,14 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   and it is recorded in `export_audit`. Staff packs do not change. The bundle that `garda-verify` needs still comes from staff.
   Amends D-074 (who, and the flag totals).
 - **References.** `handler/proofpack.go`, `Compose` in `proofpack/layout.go`, `ProofPackReport.tsx`. Links D-074, D-075, D-108, D-141.
+
+### D-144 - Log hygiene: client IP only on 401/403/429 lines, 14-day app logs, audit write failures counted
+- **Status.** accepted (owner decisions 3, 5 and 6 in `docs/observability.md`, 2026-12-19).
+- **Decision.** The API request log keeps the client `ip` only on 401, 403 and 429 lines (UU PDP: an IP is personal data;
+  those lines are the ones a security investigation needs). api and notification-worker log to json-file 10 x 50 MB, about
+  14 days at one realm. A failed `audit_log` insert increments `sp_audit_write_failures_total` besides the error line; the
+  request still succeeds. `audit_log` stays append-only by the trigger from migration 005; no hash chain. Release APKs are
+  built with `--obfuscate --split-debug-info`; CI keeps the symbols as an artifact next to the APK (90 days) and vendor staff
+  symbolicate crashes with them, never the customer box.
+- **References.** `middleware/logger.go`, `middleware/audit.go`, `metrics/metrics.go`, `infra/docker-compose.app.yml`,
+  `.github/workflows/ci-mobile.yml`. Links D-030.
