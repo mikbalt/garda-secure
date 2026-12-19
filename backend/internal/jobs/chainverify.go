@@ -31,6 +31,16 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 	realms := map[string]*tally{}
 	var failed int
 	var firstErr error
+	// The signer's own record makes a deleted signed_heads row read as broken
+	// (TAQ-118). Its error never names a site or seq.
+	var opts signer.VerifyOptions
+	var localErr error
+	if s.heads != nil {
+		opts.Local, localErr = s.heads.LatestHeads(ctx)
+		if localErr != nil {
+			localErr = fmt.Errorf("signer record: %w", localErr)
+		}
+	}
 	for i := range sites {
 		realm := "none"
 		if r := sites[i].KeycloakRealm; r != nil {
@@ -41,7 +51,7 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 			t = &tally{}
 			realms[realm] = t
 		}
-		b, err := verifyChain(ctx, s.pool, sites[i].ID, nil, signer.VerifyOptions{})
+		b, err := verifyChain(ctx, s.pool, sites[i].ID, nil, opts)
 		result := "valid"
 		switch {
 		case err != nil:
@@ -49,12 +59,20 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 			if failed++; firstErr == nil {
 				firstErr = err
 			}
-		case b == nil:
-		case b.Unproven:
-			// Entries but no signed head yet (new site, signer not running): not proven, not broken.
-			t.unproven, result = true, "unproven"
-		default:
+		case b != nil && !b.Unproven:
+			// A proven break does not need the signer's record.
 			t.broken, result = true, "broken"
+		case localErr != nil:
+			// Without the signer's record a deleted head cannot be ruled out.
+			t.failed, result = true, "error"
+			if failed++; firstErr == nil {
+				firstErr = localErr
+			}
+		case b == nil:
+		default:
+			// Entries and no signed head in the database or in the signer's record
+			// (new site, signer not running): not proven, not broken.
+			t.unproven, result = true, "unproven"
 		}
 		metrics.ChainVerifyRuns.WithLabelValues(realm, "scheduled", result).Inc()
 	}

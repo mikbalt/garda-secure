@@ -246,7 +246,9 @@ func runWorker(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, rdb 
 	dispatcher.UsePush(notifier.Push())
 	scheduler := jobs.NewScheduler(pool, rdb, notifier, stg, cfg, logger)
 	if cfg.SignerURL != "" {
-		scheduler.UseSigner(signer.NewClient(cfg.SignerURL, signTimeout))
+		c := signer.NewClient(cfg.SignerURL, signTimeout)
+		scheduler.UseSigner(c)
+		scheduler.UseHeadSource(c)
 	}
 	abortCtx, abort := context.WithCancel(context.Background())
 	defer abort()

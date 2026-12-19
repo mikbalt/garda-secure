@@ -51,6 +51,7 @@ type Scheduler struct {
 	sla      *sla.Checker
 	stg      *storage.Client
 	signer   signer.HeadSigner // asked for a fresh head before a proof pack; nil = none
+	heads    signer.HeadSource // the signer's own record for chain_verify; nil = none
 	cfg      *config.Config
 	log      zerolog.Logger
 
@@ -70,6 +71,10 @@ func NewScheduler(pool *pgxpool.Pool, rdb *redis.Client, n *notification.Notifie
 // UseSigner makes the scheduled proof packs ask the signer for a fresh head
 // first (TAQ-58); without one they use the heads that exist.
 func (s *Scheduler) UseSigner(sg signer.HeadSigner) { s.signer = sg }
+
+// UseHeadSource makes chain_verify check each site against the signer's own
+// record, so deleted signed_heads read as a break (TAQ-118).
+func (s *Scheduler) UseHeadSource(hs signer.HeadSource) { s.heads = hs }
 
 // Heartbeat reports when a job loop last ticked.
 func (s *Scheduler) Heartbeat() time.Time { return s.heartbeat.Last() }
