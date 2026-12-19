@@ -16,7 +16,7 @@ import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import { ChannelPicker, RecipientChip } from './RulesTab'
 import type { Channel, ChannelSettings, EventTypes, OpsRule } from '../../types'
 
-const FALLBACK_OPS_EVENTS = ['ops_backup_failed', 'ops_backup_stale', 'ops_sos_undelivered', 'ops_job_failing']
+const FALLBACK_OPS_EVENTS = ['ops_backup_failed', 'ops_backup_stale', 'ops_sos_undelivered', 'ops_job_failing', 'ops_tenancy_inconsistent']
 
 function InlineAdd({ eventType, channels, onClose }: { eventType: string; channels: Channel[]; onClose: () => void }) {
   const { t, lang } = useI18n()

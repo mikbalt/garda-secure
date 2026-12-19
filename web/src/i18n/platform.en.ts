@@ -78,6 +78,8 @@ export const platformEn = {
   'plat.ev.backupStaleDesc': 'No successful backup for more than 26 hours (checked daily).',
   'plat.ev.jobFailing': 'Background job failing',
   'plat.ev.jobFailingDesc': 'A scheduled job (absences, SLA checks, recaps…) failed 5 times in a row (checked hourly).',
+  'plat.ev.tenancy': 'Client company data inconsistent',
+  'plat.ev.tenancyDesc': 'Stored client companies or sites no longer fit VENDOR_REALM / KEYCLOAK_REALMS; affected users are refused access (checked every 5 minutes, sent daily).',
   'plat.infoTitle': 'Install-wide settings',
   'plat.infoDesc': 'Managed by the platform operator',
   'plat.infoIntro': 'Some settings apply to every client company on this installation.',

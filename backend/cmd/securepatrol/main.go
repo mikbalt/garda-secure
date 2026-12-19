@@ -162,7 +162,7 @@ func main() {
 	notifier.UseVendorRealm(cfg.VendorRealm)
 	logger.Info().Bool("webpush", pushSvc.WebEnabled()).Bool("fcm", pushSvc.FCMEnabled()).Msg("push notifications")
 
-	go jobs.WatchTenancy(ctx, pool, cfg, logger)
+	go jobs.WatchTenancy(ctx, pool, cfg, notifier, logger)
 
 	// ── Worker mode: notification dispatch + scheduled jobs ─────────────────
 	if mode == "worker" {

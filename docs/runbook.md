@@ -374,7 +374,7 @@ a shorter age limit would silently stop pushes to staff who rarely open the dash
   API. The operator removes it in the database and creates it again (record why and who;
   client users bound to the old ID see nothing until rebound):
   `docker compose exec postgres psql -U <POSTGRES_USER> -d <POSTGRES_DB> -c "BEGIN; UPDATE sites SET client_org_id = NULL WHERE client_org_id = '<client uuid>'; DELETE FROM client_orgs WHERE id = '<client uuid>'; COMMIT;"`
-* Alert `TenancyDataInconsistent` / API log "client company data is inconsistent":
+* Ops alert `ops_tenancy_inconsistent` (daily, platform-admin ops rules) / API log "client company data is inconsistent":
   `VENDOR_REALM` or `KEYCLOAK_REALMS` was changed after sites were grouped. If
   `VENDOR_REALM` is some client's own realm, client companies are off until it is fixed.
 * Never set `VENDOR_REALM` back to empty, or roll images back, without Â§7 step 0.
@@ -726,7 +726,9 @@ Operator alerts come from two independent paths â€” configure both before g
   `/api/v1/notifications/ops-rules` (web UI to follow) for
   `ops_backup_failed`, `ops_backup_stale` (no successful backup for 26 h),
   `ops_sos_undelivered` (an SOS delivery gave up, or an SOS fired at a site with
-  no SOS rule) and `ops_job_failing` (a scheduled job failed 5 times in a row).
+  no SOS rule), `ops_job_failing` (a scheduled job failed 5 times in a row) and
+  `ops_tenancy_inconsistent` (client company data no longer fits `VENDOR_REALM` /
+  `KEYCLOAK_REALMS`; daily, count only, details in the API log).
   Configure at least one e-mail **and** one WhatsApp recipient for
   `ops_sos_undelivered` and the backup alerts.
 * **Alertmanager** (Â§8) for the platform itself â€” worker down, SOS unacknowledged,

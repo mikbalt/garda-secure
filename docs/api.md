@@ -511,7 +511,7 @@ others get 403 `platform_admin_required`):
 
 | Method | Path | Body / notes |
 |---|---|---|
-| GET | `/notifications/ops-event-types` | `{event_types: [ops_backup_failed, ops_backup_stale, ops_sos_undelivered, ops_job_failing], channels}` |
+| GET | `/notifications/ops-event-types` | `{event_types: [ops_backup_failed, ops_backup_stale, ops_sos_undelivered, ops_job_failing, ops_update_stuck, ops_tenancy_inconsistent], channels}` |
 | GET | `/notifications/ops-rules` | install-wide ops alert recipients `[{id, event_type, channel, recipient, enabled, created_by?, created_at}]` |
 | POST | `/notifications/ops-rules` | `{event_type (ops_*), channel: email\|whatsapp, recipient}` â†’ 201 (same recipient rules as site rules); 409 `duplicate` |
 | PUT | `/notifications/ops-rules/:id` | `{enabled}` |
@@ -550,7 +550,8 @@ the channel settings): `ops_backup_failed` (a backup run failed),
 `ops_backup_stale` (no successful backup for 26 h; daily), `ops_sos_undelivered`
 (an SOS delivery gave up after ~30 min of retries, or an SOS fired at a site
 with no SOS rule), `ops_job_failing` (a scheduled job failed 5 times in a row;
-hourly). Retry schedules: SOS 10 s, 20 s, 30 s, then every 60 s for 30 min;
+hourly), `ops_tenancy_inconsistent` (stored client company data no longer fits
+`VENDOR_REALM` / `KEYCLOAK_REALMS`; daily while it lasts; param `count` only). Retry schedules: SOS 10 s, 20 s, 30 s, then every 60 s for 30 min;
 other events 30 s, 2 min, 10 min, 30 min, then `failed`.
 
 ### Web-triggered update — `platform-admin` + fresh OTP (TAQ-37, D-118)

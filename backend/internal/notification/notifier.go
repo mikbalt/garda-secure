@@ -67,10 +67,13 @@ const (
 	// The alert is raised by the agent; this constant lets operators add an
 	// ops_alert_rule to route it. Resolves Architect TBD #3 (D-118).
 	EventOpsUpdateStuck = "ops_update_stuck"
+	// EventOpsTenancyInconsistent: stored client-company data breaks the
+	// VENDOR_REALM / KEYCLOAK_REALMS rules (TAQ-25); daily while it lasts.
+	EventOpsTenancyInconsistent = "ops_tenancy_inconsistent"
 )
 
 // OpsEventTypes lists every ops event an ops rule can subscribe to.
-var OpsEventTypes = []string{EventOpsBackupFailed, EventOpsBackupStale, EventOpsSOSUndelivered, EventOpsJobFailing, EventOpsUpdateStuck}
+var OpsEventTypes = []string{EventOpsBackupFailed, EventOpsBackupStale, EventOpsSOSUndelivered, EventOpsJobFailing, EventOpsUpdateStuck, EventOpsTenancyInconsistent}
 
 // IsOpsEvent reports whether t is an install-wide operations event.
 func IsOpsEvent(t string) bool { return strings.HasPrefix(t, "ops_") }
@@ -364,6 +367,8 @@ var templates = map[string]map[string]template{
 			"Job terjadwal {job} gagal {failures} kali berturut-turut. Error terakhir: {error}."},
 		EventOpsUpdateStuck: {"[OPS] Pembaruan macet â€” perlu intervensi",
 			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook Â§7)."},
+		EventOpsTenancyInconsistent: {"[OPS] Data perusahaan klien tidak konsisten",
+			"{count} data perusahaan klien atau lokasi tidak cocok dengan VENDOR_REALM / KEYCLOAK_REALMS. Pengguna yang terdampak ditolak aksesnya. Rinciannya ada di log API (runbook: perusahaan klien)."},
 	},
 	"en": {
 		EventSOS: {"[SOS] {guard} at {site}",
@@ -406,6 +411,8 @@ var templates = map[string]map[string]template{
 			"Scheduled job {job} failed {failures} times in a row. Last error: {error}."},
 		EventOpsUpdateStuck: {"[OPS] Update stuck â€” needs a human",
 			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook Â§7)."},
+		EventOpsTenancyInconsistent: {"[OPS] Client company data is inconsistent",
+			"{count} stored client company or site values do not match VENDOR_REALM / KEYCLOAK_REALMS. Affected users are refused access. The details are in the API log (runbook: client companies)."},
 	},
 }
 

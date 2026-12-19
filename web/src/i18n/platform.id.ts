@@ -77,6 +77,8 @@ export const platformId: Record<keyof typeof platformEn, string> = {
   'plat.ev.backupStaleDesc': 'Tidak ada pencadangan berhasil lebih dari 26 jam (diperiksa harian).',
   'plat.ev.jobFailing': 'Tugas latar gagal',
   'plat.ev.jobFailingDesc': 'Tugas terjadwal (ketidakhadiran, cek SLA, rekap…) gagal 5 kali berturut-turut (diperiksa per jam).',
+  'plat.ev.tenancy': 'Data perusahaan klien tidak konsisten',
+  'plat.ev.tenancyDesc': 'Data perusahaan klien atau lokasi tidak lagi cocok dengan VENDOR_REALM / KEYCLOAK_REALMS; pengguna terdampak ditolak aksesnya (diperiksa tiap 5 menit, dikirim harian).',
   'plat.infoTitle': 'Pengaturan seluruh instalasi',
   'plat.infoDesc': 'Dikelola operator platform',
   'plat.infoIntro': 'Beberapa pengaturan berlaku untuk semua perusahaan klien di instalasi ini.',

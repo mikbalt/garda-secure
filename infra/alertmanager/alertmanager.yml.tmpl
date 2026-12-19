@@ -1,5 +1,6 @@
 # Alertmanager config TEMPLATE (rendered by entrypoint.sh with render.awk).
-# One operator, one route: every alert goes to ALERT_EMAIL_TO. Critical alerts
+# One operator, one route: every alert goes to ALERT_EMAIL_TO, with the realm
+# (client company) in the subject when the alert has one. Critical alerts
 # repeat every hour until resolved, warnings every 12 hours.
 global:
   smtp_smarthost: "__YAML_ALERT_SMTP_HOST__:__YAML_ALERT_SMTP_PORT__"
@@ -11,7 +12,7 @@ global:
 
 route:
   receiver: operator-email
-  group_by: [alertname, severity]
+  group_by: [alertname, realm, severity]
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 12h
@@ -20,6 +21,9 @@ route:
       receiver: operator-email
       group_wait: 10s
       repeat_interval: 1h
+    # Per-customer routing, not used (one ALERT_EMAIL_TO, observability decision 2):
+    # - matchers: ['realm="acme"']
+    #   receiver: acme-ops
 
 inhibit_rules:
   # A dead API also fails the public probe and the 5xx rate; report the cause.
@@ -34,4 +38,4 @@ receivers:
       - to: "__YAML_ALERT_EMAIL_TO__"
         send_resolved: true
         headers:
-          Subject: '[GARDA __SERVER_HOST__] {{ .Status | toUpper }} {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})'
+          Subject: '[GARDA __SERVER_HOST__] {{ .Status | toUpper }} {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }}){{ with .CommonLabels.realm }} realm {{ . }}{{ end }}'

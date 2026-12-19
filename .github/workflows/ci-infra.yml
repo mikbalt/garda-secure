@@ -153,6 +153,11 @@ jobs:
                    redis-exporter blackbox-exporter backup-offsite; do
             grep -qx "$s" /tmp/services || { echo "service $s missing" >&2; exit 1; }
           done
+          # Observability UIs and exporters are operator-only: published on 127.0.0.1 or not at all.
+          docker compose config --format json | jq -e '[.services | to_entries[]
+              | select(.key | test("^(prometheus|alertmanager|grafana|cadvisor|signer)$|exporter$"))
+              | .key as $s | .value.ports[]? | select(.host_ip != "127.0.0.1") | "\($s): \(.published)"]
+            | if length == 0 then true else (.[] | stderr) | false end' >/dev/null
           docker compose -f docker-compose.yml config --quiet
           COMPOSE_FILE=docker-compose.yml:docker-compose.app.yml:docker-compose.ops.yml:docker-compose.local.yml \
             docker compose config --quiet

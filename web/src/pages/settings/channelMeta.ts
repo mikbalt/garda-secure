@@ -1,6 +1,7 @@
 import {
   Anchor,
   BellRing,
+  Building2,
   CalendarRange,
   CalendarX2,
   FileWarning,
@@ -58,6 +59,7 @@ export const EVENT_ORDER = [
   'ops_backup_failed',
   'ops_backup_stale',
   'ops_job_failing',
+  'ops_tenancy_inconsistent',
 ]
 
 export const EVENT_META: Record<string, EventMeta> = {
@@ -76,6 +78,7 @@ export const EVENT_META: Record<string, EventMeta> = {
   ops_backup_failed: { icon: DatabaseBackup, tone: 'red', title: 'plat.ev.backupFailed', desc: 'plat.ev.backupFailedDesc' },
   ops_backup_stale: { icon: HardDriveDownload, tone: 'amber', title: 'plat.ev.backupStale', desc: 'plat.ev.backupStaleDesc' },
   ops_job_failing: { icon: ServerCrash, tone: 'orange', title: 'plat.ev.jobFailing', desc: 'plat.ev.jobFailingDesc' },
+  ops_tenancy_inconsistent: { icon: Building2, tone: 'orange', title: 'plat.ev.tenancy', desc: 'plat.ev.tenancyDesc' },
 }
 
 export function sortEvents(types: string[]): string[] {
