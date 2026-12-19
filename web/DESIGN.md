@@ -151,7 +151,7 @@ Incident categories: `incidentTypeLabel(lang, type)`.
 `npm run dev:demo` runs the app on sample data in the browser (no backend,
 no Keycloak): role switcher (incl. *Platform operator*) and "start empty" in
 the purple bar. Use it to check every role and the empty states. Mock API:
-`src/demo/mockApi.ts` — keep it in sync when the API changes (it also enforces
+`src/demo/mockApi/` (one file per resource) — keep it in sync when the API changes (it also enforces
 role checks, `secret_required`, `media_forbidden` and records audit rows).
 A container with `DEMO=true` refuses demo mode when its runtime config points
 at a real server (absolute `API_URL`/`KEYCLOAK_URL`) unless `DEMO_FORCE=true`.

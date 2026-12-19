@@ -18,7 +18,7 @@ Open the URL Vite prints (`http://localhost:5173` by default). Demo mode
 (`.env.demo`, `VITE_DEMO=true`) runs on sample data in the browser, without the
 API or Keycloak. The bar at the top switches roles or starts empty; the UI
 opens in Indonesian, and the ID/EN toggle in the header switches language. The mock API
-is `src/demo/mockApi.ts`; keep it in sync when the API changes.
+is `src/demo/mockApi/` (one file per resource); keep it in sync when the API changes.
 
 ## Connected to a real backend
 
