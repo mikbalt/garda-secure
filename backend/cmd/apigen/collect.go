@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding"
 	"encoding/json"
 	"fmt"
 	"reflect"
@@ -47,6 +48,8 @@ var (
 	rawType         = reflect.TypeFor[json.RawMessage]()
 	marshalerType   = reflect.TypeFor[json.Marshaler]()
 	unmarshalerType = reflect.TypeFor[json.Unmarshaler]()
+	textMarshaler   = reflect.TypeFor[encoding.TextMarshaler]()
+	textUnmarshaler = reflect.TypeFor[encoding.TextUnmarshaler]()
 )
 
 type collector struct {
@@ -73,6 +76,10 @@ func collect(roots []any) ([]typ, error) {
 	return c.out, nil
 }
 
+func implements(t, iface reflect.Type) bool {
+	return t.Implements(iface) || reflect.PointerTo(t).Implements(iface)
+}
+
 // ref maps a Go type to a ref; where names the type and field for errors.
 func (c *collector) ref(t reflect.Type, where string) (ref, error) {
 	switch {
@@ -82,9 +89,11 @@ func (c *collector) ref(t reflect.Type, where string) (ref, error) {
 		return ref{kind: kRaw}, nil
 	case t.Kind() == reflect.Interface:
 		return ref{}, fmt.Errorf("%s: interface type %v has no fixed shape", where, t)
-	case t.Implements(marshalerType) || reflect.PointerTo(t).Implements(marshalerType),
-		t.Implements(unmarshalerType) || reflect.PointerTo(t).Implements(unmarshalerType):
+	case implements(t, marshalerType), implements(t, unmarshalerType):
 		return ref{}, fmt.Errorf("%s: %v has custom JSON (un)marshalling", where, t)
+	case implements(t, textMarshaler), implements(t, textUnmarshaler):
+		// encoding/json sends these as a JSON string, not their Go shape.
+		return ref{}, fmt.Errorf("%s: %v has custom text (un)marshalling", where, t)
 	}
 	switch t.Kind() {
 	case reflect.String:
