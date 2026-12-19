@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Palette, Pencil, Plus, Power, PowerOff } from 'lucide-react'
-import apiClient, { apiErrorCode, apiGet } from '../../api/client'
+import { apiErrorCode } from '../../api/client'
+import { clients, type ClientBody } from '../../api/resources/clients'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -16,12 +17,6 @@ import { ClientBrandModal } from './ClientBrandModal'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import type { ClientOrg } from '../../types'
 
-/** Payload of GET/POST/PUT /clients (name + home_realm; home_realm set only on create). */
-interface ClientBody {
-  name: string
-  home_realm?: string | null
-}
-
 function ClientModal({ existing, onClose }: { existing: ClientOrg | null; onClose: () => void }) {
   const { t, lang } = useI18n()
   const qc = useQueryClient()
@@ -33,17 +28,13 @@ function ClientModal({ existing, onClose }: { existing: ClientOrg | null; onClos
   const save = useMutation({
     mutationFn: async (): Promise<ClientOrg> => {
       const body: ClientBody = { name: name.trim() }
-      if (existing) {
-        const res = await apiClient.put<ClientOrg>(`/clients/${existing.id}`, body)
-        return res.data
-      }
+      if (existing) return clients.update(existing.id, body)
       body.home_realm = homeRealm.trim() || null
-      const res = await apiClient.post<ClientOrg>('/clients', body)
-      return res.data
+      return clients.create(body)
     },
     onSuccess: () => {
       toast.success(existing ? t('common.saved') : t('adm.clt.created'))
-      qc.invalidateQueries({ queryKey: ['clients'] })
+      qc.invalidateQueries({ queryKey: clients.key })
       onClose()
     },
   })
@@ -104,17 +95,15 @@ export function ClientsTab() {
   const [toggling, setToggling] = useState<ClientOrg | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['clients'],
-    queryFn: () => apiGet<ClientOrg[]>('/clients'),
+    ...clients.list(),
     retry: false,
   })
 
   const toggleActive = useMutation({
-    mutationFn: (c: ClientOrg) =>
-      apiClient.patch<ClientOrg>(`/clients/${c.id}/${c.active ? 'deactivate' : 'activate'}`),
+    mutationFn: (c: ClientOrg) => clients.setActive(c.id, !c.active),
     onSuccess: (_r, c) => {
       toast.success(c.active ? t('adm.clt.deactivated') : t('adm.clt.activated'))
-      qc.invalidateQueries({ queryKey: ['clients'] })
+      qc.invalidateQueries({ queryKey: clients.key })
       setToggling(null)
     },
     onError,

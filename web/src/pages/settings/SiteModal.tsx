@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import apiClient, { apiErrorCode, apiGet } from '../../api/client'
+import apiClient, { apiErrorCode } from '../../api/client'
+import { clients } from '../../api/resources/clients'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -9,7 +10,7 @@ import { useSite } from '../../context/site'
 import { useI18n, type Key } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
 import { siteConfigForSave, storedSiteConfig, type SiteConfigNumber } from '../../lib/siteConfig'
-import type { ClientOrg, Site, SiteConfig, SiteInput } from '../../types'
+import type { Site, SiteConfig, SiteInput } from '../../types'
 
 const DEFAULTS: Omit<SiteConfig, 'scan_radius_m'> = {
   clock_window_minutes: 15,
@@ -71,8 +72,7 @@ export function SiteModal({
 
   // GET /clients — hidden silently when the feature is not enabled for this caller.
   const clientsQ = useQuery({
-    queryKey: ['clients'],
-    queryFn: () => apiGet<ClientOrg[]>('/clients'),
+    ...clients.list(),
     retry: false,
     staleTime: 60_000,
   })
