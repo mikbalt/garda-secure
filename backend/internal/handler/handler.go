@@ -454,6 +454,32 @@ func (h *Handler) deviceSite(c *fiber.Ctx) (*model.Site, error) {
 	return repository.GetSite(c.Context(), h.DB, *d.SiteID)
 }
 
+// onDuty admits a deactivated guard, whom RequireClockOutGuard and
+// RequireSOSGuard let through, only while they are on a shift at the site now
+// or at the event time at, for a request queued offline (TAQ-66). Active
+// guards always pass.
+func (h *Handler) onDuty(c *fiber.Ctx, site *model.Site, at *time.Time) error {
+	g := middleware.GetGuard(c)
+	if g == nil || g.Status == "active" {
+		return nil
+	}
+	window := time.Duration(site.Config().ClockWindowMinutes) * time.Minute
+	times := []time.Time{time.Now()}
+	if at != nil {
+		times = append(times, *at)
+	}
+	for _, t := range times {
+		on, err := repository.OnShiftAt(c.Context(), h.DB, g.ID, site.ID, t, window)
+		if err != nil {
+			return &service.Error{Status: fiber.StatusInternalServerError, Msg: "guard lookup failed"}
+		}
+		if on {
+			return nil
+		}
+	}
+	return service.Forbidden("guard_not_allowed", "guard is not allowed on this device")
+}
+
 func deviceID(c *fiber.Ctx) *string {
 	if d := middleware.GetDevice(c); d != nil {
 		id := d.ID
