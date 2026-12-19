@@ -74,6 +74,14 @@ var (
 		Help: "SOS alerts not yet acknowledged, all sites.",
 	})
 
+	// SOSDelivery observes SOS raised (delivery queued) -> delivery sent, per
+	// channel. SLO: 99 % within 60 s (alerts.yml securepatrol-slo).
+	SOSDelivery = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "sp_sos_delivery_seconds",
+		Help:    "Seconds from an SOS being raised to its delivery being sent, by channel.",
+		Buckets: []float64{1, 5, 15, 30, 60, 120, 300, 900},
+	}, []string{"channel"})
+
 	// WorkerHeartbeat is set while the dispatcher and the scheduler are alive.
 	WorkerHeartbeat = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "sp_worker_heartbeat_timestamp_seconds",
@@ -156,15 +164,23 @@ var TenancyErrors = prometheus.NewGauge(prometheus.GaugeOpts{
 	Help: "Stored client company data that does not fit VENDOR_REALM / KEYCLOAK_REALMS (see the API log).",
 })
 
+// AuditWriteFailures counts audit_log inserts that failed (the request
+// itself still succeeded); API process.
+var AuditWriteFailures = prometheus.NewCounter(prometheus.CounterOpts{
+	Name: "sp_audit_write_failures_total",
+	Help: "Audit log rows that could not be written (see the API log for the error).",
+})
+
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors)
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors,
+		AuditWriteFailures)
 	registerRuntime(r)
 }
 
 // RegisterWorker registers the worker metrics and the Go/process collectors.
 func RegisterWorker(r prometheus.Registerer) {
-	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged,
+	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged, SOSDelivery,
 		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
 		ChainVerifyRuns, ChainBreakDetected, ChainLastVerified)
 	registerRuntime(r)

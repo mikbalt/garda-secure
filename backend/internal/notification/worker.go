@@ -221,6 +221,10 @@ func (w *Worker) deliver(d *repository.Delivery) {
 			log.Error().Err(err).Msg("mark sent failed (may be sent again after the lease)")
 		}
 		w.count(d, isPush, metrics.ResultSent)
+		if d.EventType == EventSOS {
+			// created_at is set in the transaction that raised the SOS.
+			metrics.SOSDelivery.WithLabelValues(d.Channel).Observe(time.Since(d.CreatedAt).Seconds())
+		}
 		log.Info().Msg("notification sent")
 		return
 	}

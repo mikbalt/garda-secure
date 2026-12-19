@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog/log"
 
+	"github.com/securepatrol/backend/internal/metrics"
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 )
@@ -148,6 +149,7 @@ func Audit(pool *pgxpool.Pool) fiber.Handler {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		if werr := repository.InsertAudit(ctx, pool, a); werr != nil {
+			metrics.AuditWriteFailures.Inc()
 			log.Error().Err(werr).Str("action", a.Action).Msg("audit log write failed")
 		}
 		return err

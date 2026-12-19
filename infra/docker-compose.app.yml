@@ -12,6 +12,15 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# api and worker: size cap 10 x 50 MB, about 16 days of logs at one realm's
+# volume; the owner accepted this for UU PDP on 2026-12-19 (docs/observability.md
+# section 1.3, decision 6). Other services keep the 10m x 5 anchor above.
+x-logging-app: &logging-app
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "10"
+
 # Go binaries: no capabilities, read-only root fs, non-root user (Dockerfile).
 x-app-hardening: &app-hardening
   read_only: true
@@ -131,7 +140,7 @@ services:
     image: ${IMAGE_REPO:-securepatrol}/api:${VERSION:-dev}
     restart: always
     <<: *app-hardening
-    logging: *logging
+    logging: *logging-app
     environment:
       <<: *backend-env
       PORT: "8080"
@@ -190,7 +199,7 @@ services:
     image: ${IMAGE_REPO:-securepatrol}/api:${VERSION:-dev}
     restart: always
     <<: *app-hardening
-    logging: *logging
+    logging: *logging-app
     command: ["worker"]
     # In-flight sends/jobs get WORKER_SHUTDOWN_TIMEOUT (40 s) to finish.
     stop_grace_period: 60s

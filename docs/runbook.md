@@ -1592,16 +1592,24 @@ exporters, blackbox probes of `https://SERVER_HOST` and `:9443` (TLS chain + exp
 Alert rules: `infra/prometheus/alerts.yml`; e-mail via `ALERT_EMAIL_TO` + `ALERT_SMTP_*`
 (empty = alerts only in the UI). Critical alerts repeat hourly until resolved.
 
+SLOs (group `securepatrol-slo`, error budget on the Overview dashboard): API 99.5 % of
+requests without 5xx over 30 days (probes `/health`, `/ready`, `/metrics` excluded) and
+SOS 99 % of deliveries sent within 60 s over 30 days. `APIAvailabilityBurnRate` and
+`SOSDeliveryBurnRate` fire as critical when the budget burns 14.4x too fast (1 h and 5 m)
+and as warning at 6x (6 h and 30 m). Rule tests: `promtool test rules prometheus/alerts_test.yml`.
+
 Metric contract with the backend (alert rules and dashboards depend on it):
 
 - API: `sp_http_requests_total{method,route,status}`,
   `sp_http_request_duration_seconds{method,route}` (route = route pattern),
+  `sp_audit_write_failures_total` (audit_log rows that could not be written; the request still succeeded),
   `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2),
   `sp_device_outbox_pending_sum{realm}`, `sp_device_beacons_total{realm}` (realm = the site's realm),
   `sp_device_beacon_legacy_fields_total{field=sos_pending|outbox_paused|pin_failures|errors}` (D-144).
 - Worker: `sp_notifications_total{channel,event,result=sent|retry|failed}`,
   `sp_notification_queue_depth{lane=sos|normal}`, `sp_notifications_failed_total{event}`,
-  `sp_sos_unacknowledged`, `sp_worker_heartbeat_timestamp_seconds`,
+  `sp_sos_unacknowledged`, `sp_sos_delivery_seconds{channel}` (SOS raised -> delivery sent),
+  `sp_worker_heartbeat_timestamp_seconds`,
   `sp_job_runs_total{job,result=success|error|skipped}`,
   `sp_job_last_success_timestamp_seconds{job}`,
   `sp_backup_last_success_timestamp_seconds` (0 = no successful backup yet),

@@ -28,7 +28,7 @@ route:
 inhibit_rules:
   # A dead API also fails the public probe and the 5xx rate; report the cause.
   - source_matchers: ['alertname="APIDown"']
-    target_matchers: ['alertname=~"PublicEndpointDown|API5xxRateHigh"']
+    target_matchers: ['alertname=~"PublicEndpointDown|APIAvailabilityBurnRate"']
   - source_matchers: ['alertname="WorkerHeartbeatMissing"']
     target_matchers: ['alertname="WorkerHeartbeatStale"']
 
