@@ -19,6 +19,7 @@ const alert = (id: string, site: string, firedMin: number, ack = false): SosAler
   fired_at: new Date(Date.UTC(2026, 9, 12, 10, firedMin)).toISOString(),
   received_at: new Date(Date.UTC(2026, 9, 12, 10, firedMin)).toISOString(),
   acknowledged_at: ack ? '2026-10-12T11:00:00Z' : undefined,
+  flags: [],
 })
 
 describe('fetchActiveSos (GET /sos/active)', () => {

@@ -17,12 +17,56 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/securepatrol/backend/internal/chainproof"
+	"github.com/securepatrol/backend/internal/handler"
 	"github.com/securepatrol/backend/internal/model"
+	"github.com/securepatrol/backend/internal/payroll"
+	"github.com/securepatrol/backend/internal/repository"
+	"github.com/securepatrol/backend/internal/service"
 	"github.com/securepatrol/backend/internal/wire"
 )
 
 // webRoots are the Go types the web reads. Listed explicitly, never "a whole package".
-var webRoots = []any{model.ClientOrg{}}
+var webRoots = []any{
+	chainproof.RecordCheck{},
+	handler.DeviceAccount{},
+	handler.Photo{},
+	model.AttendanceOverride{},
+	model.AttendanceRecord{},
+	model.Backup{},
+	model.Checkpoint{},
+	model.ClientOrg{},
+	model.DefectReport{},
+	model.Device{},
+	model.Floorplan{},
+	model.Guard{},
+	model.Incident{},
+	model.IncidentAmendment{},
+	model.NotificationRule{},
+	model.PatrolSession{},
+	model.PayrollExportTemplate{},
+	model.PayrollRule{},
+	model.Shift{},
+	model.ShiftTemplate{},
+	model.Site{},
+	model.SiteConfig{},
+	model.SosAlert{},
+	model.VisitorLog{},
+	payroll.PayrollLine{},
+	repository.ComplianceCounts{},
+	repository.ComplianceRow{},
+	repository.DailyAttendanceRow{},
+	repository.DailyCount{},
+	repository.DashboardSummary{},
+	repository.FlagRow{},
+	repository.MonthlyRecapRow{},
+	repository.MonthlyRecapTotals{},
+	repository.RecapCounts{},
+	repository.ScorecardTargets{},
+	repository.SiteOverview{},
+	service.CheckpointProgress{},
+	service.SessionProgress{},
+}
 
 type target struct {
 	out   string

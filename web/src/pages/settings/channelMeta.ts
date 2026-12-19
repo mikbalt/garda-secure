@@ -28,10 +28,10 @@ export const CHANNEL_TONE: Record<Channel, string> = { email: 'text-primary-600'
 
 /** Icon of a delivery channel; channels added later in the backend registry (D-047) get a generic one. */
 export function channelIcon(ch: string): LucideIcon {
-  return (CHANNEL_ICON as Record<string, LucideIcon>)[ch] ?? Send
+  return CHANNEL_ICON[ch] ?? Send
 }
 export function channelTone(ch: string): string {
-  return (CHANNEL_TONE as Record<string, string>)[ch] ?? 'text-gray-600'
+  return CHANNEL_TONE[ch] ?? 'text-gray-600'
 }
 
 export interface EventMeta {

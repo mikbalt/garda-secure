@@ -1,4 +1,7 @@
-import type { SiteConfig } from '../types'
+import type { Site, SiteConfig } from '../types'
+
+/** The stored config_json of a site: raw JSON on the wire, any key may be missing (defaults apply). */
+export const storedSiteConfig = (site: Pick<Site, 'config_json'> | null | undefined) => site?.config_json as Partial<SiteConfig> | undefined
 
 export type SiteConfigNumber = Exclude<keyof SiteConfig, 'language' | 'scan_radius_m'>
 

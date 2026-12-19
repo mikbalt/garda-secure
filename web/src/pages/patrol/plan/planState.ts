@@ -14,5 +14,5 @@ export function planState(cp: CheckpointProgress, index: number, nextIndex: numb
 
 /** Whether any checkpoint of the session is placed on a floor plan. */
 export function hasPlanPositions(p: Pick<SessionProgress, 'checkpoints'> | undefined): boolean {
-  return !!p?.checkpoints.some((c) => planPos(c))
+  return !!p?.checkpoints?.some((c) => planPos(c))
 }

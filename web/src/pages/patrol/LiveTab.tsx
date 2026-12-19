@@ -22,8 +22,8 @@ import type { LivePatrol, Site } from '../../types'
 function LiveCard({ patrol, tz, now, onOpen }: { patrol: LivePatrol; tz: string; now: number; onOpen: () => void }) {
   const { t } = useI18n()
   const p = patrol.progress
-  const next = p.next_index != null ? p.checkpoints[p.next_index] : undefined
-  const overdue = p.checkpoints.filter((c) => c.status === 'overdue')
+  const next = p.next_index != null ? p.checkpoints?.[p.next_index] : undefined
+  const overdue = (p.checkpoints ?? []).filter((c) => c.status === 'overdue')
   const firstOverdue = overdue[0]
   return (
     <li>
@@ -52,7 +52,7 @@ function LiveCard({ patrol, tz, now, onOpen }: { patrol: LivePatrol; tz: string;
         </div>
 
         <div className="mt-4 w-full">
-          <SegmentedBar checkpoints={p.checkpoints} label={t('ops.pat.cpOf', { a: p.scanned, n: p.total })} thick />
+          <SegmentedBar checkpoints={p.checkpoints ?? []} label={t('ops.pat.cpOf', { a: p.scanned, n: p.total })} thick />
           <div className="mt-2 flex items-center justify-between text-xs">
             <span className="font-medium text-gray-700">{t('ops.pat.cpOf', { a: p.scanned, n: p.total })}</span>
             <span className="tabular-nums text-gray-500">{Math.round(p.completion_pct)}%</span>
@@ -114,7 +114,7 @@ function PlanView({ site, list, onOpen }: { site: Site; list: LivePatrol[]; onOp
           <Select id="live-plan-patrol" value={p.session.id} onChange={(e) => setChoice(e.target.value)} className="!h-9 !w-80 max-w-full !py-1">
             {list.map((x) => (
               <option key={x.progress.session.id} value={x.progress.session.id}>
-                {`${x.guard_name || '—'} — ${x.progress.route_name}${x.progress.checkpoints.some((c) => c.status === 'overdue') ? ` (${t('status.overdue')})` : ''}`}
+                {`${x.guard_name || '—'} — ${x.progress.route_name}${(x.progress.checkpoints ?? []).some((c) => c.status === 'overdue') ? ` (${t('status.overdue')})` : ''}`}
               </option>
             ))}
           </Select>
@@ -165,10 +165,10 @@ export function LiveTab({ site, onShowHistory }: { site: Site; onShowHistory: ()
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
 
   const list = data ?? []
-  const overdueCount = list.filter((p) => p.progress.checkpoints.some((c) => c.status === 'overdue')).length
+  const overdueCount = list.filter((p) => (p.progress.checkpoints ?? []).some((c) => c.status === 'overdue')).length
   // Patrols with overdue checkpoints first.
   const sorted = [...list].sort(
-    (a, b) => Number(b.progress.checkpoints.some((c) => c.status === 'overdue')) - Number(a.progress.checkpoints.some((c) => c.status === 'overdue'))
+    (a, b) => Number((b.progress.checkpoints ?? []).some((c) => c.status === 'overdue')) - Number((a.progress.checkpoints ?? []).some((c) => c.status === 'overdue'))
   )
 
   return (

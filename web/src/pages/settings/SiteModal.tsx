@@ -8,10 +8,10 @@ import { useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useI18n, type Key } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
-import { siteConfigForSave, type SiteConfigNumber } from '../../lib/siteConfig'
+import { siteConfigForSave, storedSiteConfig, type SiteConfigNumber } from '../../lib/siteConfig'
 import type { ClientOrg, Site, SiteConfig, SiteInput } from '../../types'
 
-const DEFAULTS: SiteConfig = {
+const DEFAULTS: Omit<SiteConfig, 'scan_radius_m'> = {
   clock_window_minutes: 15,
   late_grace_minutes: 5,
   early_out_grace_minutes: 5,
@@ -62,10 +62,10 @@ export function SiteModal({
   const [address, setAddress] = useState(site?.address ?? '')
   const [timezone, setTimezone] = useState(site?.timezone ?? 'Asia/Jakarta')
   const [cfg, setCfg] = useState<Record<NumKey, string>>(() => {
-    const c = { ...DEFAULTS, ...(site?.config_json ?? {}) }
+    const c = { ...DEFAULTS, ...storedSiteConfig(site) }
     return Object.fromEntries(NUM_FIELDS.map((f) => [f.key, String(c[f.key])])) as Record<NumKey, string>
   })
-  const [language, setLanguage] = useState<SiteConfig['language']>(site?.config_json?.language ?? 'id')
+  const [language, setLanguage] = useState<SiteConfig['language']>(storedSiteConfig(site)?.language ?? 'id')
   const [clientOrg, setClientOrg] = useState<string>(site ? site.client_org_id ?? '' : clientOrgId ?? '')
   const [formError, setFormError] = useState('')
 
@@ -82,7 +82,7 @@ export function SiteModal({
 
   const save = useMutation({
     mutationFn: async () => {
-      const config_json = siteConfigForSave(site?.config_json, language, cfg)
+      const config_json = siteConfigForSave(storedSiteConfig(site), language, cfg)
       const body: SiteInput = {
         name: name.trim(),
         client_id: clientId.trim() || null,

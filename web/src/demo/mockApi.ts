@@ -11,6 +11,7 @@ import type {
   FlagRow,
   CheckpointProgress,
   DailyAttendanceRow,
+  DailyStatus,
   GuardKpiRow,
   MonthlyRecapRow,
   PatrolRoute,
@@ -157,7 +158,7 @@ const inRange = (t: string | undefined, [a, b]: [Date, Date]) => !!t && Date.par
 
 // ── Domain computations (ports of the backend logic) ─────────────────────────
 
-function progress(s: PatrolSession): SessionProgress {
+function progress(s: PatrolSession): SessionProgress & { checkpoints: CheckpointProgress[] } {
   const route = byId(w.routes, s.route_id)
   const scans = w.scans.filter((x) => x.session_id === s.id)
   const ended = s.status !== 'in_progress'
@@ -234,7 +235,7 @@ function monthly(siteId: string, range: [Date, Date]): MonthlyRecapRow[] {
   const daily = dailyRows(siteId, range)
   const tz = w.sites.find((s) => s.id === siteId)?.timezone ?? 'Asia/Jakarta'
   const counts = aggregateRecap(
-    daily.map((r) => ({ guard_id: r.guard_id, start: r.shift_start, status: r.status, early_out: r.early_out_minutes > 0, hours: r.hours_worked })),
+    daily.map((r) => ({ guard_id: r.guard_id, start: r.shift_start, status: r.status as DailyStatus, early_out: r.early_out_minutes > 0, hours: r.hours_worked })),
     tz,
   )
   const rows = new Map<string, MonthlyRecapRow>()
@@ -428,7 +429,7 @@ function occurrences(t: World['templates'][0]): [Date, Date][] {
     const start = wib(day, sh, sm)
     if (start.getTime() <= Date.now()) continue
     const wd = ((new Date(start.getTime() + 7 * 3600_000).getUTCDay() + 6) % 7) + 1
-    if (!t.weekdays.includes(wd)) continue
+    if (!(t.weekdays ?? []).includes(wd)) continue
     out.push([start, eh * 60 + em <= sh * 60 + sm ? wib(day + 1, eh, em) : wib(day, eh, em)])
   }
   return out
@@ -497,7 +498,7 @@ on('PUT', '/attendance/shifts/:shiftId/override', ({ params, body }) => {
   const shift = byId(w.shifts, params.shiftId)
   let a = w.attendance.find((x) => x.shift_id === shift.id)
   if (!a) {
-    a = { id: uid(), shift_id: shift.id, guard_id: shift.guard_id, site_id: shift.site_id, status: 'present', late_minutes: 0, early_out_minutes: 0, needs_review: false, created_at: iso(now()) }
+    a = { id: uid(), shift_id: shift.id, guard_id: shift.guard_id, site_id: shift.site_id, status: 'present', late_minutes: 0, early_out_minutes: 0, needs_review: false, created_at: iso(now()), flags: [] }
     w.attendance.push(a)
   }
   const before = { ...a }
@@ -557,7 +558,7 @@ const normalizeRoute = (body: Body, base?: PatrolRoute): PatrolRoute => {
     const old = c.id ? stored.get(c.id) : undefined
     const id = c.id || uid()
     // D-059: GPS positions are learned from scans; submitted values are ignored.
-    c = { ...c, lat: old?.lat ?? null, lng: old?.lng ?? null }
+    c = { ...c, lat: old?.lat, lng: old?.lng }
     const custom = !!c.qr_code && !c.qr_code.startsWith('SP1:')
     // D-035: new codes are signed; signed codes stay; custom codes are legacy.
     if (old?.qr_signed || !custom) {
@@ -635,7 +636,7 @@ on('GET', '/incidents', ({ query }) =>
 )
 on('GET', '/incidents/:id', ({ params }) => {
   const i = effective(byId(w.incidents, params.id))
-  return { incident: i, guard_name: guardName(i.guard_id), amendments: w.amendments.filter((a) => a.incident_id === i.id), photos: i.photo_object_keys.map((key) => ({ key, uploaded: true, url: photoUrl(key) })) }
+  return { incident: i, guard_name: guardName(i.guard_id), amendments: w.amendments.filter((a) => a.incident_id === i.id), photos: (i.photo_object_keys ?? []).map((key) => ({ key, uploaded: true, url: photoUrl(key) })) }
 })
 on('GET', '/incidents/:id/pdf', ({ params }) => {
   const i = effective(byId(w.incidents, params.id)) as World['incidents'][0] & Record<string, unknown>
@@ -645,7 +646,7 @@ on('GET', '/incidents/:id/pdf', ({ params }) => {
     `Location: ${i.location ?? '-'}`, `Reported by: ${guardName(i.guard_id)}`, `GPS: ${i.gps_lat != null ? `${i.gps_lat}, ${i.gps_lng}` : 'not recorded'}`, '',
     'Description:', ...(String(i.description ?? '-').match(/.{1,95}(\s|$)/g) ?? []),
     ...(i.amended ? ['', 'Amended after filing (originals):', ...['type', 'severity', 'location', 'description'].filter((k) => i[`original_${k}`] != null).map((k) => `  ${k}: ${String(i[`original_${k}`]).slice(0, 90)}`)] : []),
-    '', `Photos: ${i.photo_object_keys.length}`,
+    '', `Photos: ${(i.photo_object_keys ?? []).length}`,
   ]
   return Object.assign(pdfBlob(`Incident report - ${i.type}`, lines), { __file: `incident-${i.id}.pdf` })
 })
@@ -688,17 +689,17 @@ on('POST', '/sos/:id/acknowledge', ({ params }) => {
   s.acknowledged_at ??= iso(now())
   return s
 })
-on('GET', '/defects', ({ query }) => w.defects.filter((d) => d.site_id === query.site_id && (!query.status || d.status === query.status)).map((d) => ({ flags: [], ...d })))
+on('GET', '/defects', ({ query }) => w.defects.filter((d) => d.site_id === query.site_id && (!query.status || d.status === query.status)).map((d) => ({ ...d, flags: d.flags ?? [] })))
 on('PUT', '/defects/:id/status', ({ params, body }) => Object.assign(byId(w.defects, params.id), { status: body.status, updated_at: iso(now()) }))
 on('GET', '/visitors', ({ query }) =>
-  w.visitors.filter((v) => v.site_id === query.site_id && inRange(v.entry_at, dateRange(query.from, query.to))).map((v) => ({ flags: [], ...v, id_number: mask(v.id_number) })),
+  w.visitors.filter((v) => v.site_id === query.site_id && inRange(v.entry_at, dateRange(query.from, query.to))).map((v) => ({ ...v, flags: v.flags ?? [], id_number: mask(v.id_number) })),
 )
 on('GET', '/visitors/:id', ({ params }) => {
   requireRoles('admin', 'supervisor')
   const v = byId(w.visitors, params.id)
   w.audit.push(visitorReadAudit(v.id)) // reading the full ID number is audited (D-046)
   persist()
-  return { visitor: { flags: [], ...v }, photos: v.photo_object_key ? [{ key: v.photo_object_key, uploaded: true, url: photoUrl(v.photo_object_key) }] : [] }
+  return { visitor: { ...v, flags: v.flags ?? [] }, photos: v.photo_object_key ? [{ key: v.photo_object_key, uploaded: true, url: photoUrl(v.photo_object_key) }] : [] }
 })
 on('GET', '/media/url', ({ query }) => {
   const kind = (query.key ?? '').split('/')[2]
@@ -725,7 +726,7 @@ on('GET', '/dashboard/summary', ({ query }) => {
   })
   const open = w.incidents.filter((i) => i.site_id === site.id && i.status !== 'resolved')
   const bySev: Partial<Record<Severity, number>> = {}
-  for (const i of open) bySev[i.severity] = (bySev[i.severity] ?? 0) + 1
+  for (const i of open) bySev[i.severity as Severity] = (bySev[i.severity as Severity] ?? 0) + 1
   return {
     shifts_today: rows.length,
     attended_today: rows.filter((r) => r.status === 'present' || r.status === 'late').length,
@@ -962,7 +963,7 @@ function ownTemplate(id?: string) {
 function templateBody(body: Record<string, unknown>, self?: PayrollExportTemplate): Pick<PayrollExportTemplate, 'name' | 'column_mapping'> {
   const name = String(body.name ?? '').trim()
   if (!name) throw bad('name_required', 'name is required')
-  const column_mapping = ((body.column_mapping ?? []) as PayrollExportTemplate['column_mapping']).map((c) => ({ ...c, their_column: c.their_column.trim() }))
+  const column_mapping = ((body.column_mapping ?? []) as NonNullable<PayrollExportTemplate['column_mapping']>).map((c) => ({ ...c, their_column: c.their_column.trim() }))
   const labels = column_mapping.map((c) => c.their_column)
   if (labels.length === 0 || labels.includes('') || new Set(labels).size < labels.length) throw bad('template_columns_invalid', 'every column needs a name of its own')
   const clientId = self?.client_id ?? body.client_id
@@ -1000,8 +1001,8 @@ on('POST', '/reports/share-audit', () => null)
 on('GET', '/reports/payroll/export', ({ query }) => {
   requireRoles('admin', 'supervisor', 'hr')
   const tmpl = byId(payrollTemplates(), query.template_id)
-  const header = tmpl.column_mapping.map((c) => c.their_column)
-  const rows = [tmpl.column_mapping.map((c) => SAMPLE_ROW[c.our_field] ?? 0)]
+  const header = (tmpl.column_mapping ?? []).map((c) => c.their_column)
+  const rows = [(tmpl.column_mapping ?? []).map((c) => SAMPLE_ROW[c.our_field] ?? 0)]
   return Object.assign(tmpl.format === 'xlsx' ? xlsxBlob('Payroll', header, rows) : csvBlob(header, rows), { __file: `payroll-${query.period}.${tmpl.format}` })
 })
 on('POST', '/notifications/log/:id/retry', ({ params }) => {
@@ -1179,10 +1180,10 @@ function demoFlags(): FlagRow[] {
       })
     }
   }
-  for (const r of w.attendance) add('attendance', r.id, r.site_id, r.guard_id, r.clock_in_at ?? r.created_at, r.flags)
-  for (const r of w.sos) add('sos', r.id, r.site_id, r.guard_id, r.fired_at, r.flags)
-  for (const r of w.incidents) add('incident', r.id, r.site_id, r.guard_id, r.occurred_at ?? r.created_at, r.flags)
-  for (const r of w.sessions) add('session', r.id, r.site_id, r.guard_id, r.started_at, r.flags)
+  for (const r of w.attendance) add('attendance', r.id, r.site_id, r.guard_id, r.clock_in_at ?? r.created_at, r.flags ?? [])
+  for (const r of w.sos) add('sos', r.id, r.site_id, r.guard_id, r.fired_at, r.flags ?? [])
+  for (const r of w.incidents) add('incident', r.id, r.site_id, r.guard_id, r.occurred_at ?? r.created_at, r.flags ?? [])
+  for (const r of w.sessions) add('session', r.id, r.site_id, r.guard_id, r.started_at, r.flags ?? [])
   for (const r of w.scans) {
     const ses = w.sessions.find((x) => x.id === r.session_id)
     if (ses) add('scan', r.id, ses.site_id, r.guard_id, r.scanned_at, r.flags)
@@ -1309,7 +1310,7 @@ function effective<T extends { id: string; type: string; severity: string; descr
   const out: Record<string, unknown> = { ...i, amended: false }
   for (const a of w.amendments.filter((x) => x.incident_id === i.id).sort((x, y) => x.created_at.localeCompare(y.created_at))) {
     out.amended = true
-    for (const [k, v] of Object.entries(a.changes)) {
+    for (const [k, v] of Object.entries(a.changes as Record<string, string>)) {
       if (out[`original_${k}`] === undefined && (i as Record<string, unknown>)[k] !== v) out[`original_${k}`] = (i as Record<string, unknown>)[k]
       out[k] = v
     }

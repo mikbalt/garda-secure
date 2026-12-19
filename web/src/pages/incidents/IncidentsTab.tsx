@@ -18,7 +18,7 @@ import { ChipGroup, DateRangeFilter, Meta, Segmented } from '../patrol/kit'
 import { IncidentDrawer } from './IncidentDrawer'
 import { KNOWN_TYPES, SEVERITIES, WORKFLOW, sevBar } from './constants'
 import { defaultIncidentFilter, type IncidentFilterValue } from './incidentFilter'
-import type { Incident, Site } from '../../types'
+import type { Incident, Severity, Site } from '../../types'
 
 const MAX_DAYS = 366
 /** Incidents per page (the API allows up to 1000). */
@@ -26,7 +26,7 @@ export const INCIDENT_PAGE = 50
 
 function IncidentRow({ inc, tz, onOpen }: { inc: Incident; tz: string; onOpen: () => void }) {
   const { t, lang } = useI18n()
-  const photos = inc.photo_object_keys.length
+  const photos = (inc.photo_object_keys ?? []).length
   return (
     <li>
       <button
@@ -34,7 +34,7 @@ function IncidentRow({ inc, tz, onOpen }: { inc: Incident; tz: string; onOpen: (
         onClick={onOpen}
         className="group relative flex w-full items-start gap-4 px-5 py-3.5 pl-6 text-left transition-colors hover:bg-gray-50/80 focus:outline-none focus-visible:bg-gray-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
       >
-        <span className={`absolute inset-y-2.5 left-0 w-1 rounded-r-full ${sevBar[inc.severity] ?? sevBar.low}`} aria-hidden="true" />
+        <span className={`absolute inset-y-2.5 left-0 w-1 rounded-r-full ${sevBar[inc.severity as Severity] ?? sevBar.low}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-gray-900">{incidentTypeLabel(lang, inc.type)}</p>
