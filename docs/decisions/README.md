@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-159. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-160. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -170,4 +170,5 @@ The next free number is D-159. Numbers never used for a decision: D-139. After a
 | [D-155](D-155-per-kind-outbox-rules-live-in-an-outboxpolicy-registered-by.md) | Per-kind outbox rules live in an OutboxPolicy registered by the feature layer (TAQ-95) | Accepted | 2026-12-19 |  |
 | [D-156](D-156-chain-verification-runs-hourly-per-site-slos-are-api-99-5.md) | Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability) | Accepted | 2026-12-19 |  |
 | [D-157](D-157-every-tablet-create-is-one-insert-or-get-on-the-tablets-id.md) | Every tablet create is one insert-or-get on the tablet's id (TAQ-77) | Accepted | 2026-12-19 |  |
-| [D-158](D-158-web-api-calls-and-query-keys-live-in-src-api-resources.md) | Web API calls and query keys live in `src/api/resources` (TAQ-100) | Accepted | 2026-12-19 |  |
+| [D-158](D-158-web-api-calls-and-query-keys-live-in-src-api-resources.md) | Web API calls and query keys live in `src/api/resources` (TAQ-100) | Accepted | 2026-12-19 | amended by [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md) |
+| [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md) | Web API resources: the lint as built, resource tests and key rule K4 (amends D-158) | Accepted | 2026-12-20 | amends [D-158](D-158-web-api-calls-and-query-keys-live-in-src-api-resources.md) |
