@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:securepatrol/core/api/api_client.dart';
 import 'package:securepatrol/core/database/local_db.dart';
 import 'package:securepatrol/core/database/sync_service.dart';
+import 'package:securepatrol/features/outbox_policies.dart';
 import 'package:securepatrol/shared/models/wire.g.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -36,6 +37,7 @@ void main() {
   Outbox outboxWith(FakeApi api, {Stream<List<ConnectivityResult>>? connectivity, void Function(String)? onDeviceDenied, void Function(String)? onGuardTokenInvalid, int maxAttempts = 50}) => Outbox(
         db,
         api,
+        policies: fieldOutboxPolicies,
         connectivity: connectivity ?? const Stream<List<ConnectivityResult>>.empty(),
         tick: const Duration(hours: 1),
         onDeviceDenied: onDeviceDenied,
