@@ -129,7 +129,7 @@ function ChannelCard<K extends Channel>({ channel, initial, all }: { channel: K;
   const Icon = CHANNEL_ICON[channel]
 
   const save = useMutation({
-    mutationFn: () => channelSettings.save(qc.getQueryData(channelSettings.key) ?? all, part, values),
+    mutationFn: () => channelSettings.save(qc.getQueryData(channelSettings.get().queryKey) ?? all, part, values),
     onSuccess: (saved) => {
       toast.success(t('common.saved'))
       qc.setQueryData(channelSettings.key, saved)

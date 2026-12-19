@@ -17,7 +17,7 @@ export const pushApi = {
     return Array.isArray(rows) ? (rows as PushSubscriptionRow[]) : []
   },
   create: (body: CreatePushSubscription) => apiClient.post<{ id: string }>('/push/subscriptions', body).then((r) => r.data),
-  remove: (id: string) => apiClient.delete(`/push/subscriptions/${encodeURIComponent(id)}`).then((r) => r.data),
+  remove: (id: string) => apiClient.delete<void>(`/push/subscriptions/${encodeURIComponent(id)}`).then((r) => r.data),
   savePreferences: (events: Record<string, boolean>) => apiClient.put<PushPreferences>('/push/preferences', { events }).then((r) => r.data),
   test: (lang: string) => apiClient.post<PushTestResult>('/push/test', { lang }).then((r) => r.data),
 }
