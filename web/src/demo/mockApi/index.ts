@@ -4,6 +4,7 @@
  * config.demo is on, so it never ships in the normal request path.
  *
  * Each resource file registers its routes when imported.
+ * Import order is route priority: the adapter answers with the first match.
  */
 import './me'
 import './sites'
