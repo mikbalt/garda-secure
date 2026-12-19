@@ -1,0 +1,58 @@
+# Unit tests for the SLO burn-rate alerts: promtool test rules prometheus/alerts_test.yml (from infra/).
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+
+tests:
+  # 10 % of API requests fail (budget 0.5 %): both burn-rate windows fire.
+  # /health failing is a probe, not an API request, and must not count.
+  - interval: 1m
+    input_series:
+      - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="200"}'
+        values: '0+90x120'
+      - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="500"}'
+        values: '0+10x120'
+      - series: 'sp_http_requests_total{method="GET",route="/health",status="503"}'
+        values: '0+1000x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: APIAvailabilityBurnRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: API 5xx rate burns the 30-day error budget 14x too fast (gone in ~2 days)
+              description: Check the API log and the Overview dashboard (5xx ratio, SLO error budget).
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: API 5xx rate burns the 30-day error budget 6x too fast (gone in ~5 days)
+
+  # Only the probe fails: no API burn.
+  - interval: 1m
+    input_series:
+      - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="200"}'
+        values: '0+100x120'
+      - series: 'sp_http_requests_total{method="GET",route="/health",status="503"}'
+        values: '0+1000x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: APIAvailabilityBurnRate
+        exp_alerts: []
+
+  # Half of SOS deliveries take longer than 60 s (budget 1 %).
+  - interval: 1m
+    input_series:
+      - series: 'sp_sos_delivery_seconds_bucket{channel="email",le="60.0"}'
+        values: '0+1x120'
+      - series: 'sp_sos_delivery_seconds_count{channel="email"}'
+        values: '0+2x120'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: SOSDeliveryBurnRate
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: SOS alerts are reaching recipients later than 60 s far too often
+              description: Check the notification worker, SMTP/WhatsApp and the sos queue depth.
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: More than 6 % of SOS deliveries over 6 h took longer than 60 s
