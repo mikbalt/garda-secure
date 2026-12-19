@@ -49,6 +49,7 @@ const UNCONVERTED = [
   'src/pages/patrol/SessionDrawer.tsx',
   'src/pages/patrol/SessionsTab.tsx',
   'src/pages/patrol/plan/FloorplansCard.tsx',
+  'src/pages/patrol/plan/PlanImage.tsx',
   'src/pages/patrol/plan/floorplans.ts',
   'src/pages/reports/ComplianceReport.tsx',
   'src/pages/reports/DailyReport.tsx',
@@ -101,16 +102,26 @@ export default tseslint.config(
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/api/**', 'src/demo/**', 'src/bootstrap/**', 'src/test/**', '**/*.test.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{
-        group: ['**/api/client', '**/api/paging'],
-        importNames: ['default', 'apiGet', 'apiGetPage'],
-        message: 'Call the API through src/api/resources (TAQ-100).',
-      }] }],
+      'no-restricted-imports': ['error', {
+        paths: [{ name: 'axios', allowTypeImports: true, message: 'Call the API through src/api/resources (TAQ-100).' }],
+        patterns: [{
+          group: ['**/api/client', '**/api/client.ts', '**/api/client.js', '**/api/paging', '**/api/paging.ts', '**/api/paging.js'],
+          importNames: ['default', 'apiGet', 'apiGetPage'],
+          message: 'Call the API through src/api/resources (TAQ-100).',
+        }],
+      }],
       'no-restricted-syntax': ['error',
         { selector: "CallExpression[callee.name='fetch']", message: 'Call the API through src/api/resources (TAQ-100).' },
-        { selector: "Property[key.name='queryKey'] > ArrayExpression", message: 'Build query keys in src/api/resources (TAQ-100).' },
+        { selector: "MemberExpression[property.name='fetch'][object.name=/^(window|globalThis|self)$/]", message: 'Call the API through src/api/resources (TAQ-100).' },
+        // Only resource keys pass: x.key, x.site(id), x.list().queryKey.
+        {
+          selector: "Property[key.name='queryKey']:not([value.type='MemberExpression']):not([value.type='CallExpression'][value.callee.type='MemberExpression'])",
+          message: 'Build query keys in src/api/resources (TAQ-100).',
+        },
       ],
     },
   },
+  // Uses axios.isAxiosError as a value to map API errors.
+  { files: ['src/i18n/errors.ts'], rules: { 'no-restricted-imports': 'off' } },
   { files: UNCONVERTED, rules: { 'no-restricted-imports': 'off', 'no-restricted-syntax': 'off' } },
 )
