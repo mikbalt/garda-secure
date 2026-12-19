@@ -1,5 +1,5 @@
 // Command garda-host-agent is the host-side updater daemon for a GARDA install
-// (design note sections 2.1 / 2.1.5). This PR 1 ships the skeleton only:
+// (design note docs/design-taq-37-host-agent.md sections 2.1 / 2.1.5). This PR 1 ships the skeleton only:
 // unix-socket listener, inotify watcher on the request directory, and the
 // state machine with Idle as the only implemented state. PRs 2-5 fill the
 // Planned, Pulling, Verifying, Backing_Up, Applying and Rolling_Back branches.

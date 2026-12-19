@@ -1,7 +1,7 @@
 ---
 status: Accepted
 date: 2026-12-09
-supersedes: []
+supersedes: [D-111]
 superseded_by: []
 amends: []
 amended_by: []
