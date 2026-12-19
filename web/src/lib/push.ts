@@ -4,7 +4,8 @@
  * `public/sw.js`, API `/push/*`). Pure helpers are exported for tests; the
  * flows take the API as a parameter so tests can fake it.
  */
-import apiClient, { apiErrorStatus, apiGet } from '../api/client'
+import { apiErrorStatus } from '../api/client'
+import { pushApi } from '../api/resources/push'
 import { config } from '../config'
 import type { CreatePushSubscription, PushConfig, PushSubscriptionRow } from '../types/push'
 
@@ -181,24 +182,12 @@ export function safeAppPath(url: unknown): string {
 
 // ── API ──────────────────────────────────────────────────────────────────────
 
+/** The part of `pushApi` (api/resources/push) the flows use; tests pass a fake. */
 export interface PushApi {
   create(body: CreatePushSubscription): Promise<{ id: string }>
   remove(id: string): Promise<void>
   list(): Promise<PushSubscriptionRow[]>
 }
-
-export const pushApi: PushApi = {
-  create: async (body) => (await apiClient.post<{ id: string }>('/push/subscriptions', body)).data,
-  remove: async (id) => {
-    await apiClient.delete(`/push/subscriptions/${encodeURIComponent(id)}`)
-  },
-  list: async () => {
-    const rows = await apiGet<unknown>('/push/subscriptions')
-    return Array.isArray(rows) ? (rows as PushSubscriptionRow[]) : []
-  },
-}
-
-export const fetchPushConfig = () => apiGet<PushConfig>('/push/config')
 
 // ── browser side ─────────────────────────────────────────────────────────────
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, RotateCw } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { notifications, type NotificationScope } from '../../api/resources/notifications'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Select } from '../../components/ui/Form'
@@ -34,7 +34,6 @@ const chipTone: Record<Filter, string> = {
  */
 export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
   const ops = mode === 'ops'
-  const base = ops ? '/notifications/ops-log' : '/notifications/log'
   const { t, lang } = useI18n()
   const { sites, site } = useSite()
   const qc = useQueryClient()
@@ -43,19 +42,16 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
   const [status, setStatus] = useState<Filter>('')
   const [siteFilter, setSiteFilter] = useState('')
   const tz = site?.timezone ?? 'Asia/Jakarta'
+  const scope: NotificationScope = ops ? { ops: true } : { siteId: siteFilter }
 
   // The latest 200 deliveries; status chips filter (and count) client-side.
-  const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ops ? ['ops-log'] : ['notification-log', siteFilter],
-    queryFn: () => apiGet<NotificationLogEntry[]>(base, ops ? { limit: 200 } : { site_id: siteFilter, limit: 200 }),
-    refetchInterval: 30_000,
-  })
+  const { data, isLoading, error, refetch, isFetching } = useQuery({ ...notifications.log(scope), refetchInterval: 30_000 })
 
   const retry = useMutation({
-    mutationFn: (id: string) => apiClient.post(`${base}/${id}/retry`),
+    mutationFn: (id: string) => notifications.retry(scope, id),
     onSuccess: () => {
       toast.success(t('log.retried'))
-      qc.invalidateQueries({ queryKey: ops ? ['ops-log'] : ['notification-log'] })
+      qc.invalidateQueries({ queryKey: notifications.logKey(scope) })
     },
     onError,
   })

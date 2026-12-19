@@ -1,16 +1,13 @@
 import { useId } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { SlidersHorizontal } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
 import { Card, EmptyState, ErrorState, Notice } from '../../components/ui/States'
 import { useErrorToast } from '../../components/toast/context'
-import { PUSH_KEYS } from '../../hooks/usePush'
+import { pushApi } from '../../api/resources/push'
 import { useI18n, translateMaybe } from '../../i18n/context'
 import { IconTile } from '../settings/kit'
 import { PUSH_EVENT_ICON, groupAvailable } from './events'
 import type { PushPreferences } from '../../types/push'
-
-const SAVE_KEY = ['push', 'preferences', 'save'] as const
 
 function humanise(ev: string) {
   return ev.replace(/[_-]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
@@ -63,24 +60,24 @@ export function Preferences({ hasDevice }: { hasDevice: boolean }) {
   const { t } = useI18n()
   const qc = useQueryClient()
   const onError = useErrorToast()
-  const q = useQuery({ queryKey: PUSH_KEYS.preferences, queryFn: () => apiGet<PushPreferences>('/push/preferences') })
+  const q = useQuery(pushApi.preferences())
 
   const save = useMutation({
-    mutationKey: SAVE_KEY,
-    mutationFn: async (events: Record<string, boolean>) => (await apiClient.put<PushPreferences>('/push/preferences', { events })).data,
+    mutationKey: pushApi.savePreferencesKey,
+    mutationFn: pushApi.savePreferences,
     onMutate: async (events) => {
-      await qc.cancelQueries({ queryKey: PUSH_KEYS.preferences })
-      const prev = qc.getQueryData<PushPreferences>(PUSH_KEYS.preferences)
-      if (prev) qc.setQueryData<PushPreferences>(PUSH_KEYS.preferences, { ...prev, events: { ...prev.events, ...events } })
+      await qc.cancelQueries({ queryKey: pushApi.preferences().queryKey })
+      const prev = qc.getQueryData<PushPreferences>(pushApi.preferences().queryKey)
+      if (prev) qc.setQueryData<PushPreferences>(pushApi.preferences().queryKey, { ...prev, events: { ...prev.events, ...events } })
       return { prev }
     },
     onError: (err, _events, ctx) => {
-      if (ctx?.prev) qc.setQueryData(PUSH_KEYS.preferences, ctx.prev)
+      if (ctx?.prev) qc.setQueryData(pushApi.preferences().queryKey, ctx.prev)
       onError(err)
     },
     onSuccess: (data) => {
       // A later toggle may still be in flight: keep its optimistic value until it answers.
-      if (data?.events && qc.isMutating({ mutationKey: SAVE_KEY }) <= 1) qc.setQueryData(PUSH_KEYS.preferences, data)
+      if (data?.events && qc.isMutating({ mutationKey: pushApi.savePreferencesKey }) <= 1) qc.setQueryData(pushApi.preferences().queryKey, data)
     },
   })
 

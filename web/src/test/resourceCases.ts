@@ -37,7 +37,7 @@ export function testResource(client: AxiosInstance, cases: Case[]) {
         method: config.method!.toUpperCase() as Sent['method'],
         url: config.url!,
         params: config.params,
-        // FormData has no own fields, so toEqual would match any two: compare its entries instead.
+        // Expected bodies are literal entries, not the form passed in, so in-place changes are caught, independent of the DOM's FormData.
         body: config.data instanceof FormData ? [...config.data.entries()] : typeof config.data === 'string' ? JSON.parse(config.data) : config.data,
       })
       return { status: 200, statusText: 'OK', data: reply.data, headers: reply.headers ?? {}, config } as AxiosResponse

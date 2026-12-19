@@ -100,6 +100,7 @@ export const sos = {
 export const defects = {
   key: ['defects'] as const,
   site: (siteId: string) => [...defects.key, siteId] as const,
+  /** Up to 1000 reports: the API maximum per request; more is unusual for one site's board. */
   board: (siteId: string) =>
     queryOptions({ queryKey: [...defects.site(siteId), 'board'] as const, queryFn: () => apiGetPage<DefectReport>('/defects', { site_id: siteId, limit: 1000 }) }),
   setStatus: (id: string, status: WorkflowStatus) => apiClient.put<DefectReport>(`/defects/${id}/status`, { status }).then((r) => r.data),

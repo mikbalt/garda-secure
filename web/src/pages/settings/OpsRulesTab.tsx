@@ -7,5 +7,5 @@ import { RuleBoard } from './RuleBoard'
  * without a site.
  */
 export function OpsRulesTab() {
-  return <RuleBoard endpoint="/notifications/ops-rules" cacheKey={['ops-rules']} emptyStateHint={() => 'plat.opsNobody'} />
+  return <RuleBoard emptyStateHint={() => 'plat.opsNobody'} />
 }

@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Activity, BellRing, Briefcase, Building2, DatabaseBackup, History, Send, ServerCog, Settings2, Siren, Tablet, Wallet, type LucideIcon } from 'lucide-react'
-import { apiGet } from '../api/client'
 import { devices as devicesApi } from '../api/resources/devices'
+import { notifications } from '../api/resources/notifications'
 import { PageHeader } from '../components/ui/States'
 import { useAuth } from '../hooks/useAuth'
 import { useMe } from '../hooks/useMe'
@@ -20,7 +20,6 @@ import { BackupsTab } from './settings/BackupsTab'
 import { SystemStatusTab } from './settings/SystemStatusTab'
 import { OpsRulesTab } from './settings/OpsRulesTab'
 import { PlatformInfo } from './settings/PlatformInfo'
-import type { NotificationLogEntry } from '../types'
 
 type TabKey = 'sites' | 'clients' | 'devices' | 'rules' | 'log' | 'channels' | 'ops' | 'opslog' | 'backups' | 'system' | 'platform' | 'payroll'
 
@@ -176,18 +175,8 @@ export default function Settings() {
   )
 
   const devices = useQuery({ ...devicesApi.list(), refetchInterval: 60_000, enabled: realm })
-  const failed = useQuery({
-    queryKey: ['notification-log', 'failed-count'],
-    queryFn: () => apiGet<NotificationLogEntry[]>('/notifications/log', { status: 'failed', limit: 200 }),
-    refetchInterval: 60_000,
-    enabled: realm,
-  })
-  const opsFailed = useQuery({
-    queryKey: ['ops-log', 'failed-count'],
-    queryFn: () => apiGet<NotificationLogEntry[]>('/notifications/ops-log', { status: 'failed', limit: 200 }),
-    refetchInterval: 60_000,
-    enabled: platform,
-  })
+  const failed = useQuery({ ...notifications.failed(false), refetchInterval: 60_000, enabled: realm })
+  const opsFailed = useQuery({ ...notifications.failed(true), refetchInterval: 60_000, enabled: platform })
   const badges: Partial<Record<TabKey, { n: number; tone: 'amber' | 'red' }>> = {
     devices: { n: (devices.data ?? []).filter((d) => d.status === 'pending').length, tone: 'amber' },
     log: { n: (failed.data ?? []).filter((l) => l.status === 'failed').length, tone: 'red' },

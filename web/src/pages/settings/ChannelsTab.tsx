@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, CircleDashed, Info, Send } from 'lucide-react'
-import apiClient, { apiErrorCode, apiGet } from '../../api/client'
+import { apiErrorCode } from '../../api/client'
+import { channelSettings } from '../../api/resources/notifications'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -59,7 +60,7 @@ function TestModal({ channel, onClose }: { channel: Channel; onClose: () => void
   const [recipient, setRecipient] = useState('')
   const [err, setErr] = useState('')
   const send = useMutation({
-    mutationFn: (r: string) => apiClient.post('/settings/channels/test', { channel, recipient: r }),
+    mutationFn: (r: string) => channelSettings.test(channel, r),
     onSuccess: () => {
       toast.success(t('ch.testSent'))
       onClose()
@@ -128,13 +129,10 @@ function ChannelCard<K extends Channel>({ channel, initial, all }: { channel: K;
   const Icon = CHANNEL_ICON[channel]
 
   const save = useMutation({
-    mutationFn: async () => {
-      const current = qc.getQueryData<ChannelSettings>(['channels']) ?? all
-      return (await apiClient.put<ChannelSettings>('/settings/channels', { ...current, [part]: values })).data
-    },
+    mutationFn: () => channelSettings.save(qc.getQueryData(channelSettings.key) ?? all, part, values),
     onSuccess: (saved) => {
       toast.success(t('common.saved'))
-      qc.setQueryData(['channels'], saved)
+      qc.setQueryData(channelSettings.key, saved)
       setValues({ ...(saved[part] as unknown as Record<string, string>) })
       setSecretErr('')
     },
@@ -242,10 +240,7 @@ function ChannelCard<K extends Channel>({ channel, initial, all }: { channel: K;
 /** SMTP + WhatsApp channel settings (install-wide, D-005). Secrets come back as ********. */
 export function ChannelsTab() {
   const { t } = useI18n()
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['channels'],
-    queryFn: () => apiGet<ChannelSettings>('/settings/channels'),
-  })
+  const { data, isLoading, error, refetch } = useQuery(channelSettings.get())
   const all: ChannelSettings | undefined = data ? { smtp: { ...EMPTY.smtp, ...data.smtp }, whatsapp: { ...EMPTY.whatsapp, ...data.whatsapp } } : undefined
 
   return (
