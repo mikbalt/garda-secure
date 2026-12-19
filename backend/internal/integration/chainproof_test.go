@@ -165,32 +165,31 @@ func TestChainBundleDetectsTamperingInTheDatabase(t *testing.T) {
 	rt := rolePool(t, "sp_runtime")
 	s, key := newSigner(t)
 	pin := pubID(key)
-	noTriggers := func(q ...string) []string {
-		return append(append([]string{`ALTER TABLE record_chain DISABLE TRIGGER USER`, `ALTER TABLE record_chain_heads DISABLE TRIGGER USER`}, q...),
-			`ALTER TABLE record_chain ENABLE TRIGGER USER`, `ALTER TABLE record_chain_heads ENABLE TRIGGER USER`)
+	noTriggers := func(t *testing.T, q ...string) {
+		withTriggerDisabled(t, pool, []string{"record_chain", "record_chain_heads"}, func() { ownerExec(t, pool, q...) })
 	}
 	cases := []struct {
 		name   string
-		tamper func(ids map[string]string, site string) []string
+		tamper func(t *testing.T, ids map[string]string, site string)
 		code   int
 		reason string
 		kind   string // "" = not checked
 		seq    int64  // 0 = not checked
 	}{
-		{"edited record", func(ids map[string]string, _ string) []string {
-			return []string{`UPDATE attendance_records SET status = 'absent' WHERE id = '` + ids["attendance"] + `'`}
+		{"edited record", func(t *testing.T, ids map[string]string, _ string) {
+			ownerExec(t, pool, `UPDATE attendance_records SET status = 'absent' WHERE id = '`+ids["attendance"]+`'`)
 		}, chainproof.CodeChain, "record modified", "attendance", 3},
-		{"deleted record", func(ids map[string]string, _ string) []string {
-			return []string{`DELETE FROM checkpoint_scans WHERE id = '` + ids["scan"] + `'`}
+		{"deleted record", func(t *testing.T, ids map[string]string, _ string) {
+			ownerExec(t, pool, `DELETE FROM checkpoint_scans WHERE id = '`+ids["scan"]+`'`)
 		}, chainproof.CodeChain, "record deleted", "scan", 1},
-		{"edited chain entry", func(_ map[string]string, site string) []string {
-			return noTriggers(`UPDATE record_chain SET origin = 'backfill' WHERE site_id = '` + site + `' AND seq = 2`)
+		{"edited chain entry", func(t *testing.T, _ map[string]string, site string) {
+			noTriggers(t, `UPDATE record_chain SET origin = 'backfill' WHERE site_id = '`+site+`' AND seq = 2`)
 		}, chainproof.CodeChain, "entry content", "", 2},
-		{"deleted chain entry", func(_ map[string]string, site string) []string {
-			return noTriggers(`DELETE FROM record_chain WHERE site_id = '` + site + `' AND seq = 2`)
+		{"deleted chain entry", func(t *testing.T, _ map[string]string, site string) {
+			noTriggers(t, `DELETE FROM record_chain WHERE site_id = '`+site+`' AND seq = 2`)
 		}, chainproof.CodeChain, "entry missing", "", 2},
-		{"deleted newest entry (the incident goes back to its older state)", func(_ map[string]string, site string) []string {
-			return noTriggers(`DELETE FROM record_chain WHERE site_id = '`+site+`' AND seq = 5`,
+		{"deleted newest entry (the incident goes back to its older state)", func(t *testing.T, _ map[string]string, site string) {
+			noTriggers(t, `DELETE FROM record_chain WHERE site_id = '`+site+`' AND seq = 5`,
 				`UPDATE record_chain_heads h SET last_seq = c.seq, last_hash = c.entry_hash FROM record_chain c WHERE h.site_id = '`+site+`' AND c.site_id = h.site_id AND c.seq = 4`)
 		}, chainproof.CodeChain, "record modified", "incident", 2}, // the unit test covers the bare dropped tail
 	}
@@ -203,7 +202,7 @@ func TestChainBundleDetectsTamperingInTheDatabase(t *testing.T) {
 			if r := verifyExport(t, rt, site.site, pin); r.Status != chainproof.StatusValid {
 				t.Fatalf("before tampering: %s %+v", r.Status, r.Break)
 			}
-			ownerExec(t, pool, tc.tamper(ids, site.site)...)
+			tc.tamper(t, ids, site.site)
 			r := verifyExport(t, rt, site.site, pin)
 			if r.Status != chainproof.StatusBroken || r.Code() != tc.code || r.Break == nil || !strings.Contains(r.Break.Reason, tc.reason) {
 				t.Fatalf("after tampering: %s code %d %+v", r.Status, r.Code(), r.Break)
@@ -298,16 +297,18 @@ func TestChainBundleRangeByCheckpoint(t *testing.T) {
 		t.Fatalf("valid data: range %s (%d entries), full %s (%d)", p.Status, p.Entries, f.Status, f.Entries)
 	}
 	// An entry inside the range: both find it, at the same seq.
-	ownerExec(t, pool, `ALTER TABLE record_chain DISABLE TRIGGER USER`,
-		`UPDATE record_chain SET origin = 'backfill' WHERE site_id = '`+site.site+`' AND seq = 5`, `ALTER TABLE record_chain ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
+		ownerExec(t, pool, `UPDATE record_chain SET origin = 'backfill' WHERE site_id = '`+site.site+`' AND seq = 5`)
+	})
 	p, f := part(), full()
 	if p.Break == nil || f.Break == nil || p.Break.Seq != 5 || f.Break.Seq != 5 || p.Code() != f.Code() {
 		t.Fatalf("edit at 5: range %+v, full %+v", p.Break, f.Break)
 	}
 	// An entry before the checkpoint is not in this range's proof; the full check finds it.
-	ownerExec(t, pool, `ALTER TABLE record_chain DISABLE TRIGGER USER`,
-		`UPDATE record_chain SET origin = 'live' WHERE site_id = '`+site.site+`' AND seq = 5`,
-		`UPDATE record_chain SET origin = 'backfill' WHERE site_id = '`+site.site+`' AND seq = 2`, `ALTER TABLE record_chain ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
+		ownerExec(t, pool, `UPDATE record_chain SET origin = 'live' WHERE site_id = '`+site.site+`' AND seq = 5`,
+			`UPDATE record_chain SET origin = 'backfill' WHERE site_id = '`+site.site+`' AND seq = 2`)
+	})
 	if p := part(); p.Status != chainproof.StatusValid {
 		t.Fatalf("edit before the checkpoint: range %s %+v", p.Status, p.Break)
 	}

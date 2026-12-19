@@ -63,15 +63,13 @@ func resetKeyring(t *testing.T) {
 	t.Helper()
 	ctx := context.Background()
 	pool := chainPool(t)
-	for _, q := range []string{
-		`ALTER TABLE signed_heads DISABLE TRIGGER USER`, `ALTER TABLE keyring DISABLE TRIGGER USER`,
-		`DELETE FROM signed_heads`, `DELETE FROM keyring`,
-		`ALTER TABLE signed_heads ENABLE TRIGGER USER`, `ALTER TABLE keyring ENABLE TRIGGER USER`,
-	} {
-		if _, err := pool.Exec(ctx, q); err != nil {
-			t.Fatal(err)
+	withTriggerDisabled(t, pool, []string{"signed_heads", "keyring"}, func() {
+		for _, q := range []string{`DELETE FROM signed_heads`, `DELETE FROM keyring`} {
+			if _, err := pool.Exec(ctx, q); err != nil {
+				t.Fatal(err)
+			}
 		}
-	}
+	})
 }
 
 func pubID(k ed25519.PrivateKey) string { return signer.KeyID(k.Public().(ed25519.PublicKey)) }
@@ -159,21 +157,17 @@ func TestSignerRefusesLowerSeq(t *testing.T) {
 func dropNewestEntry(t *testing.T, pool *pgxpool.Pool, site string) {
 	t.Helper()
 	ctx := context.Background()
-	for _, q := range []string{
-		`ALTER TABLE record_chain DISABLE TRIGGER USER`, `ALTER TABLE record_chain_heads DISABLE TRIGGER USER`,
-		`DELETE FROM record_chain WHERE site_id = $1 AND seq = (SELECT max(seq) FROM record_chain WHERE site_id = $1)`,
-		`UPDATE record_chain_heads h SET last_seq = c.seq, last_hash = c.entry_hash FROM record_chain c
-		  WHERE h.site_id = $1 AND c.site_id = h.site_id AND c.seq = (SELECT max(seq) FROM record_chain WHERE site_id = $1)`,
-		`ALTER TABLE record_chain ENABLE TRIGGER USER`, `ALTER TABLE record_chain_heads ENABLE TRIGGER USER`,
-	} {
-		var args []any
-		if strings.Contains(q, "$1") {
-			args = []any{site}
+	withTriggerDisabled(t, pool, []string{"record_chain", "record_chain_heads"}, func() {
+		for _, q := range []string{
+			`DELETE FROM record_chain WHERE site_id = $1 AND seq = (SELECT max(seq) FROM record_chain WHERE site_id = $1)`,
+			`UPDATE record_chain_heads h SET last_seq = c.seq, last_hash = c.entry_hash FROM record_chain c
+			  WHERE h.site_id = $1 AND c.site_id = h.site_id AND c.seq = (SELECT max(seq) FROM record_chain WHERE site_id = $1)`,
+		} {
+			if _, err := pool.Exec(ctx, q, site); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if _, err := pool.Exec(ctx, q, args...); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 }
 
 func TestSignerRefusesConflictingHashAtSignedSeq(t *testing.T) {
@@ -186,20 +180,16 @@ func TestSignerRefusesConflictingHashAtSignedSeq(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Entry 3 is replaced by a different one with the same seq (head follows).
-	for _, q := range []string{
-		`ALTER TABLE record_chain DISABLE TRIGGER USER`, `ALTER TABLE record_chain_heads DISABLE TRIGGER USER`,
-		`UPDATE record_chain SET entry_hash = '\xdeadbeef' WHERE site_id = $1 AND seq = 3`,
-		`UPDATE record_chain_heads SET last_hash = '\xdeadbeef' WHERE site_id = $1`,
-		`ALTER TABLE record_chain ENABLE TRIGGER USER`, `ALTER TABLE record_chain_heads ENABLE TRIGGER USER`,
-	} {
-		var args []any
-		if strings.Contains(q, "$1") {
-			args = []any{site.site}
+	withTriggerDisabled(t, pool, []string{"record_chain", "record_chain_heads"}, func() {
+		for _, q := range []string{
+			`UPDATE record_chain SET entry_hash = '\xdeadbeef' WHERE site_id = $1 AND seq = 3`,
+			`UPDATE record_chain_heads SET last_hash = '\xdeadbeef' WHERE site_id = $1`,
+		} {
+			if _, err := pool.Exec(ctx, q, site.site); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if _, err := pool.Exec(ctx, q, args...); err != nil {
-			t.Fatal(err)
-		}
-	}
+	})
 	if _, err := s.SignSite(ctx, site.site, "hourly"); !errors.Is(err, signer.ErrConflict) {
 		t.Fatalf("conflicting head: err = %v, want ErrConflict", err)
 	}
@@ -248,23 +238,23 @@ func TestSignedHeadsDetectRewrittenPast(t *testing.T) {
 func rewriteAndRechain(t *testing.T, pool *pgxpool.Pool, site, inc string) {
 	t.Helper()
 	ctx := context.Background()
-	for _, q := range []struct {
-		sql  string
-		args []any
-	}{
-		{sql: `ALTER TABLE record_chain DISABLE TRIGGER USER`}, {sql: `ALTER TABLE record_chain_heads DISABLE TRIGGER USER`},
-		{`UPDATE incidents SET description = 'nothing happened' WHERE id = $1`, []any{inc}},
-		{`DELETE FROM record_chain WHERE site_id = $1`, []any{site}}, {`DELETE FROM record_chain_heads WHERE site_id = $1`, []any{site}},
-		{`SELECT chain_append(kind, record_id, 'live') FROM (
-		   SELECT * FROM (
-		     SELECT 'scan' AS kind, s.id AS record_id, 1 AS o, s.received_at AS ts FROM checkpoint_scans s JOIN routes r ON r.id = s.route_id WHERE r.site_id = $1
-		     UNION ALL SELECT 'incident', id, 2, created_at FROM incidents WHERE site_id = $1) u ORDER BY o, ts OFFSET 0) x`, []any{site}},
-		{sql: `ALTER TABLE record_chain ENABLE TRIGGER USER`}, {sql: `ALTER TABLE record_chain_heads ENABLE TRIGGER USER`},
-	} {
-		if _, err := pool.Exec(ctx, q.sql, q.args...); err != nil {
-			t.Fatalf("%s: %v", q.sql, err)
+	withTriggerDisabled(t, pool, []string{"record_chain", "record_chain_heads"}, func() {
+		for _, q := range []struct {
+			sql  string
+			args []any
+		}{
+			{`UPDATE incidents SET description = 'nothing happened' WHERE id = $1`, []any{inc}},
+			{`DELETE FROM record_chain WHERE site_id = $1`, []any{site}}, {`DELETE FROM record_chain_heads WHERE site_id = $1`, []any{site}},
+			{`SELECT chain_append(kind, record_id, 'live') FROM (
+			   SELECT * FROM (
+			     SELECT 'scan' AS kind, s.id AS record_id, 1 AS o, s.received_at AS ts FROM checkpoint_scans s JOIN routes r ON r.id = s.route_id WHERE r.site_id = $1
+			     UNION ALL SELECT 'incident', id, 2, created_at FROM incidents WHERE site_id = $1) u ORDER BY o, ts OFFSET 0) x`, []any{site}},
+		} {
+			if _, err := pool.Exec(ctx, q.sql, q.args...); err != nil {
+				t.Fatalf("%s: %v", q.sql, err)
+			}
 		}
-	}
+	})
 }
 
 func TestSignerKeyRotationAndHandover(t *testing.T) {

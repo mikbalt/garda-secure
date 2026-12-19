@@ -41,11 +41,11 @@ func newStateSigner(t *testing.T) (*signer.Signer, ed25519.PrivateKey, string) {
 func wipeSignedHeads(t *testing.T, pool *pgxpool.Pool, site string) {
 	t.Helper()
 	ctx := context.Background()
-	for _, q := range []string{`ALTER TABLE signed_heads DISABLE TRIGGER USER`, `DELETE FROM signed_heads WHERE site_id = '` + site + `'`, `ALTER TABLE signed_heads ENABLE TRIGGER USER`} {
-		if _, err := pool.Exec(ctx, q); err != nil {
+	withTriggerDisabled(t, pool, []string{"signed_heads"}, func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM signed_heads WHERE site_id = '`+site+`'`); err != nil {
 			t.Fatal(err)
 		}
-	}
+	})
 }
 
 // The owner wipes signed_heads (its memory in the database), rewrites the past and

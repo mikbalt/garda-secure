@@ -18,8 +18,10 @@ func TestPayrollTemplateCRUD(t *testing.T) {
 	site, _ := e.payrollSite(admin, "Template Acme", 8)
 	client := e.siteClient(site)
 	t.Cleanup(func() {
-		ownerExec(t, e.pool, `ALTER TABLE export_audit DISABLE TRIGGER USER`, `DELETE FROM export_audit WHERE template_id IS NOT NULL`,
-			`ALTER TABLE export_audit ENABLE TRIGGER USER`, `DELETE FROM payroll_export_templates WHERE NOT is_bundled`)
+		withTriggerDisabled(t, e.pool, []string{"export_audit"}, func() {
+			ownerExec(t, e.pool, `DELETE FROM export_audit WHERE template_id IS NOT NULL`)
+		})
+		ownerExec(t, e.pool, `DELETE FROM payroll_export_templates WHERE NOT is_bundled`)
 	})
 	const path = "/api/v1/payroll/export-templates"
 	body := func(name string, cols ...any) map[string]any {
