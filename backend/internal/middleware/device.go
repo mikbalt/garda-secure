@@ -2,7 +2,6 @@ package middleware
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"sync"
 	"time"
@@ -133,9 +132,9 @@ func ResolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 type guardRule struct {
 	lenient bool // a bad guard token counts as unverified instead of refusing
 	former  bool // also a guard who used to work at the site
-	// dutyTime, when set, also admits a deactivated guard who is on a shift at
-	// the site, now or at the time in this field of the JSON body (TAQ-66).
-	dutyTime string
+	// deactivated also admits a deactivated guard; the route's handler must
+	// check they are on a shift at the site (handler.onDuty, TAQ-66).
+	deactivated bool
 }
 
 func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardTokens, rule guardRule) *Denial {
@@ -151,18 +150,13 @@ func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 		}
 		return &Denial{fiber.StatusInternalServerError, "guard lookup failed", ""}
 	}
-	allowed := d != nil && d.SiteID != nil && (g.Status == "active" || rule.dutyTime != "")
+	allowed := d != nil && d.SiteID != nil && (g.Status == "active" || rule.deactivated)
 	if allowed && !g.WorksAt(*d.SiteID) {
 		allowed = false
 		if rule.former {
 			if allowed, err = repository.WorkedAt(c.Context(), pool, g.ID, *d.SiteID); err != nil {
 				return &Denial{fiber.StatusInternalServerError, "guard lookup failed", ""}
 			}
-		}
-	}
-	if allowed && g.Status != "active" {
-		if allowed, err = onShift(c, pool, g.ID, *d.SiteID, rule.dutyTime); err != nil {
-			return &Denial{fiber.StatusInternalServerError, "guard lookup failed", ""}
 		}
 	}
 	if !allowed {
@@ -182,32 +176,6 @@ func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 	}
 	c.Locals("guard_auth", tokens.Auth(claims, time.Now()))
 	return nil
-}
-
-// onShift reports whether the guard is on a shift at the site now, or was at
-// the time in the body's field (a request queued while offline).
-func onShift(c *fiber.Ctx, pool *pgxpool.Pool, guardID, siteID, field string) (bool, error) {
-	site, err := repository.GetSite(c.Context(), pool, siteID)
-	if err != nil {
-		return false, err
-	}
-	window := time.Duration(site.Config().ClockWindowMinutes) * time.Minute
-	times := []time.Time{time.Now()}
-	var body map[string]any
-	// An unreadable body or time leaves "now"; the handler rejects it anyway.
-	if json.Unmarshal(c.Body(), &body) == nil {
-		s, _ := body[field].(string)
-		if at, err := time.Parse(time.RFC3339, s); err == nil {
-			times = append(times, at)
-		}
-	}
-	for _, at := range times {
-		on, err := repository.OnShiftAt(c.Context(), pool, guardID, siteID, at, window)
-		if on || err != nil {
-			return on, err
-		}
-	}
-	return false, nil
 }
 
 // RequireActiveDevice allows only approved devices that are assigned a site.
@@ -233,16 +201,18 @@ func RequireDutyGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.H
 }
 
 // RequireClockOutGuard is RequireDutyGuard for clock-out: a deactivated guard
-// can still end the shift they are on.
+// can still end the shift they are on. It lets a deactivated guard through; the
+// handler checks the shift at the clock-out time.
 func RequireClockOutGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
-	return requireGuard(pool, tokens, guardRule{former: true, dutyTime: "clock_out_at"})
+	return requireGuard(pool, tokens, guardRule{former: true, deactivated: true})
 }
 
 // RequireSOSGuard is RequireDutyGuard for SOS: an SOS is never refused for a
 // guard on a shift, also a deactivated one, and an invalid guard token never
-// rejects the request, the guard just counts as unverified.
+// rejects the request, the guard just counts as unverified. It lets a
+// deactivated guard through; the handler checks the shift at the alert time.
 func RequireSOSGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
-	return requireGuard(pool, tokens, guardRule{lenient: true, former: true, dutyTime: "fired_at"})
+	return requireGuard(pool, tokens, guardRule{lenient: true, former: true, deactivated: true})
 }
 
 func requireGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens, rule guardRule) fiber.Handler {

@@ -302,14 +302,19 @@ func (h *Handler) listSos(c *fiber.Ctx) error {
 // 10 s until they get a 2xx; repeats with the same id return the same alert.
 func (h *Handler) createSos(c *fiber.Ctx) error {
 	var b wire.SosBody
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	if err := optionalUUID(b.ID); err != nil {
-		return err
-	}
+	perr := parse(c, &b)
 	site, err := h.deviceSite(c)
 	if err != nil {
+		return err
+	}
+	// A guard who may not act here is refused before their body is judged.
+	if err := h.onDuty(c, site, b.FiredAt); err != nil {
+		return err
+	}
+	if perr != nil {
+		return perr
+	}
+	if err := optionalUUID(b.ID); err != nil {
 		return err
 	}
 	at, err := service.ClientTime(b.FiredAt)

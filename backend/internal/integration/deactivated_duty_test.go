@@ -162,6 +162,10 @@ func TestDeactivatedGuardOnShift(t *testing.T) {
 	deactivate(idle, "TD idle")
 	refused(sos(atAway, idle, map[string]any{}), "SOS without a shift")
 	refused(e.do("POST", "/api/v1/attendance/clock-out", atAway, idle, map[string]any{}), "clock-out without a shift")
+	// Refused before the body is judged: 403, not the 400 a bad body gets.
+	refused(sos(atAway, idle, map[string]any{"fired_at": "yesterday"}), "malformed SOS without a shift")
+	refused(e.do("POST", "/api/v1/attendance/clock-out", atAway, idle, map[string]any{"attendance_id": "x"}), "bad clock-out without a shift")
+	e.expect(sos(atAway, late, map[string]any{"fired_at": "yesterday"}), 400, "malformed SOS on shift")
 	if vendor.rosterEntry(atAway, idle) != nil {
 		t.Fatal("deactivated without a shift, still on the roster")
 	}
