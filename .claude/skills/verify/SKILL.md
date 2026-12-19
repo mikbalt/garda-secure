@@ -14,7 +14,7 @@ GARDA has three surfaces. Pick the tier that matches what you changed.
 | Anything that crosses web <-> API <-> Keycloak | **3. Real stack** | The whole path with real auth and data | Docker |
 | `mobile/` | `dart analyze && flutter test` in `mobile/` | Unit/widget level only | Flutter |
 
-**Tier 1 runs on sample data in the browser (`web/src/demo/mockApi.ts`). It proves
+**Tier 1 runs on sample data in the browser (`web/src/demo/mockApi/`). It proves
 the web app; it proves nothing about the Go API, SQL, Keycloak or tenancy.** If
 your change touches an API contract, tier 1 only shows that the UI and the mock
 agree. Say which tier your proof came from.
