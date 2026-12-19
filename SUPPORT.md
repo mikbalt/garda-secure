@@ -7,7 +7,7 @@ what the customer looks after.
 ## Tier
 
 Standard. One tier only; there is no managed tier. See
-[DECISIONS.md](DECISIONS.md) → D-127 for the decision, and D-126 for the
+[D-127](docs/decisions/D-127-support-scope-standard-tier-business-hours-wib-product-bugs.md) for the decision, and [D-126](docs/decisions/D-126-licence-enforcement-model-trust-based-license-only-taq-68.md) for the
 licence model (trust-based, see [LICENSE](LICENSE)).
 
 ## Response window

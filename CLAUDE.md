@@ -6,13 +6,13 @@ below before touching code.
 
 - Requirements: [SecurePatrol PRD-v3.md](SecurePatrol%20PRD-v3.md) (source of truth for scope)
 - Status / who is doing what: [PROGRESS.md](PROGRESS.md)
-- Architecture & product decisions: [DECISIONS.md](DECISIONS.md)
+- Architecture & product decisions: [docs/decisions/](docs/decisions/README.md)
 - Maintenance routine, Dependabot rules, planned major upgrades: [docs/maintenance.md](docs/maintenance.md)
 - Agent skills (D-063): [.claude/skills/verify](.claude/skills/verify/SKILL.md) proves a web change in the real app; [.claude/skills/sos-delivery](.claude/skills/sos-delivery/SKILL.md) model-checks the SOS delivery outbox
 
 ## Coordination protocol (multi-agent, multi-PC)
 
-1. **Sync first.** `git pull --rebase` before starting, then read `PROGRESS.md` and `DECISIONS.md`.
+1. **Sync first.** `git pull --rebase` before starting, then read `PROGRESS.md` and `docs/decisions/README.md`.
 2. **Claim before you work.** Move the task to *In progress* in `PROGRESS.md` with
    your agent tag (`<pc-or-user>/<short-name>`) and the date, commit **only that
    change** (`chore(progress): claim <task>`) and push immediately. If someone
@@ -24,7 +24,7 @@ below before touching code.
    (section *Migration numbers*) as part of your claim. Never edit a migration
    that has been pushed; add a new one.
 5. **Decisions:** anything that changes behaviour, an API contract, the schema or
-   a convention gets a new entry in `DECISIONS.md` (append-only; supersede, don't rewrite).
+   a convention gets a new file in `docs/decisions/` (append-only; supersede, don't rewrite).
 6. **Finish cleanly:** build + tests green, update `PROGRESS.md` (move to *Done*,
    note follow-ups), commit with Conventional Commits (`feat(backend): …`), push.
 7. Work on a branch `agent/<tag>/<task>` and merge into `init` (current main) once
