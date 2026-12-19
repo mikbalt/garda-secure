@@ -6,6 +6,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
+
+	"github.com/securepatrol/backend/internal/metrics"
 )
 
 func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
@@ -17,7 +22,14 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		"outbox_pending": 3, "outbox_failed": 1, "sos_pending": 0, "clock_offset_ms": -1200,
 		"private_ca": true, "errors": []string{"sync: timeout"}, "sent_at": rfc(time.Now()),
 	}
+	beacons := func() float64 { return metricValue(metrics.DeviceBeacons.WithLabelValues(realm4)) }
+	pendingSum := func() float64 { return metricValue(metrics.DeviceOutboxPendingSum.WithLabelValues(realm4)) }
+	beaconsBefore := beacons()
 	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon), 204, "telemetry")
+	if n := beacons() - beaconsBefore; n != 1 {
+		t.Fatalf("sp_device_beacons_total{realm} += %v, want 1", n)
+	}
+	pendingAfterFirst := pendingSum()
 	if r := e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon); r.status != 429 {
 		t.Fatalf("second beacon within a minute: %d %s", r.status, r.raw)
 	}
@@ -38,6 +50,40 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		t.Fatal("device health not exposed in GET /devices")
 	}
 
+	// D-144: the shape the current Flutter app sends (health.dart payload()).
+	e.mr.FlushAll()
+	flutter := map[string]any{
+		"app_version": "1.4.1", "app_build": "43", "platform": "android", "os_version": "14",
+		"outbox_pending": 2, "outbox_failed": 0, "outbox_paused": "device_inactive", "sos_pending": true,
+		"last_sync": nil, "roster_synced_at": nil, "clock_offset_ms": 0, "private_ca": false,
+		"pin_failures": map[string]int{"g1": 2, "g2": 1}, "push": "active",
+		"errors":  []map[string]any{{"at": rfc(time.Now()), "src": "zone", "error": "boom", "stack": "#0 main"}},
+		"sent_at": rfc(time.Now()),
+	}
+	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", flutter), 204, "flutter-shaped telemetry")
+	// Same tablet, backlog 3 -> 2; rejected beacons in between are not counted.
+	if n := beacons() - beaconsBefore; n != 2 {
+		t.Fatalf("sp_device_beacons_total{realm} += %v after two stored beacons, want 2", n)
+	}
+	if d := pendingSum() - pendingAfterFirst; d != -1 {
+		t.Fatalf("sp_device_outbox_pending_sum{realm} moved by %v, want -1", d)
+	}
+	var stored map[string]any
+	for _, d := range e.expect(e.do("GET", "/api/v1/devices", admin, "", nil), 200, "devices").list() {
+		if m := d.(map[string]any); m["name"] == "Telemetry Site" {
+			stored, _ = m["health"].(map[string]any)
+		}
+	}
+	if stored["app_version"] != "1.4.1" || stored["outbox_paused"] != true || stored["sos_pending"] != float64(1) ||
+		stored["pin_failures"] != float64(3) || len(stored["errors"].([]any)) != 1 || stored["errors"].([]any)[0] != "boom" {
+		t.Fatalf("flutter beacon not stored canonically: %v", stored)
+	}
+	e.mr.FlushAll()
+	flutter["outbox_paused"] = "paused"
+	if r := e.do("POST", "/api/v1/device/telemetry", f.tablet, "", flutter); r.status != 400 || r.str("code") != "invalid_body" {
+		t.Fatalf("unknown pause code: %d %s", r.status, r.raw)
+	}
+
 	if r := e.do("POST", "/api/v1/incidents", f.tablet, f.guard, map[string]any{"type": "fire", "gps_lat": 95.0, "gps_lng": 106.8}); r.str("code") != "invalid_gps" {
 		t.Fatalf("bad gps: %d %s", r.status, r.raw)
 	}
@@ -56,4 +102,10 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 	if !strings.Contains(string(csv), "-6.200000,106.800000") {
 		t.Fatalf("csv lacks gps: %s", csv)
 	}
+}
+
+func metricValue(m prometheus.Metric) float64 {
+	var out dto.Metric
+	_ = m.Write(&out)
+	return out.GetCounter().GetValue() + out.GetGauge().GetValue()
 }

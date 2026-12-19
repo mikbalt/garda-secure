@@ -92,12 +92,28 @@ var (
 		Help: "Unix time of the last successful run per job.",
 	}, []string{"job"})
 
-	// DeviceOutboxPending is the outbox backlog each tablet last reported
-	// (POST /device/telemetry); API process, label = device ID.
-	DeviceOutboxPending = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-		Name: "sp_device_outbox_pending",
-		Help: "Pending outbox items last reported by each tablet (health beacon).",
-	}, []string{"device"})
+	// DeviceOutboxPendingSum is the outbox backlog the active tablets of a
+	// realm last reported (POST /device/telemetry); realm = the site's realm.
+	// Replaces the per-device sp_device_outbox_pending (one series per
+	// tablet, never deleted).
+	DeviceOutboxPendingSum = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_device_outbox_pending_sum",
+		Help: "Pending outbox items last reported by the active tablets of a realm (health beacon).",
+	}, []string{"realm"})
+
+	// DeviceBeacons counts stored tablet health beacons by the site's realm.
+	DeviceBeacons = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_device_beacons_total",
+		Help: "Tablet health beacons stored, by the site's realm.",
+	}, []string{"realm"})
+
+	// DeviceBeaconLegacyFields counts beacon fields received in the legacy
+	// app shape (D-144; field = sos_pending, outbox_paused, pin_failures,
+	// errors). Zero for a while = the fleet runs the fixed app.
+	DeviceBeaconLegacyFields = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_device_beacon_legacy_fields_total",
+		Help: "Tablet health beacon fields received in the legacy app shape, by field.",
+	}, []string{"field"})
 
 	// RetentionItems counts records/objects handled by the retention job
 	// (kind = visitor_log, visitor_photo, selfie, attendance_gps, scan_gps,
@@ -114,6 +130,23 @@ var (
 		Name: "sp_backup_last_success_timestamp_seconds",
 		Help: "Unix time the newest successful database backup finished (0 = none yet).",
 	})
+
+	// Chain verify metrics of the hourly chain_verify job. Labels = the site's
+	// realm and fixed enums: never a site, seq, hash or key
+	// (docs/observability.md §10). source = scheduled | online | proofpack
+	// (only the job counts today); result = valid | unproven | broken | error.
+	ChainVerifyRuns = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_chain_verify_runs_total",
+		Help: "Chain verifications, one per site, by the site's realm, source and result.",
+	}, []string{"realm", "source", "result"})
+	ChainBreakDetected = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_chain_break_detected",
+		Help: "1 while the last scheduled verify found a broken chain in a site of the realm.",
+	}, []string{"realm"})
+	ChainLastVerified = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_chain_last_verified_timestamp_seconds",
+		Help: "Unix time of the last scheduled verify in which every site of the realm held.",
+	}, []string{"realm"})
 )
 
 // TenancyErrors counts stored client-company values that break the rules
@@ -132,14 +165,16 @@ var AuditWriteFailures = prometheus.NewCounter(prometheus.CounterOpts{
 
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPending, PushSent, TenancyErrors, AuditWriteFailures)
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors,
+		AuditWriteFailures)
 	registerRuntime(r)
 }
 
 // RegisterWorker registers the worker metrics and the Go/process collectors.
 func RegisterWorker(r prometheus.Registerer) {
 	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged,
-		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent)
+		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
+		ChainVerifyRuns, ChainBreakDetected, ChainLastVerified)
 	registerRuntime(r)
 }
 

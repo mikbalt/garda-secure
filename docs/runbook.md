@@ -1595,7 +1595,9 @@ Metric contract with the backend (alert rules and dashboards depend on it):
 - API: `sp_http_requests_total{method,route,status}`,
   `sp_http_request_duration_seconds{method,route}` (route = route pattern),
   `sp_audit_write_failures_total` (audit_log rows that could not be written; the request still succeeded),
-  `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2).
+  `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2),
+  `sp_device_outbox_pending_sum{realm}`, `sp_device_beacons_total{realm}` (realm = the site's realm),
+  `sp_device_beacon_legacy_fields_total{field=sos_pending|outbox_paused|pin_failures|errors}` (D-144).
 - Worker: `sp_notifications_total{channel,event,result=sent|retry|failed}`,
   `sp_notification_queue_depth{lane=sos|normal}`, `sp_notifications_failed_total{event}`,
   `sp_sos_unacknowledged`, `sp_worker_heartbeat_timestamp_seconds`,
@@ -1603,7 +1605,12 @@ Metric contract with the backend (alert rules and dashboards depend on it):
   `sp_job_last_success_timestamp_seconds{job}`,
   `sp_backup_last_success_timestamp_seconds` (0 = no successful backup yet),
   `sp_push_sent_total{kind=webpush|fcm,event,result=sent|retry|failed|gone}`
-  (push is not counted in `sp_notifications_total`; the API exports it for test pushes).
+  (push is not counted in `sp_notifications_total`; the API exports it for test pushes),
+  `sp_chain_verify_runs_total{realm,source=scheduled|online|proofpack,result=valid|unproven|broken|error}`
+  (only `scheduled` is counted so far), `sp_chain_break_detected{realm}` (1 = the last hourly
+  `chain_verify` found a break in a site of the realm; which site and record is in the app's
+  Audit page, never in metrics or logs), `sp_chain_last_verified_timestamp_seconds{realm}`
+  (last run in which every site of the realm verified).
 - Off-site job (node-exporter textfile): `sp_offsite_backup_last_result`,
   `sp_offsite_backup_last_success_timestamp_seconds`, `sp_offsite_check_last_result`,
   `sp_offsite_check_last_success_timestamp_seconds`.
@@ -1726,8 +1733,11 @@ stored before this change are encrypted by the retention job. **Changing
 
 Tablets send a health beacon (`POST /device/telemetry`, â‰¤ 1/min) â€” app version,
 outbox backlog, SOS pending, clock offset, recent errors. The web *Devices* page
-shows the latest one; Prometheus gets `sp_device_outbox_pending{device}` from the
-API. A tablet whose beacon is old or whose outbox keeps growing is offline or
+shows the latest one; Prometheus gets `sp_device_outbox_pending_sum{realm}` (backlog of the
+realm's active tablets) and `sp_device_beacons_total{realm}` from the API; per-tablet detail is
+on the *Devices* page, not in Prometheus. Each beacon logs one `device beacon` info line (counts only). Until the fleet runs an app
+that sends the documented shape (D-144), legacy fields are accepted and counted in
+`sp_device_beacon_legacy_fields_total{field}`; the API logs one WARN per field per process. A tablet whose beacon is old or whose outbox keeps growing is offline or
 stuck (see Â§3).
 
 ### Signer service (chain-head anchoring, TAQ-56, D-071)
