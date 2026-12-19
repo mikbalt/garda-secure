@@ -1589,7 +1589,8 @@ so metrics are never reachable from outside. By hand:
 Scraped: api `:8080/metrics`, worker `:9091/metrics`, Keycloak `:9000/auth/metrics`, MinIO, node-exporter
 (host, incl. the off-site textfile metrics), cAdvisor (containers), postgres/redis
 exporters, blackbox probes of `https://SERVER_HOST` and `:9443` (TLS chain + expiry).
-Alert rules: `infra/prometheus/alerts.yml`; e-mail via `ALERT_EMAIL_TO` + `ALERT_SMTP_*`
+Alert rules: `infra/prometheus/alerts.yml` (what each alert means and what to do:
+[alerts.md](alerts.md)); e-mail via `ALERT_EMAIL_TO` + `ALERT_SMTP_*`
 (empty = alerts only in the UI). Critical alerts repeat hourly until resolved.
 
 SLOs (group `securepatrol-slo`, error budget on the Overview dashboard): API 99.5 % of
@@ -1638,8 +1639,9 @@ Worker and API tuning (`.env`; backend defaults in brackets, listed commented ou
 
 Logs: every 5xx is logged with its `request_id` (also returned to the client);
 notification deliveries log the `request_id` of the API call that caused them.
-Docker logs are capped at 5 × 10 MB per container (`x-logging`), so they cannot fill
-the disk; `DiskAlmostFull` fires at 85 %.
+Docker logs (json-file) are capped per container, so they cannot fill the disk: api and
+notification-worker at 10 × 50 MB (`x-logging-app`, about 16 days at one realm's volume,
+D-146), every other service at 5 × 10 MB (`x-logging`); `DiskAlmostFull` fires at 85 %.
 
 ## 9. Component notes
 
