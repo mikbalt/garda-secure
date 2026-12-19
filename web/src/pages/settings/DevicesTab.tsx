@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Ban, BellOff, BellRing, CheckCircle2, Clock, MapPin, Pencil, RotateCcw, Tablet, TriangleAlert } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { deviceAccounts, devices } from '../../api/resources/devices'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, Dot } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -18,7 +18,7 @@ import { isOnline, relativeTime } from './format'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import { DeviceAccounts } from './DeviceAccounts'
 import { DeviceHealthDrawer, HealthBadge } from './DeviceHealthDrawer'
-import type { Device, DeviceAccount } from '../../types'
+import type { Device } from '../../types'
 
 const byName = (a: Device, b: Device) => a.name.localeCompare(b.name)
 
@@ -37,10 +37,10 @@ function DeviceModal({ device, onClose }: { device: Device; onClose: () => void 
   const [name, setName] = useState(device.name)
   const [siteId, setSiteId] = useState(device.site_id ?? currentSite)
   const save = useMutation({
-    mutationFn: () => apiClient.put(`/devices/${device.id}`, { name: name.trim() || device.name, site_id: siteId, status: 'active' }),
+    mutationFn: () => devices.update(device.id, { name: name.trim() || device.name, site_id: siteId, status: 'active' }),
     onSuccess: () => {
       toast.success(reactivate ? t('dev.approved') : t('common.saved'))
-      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: devices.key })
       onClose()
     },
   })
@@ -95,10 +95,10 @@ export function PendingRow({ device, onReject }: { device: Device; onReject?: ()
   const [picked, setSiteId] = useState<string | null>(null)
   const siteId = picked ?? device.site_id ?? currentSite ?? ''
   const approve = useMutation({
-    mutationFn: () => apiClient.put(`/devices/${device.id}`, { name: device.name, site_id: siteId, status: 'active' }),
+    mutationFn: () => devices.update(device.id, { name: device.name, site_id: siteId, status: 'active' }),
     onSuccess: () => {
       toast.success(t('adm.dev.approvedAt', { name: device.name, site: sites.find((s) => s.id === siteId)?.name ?? '' }))
-      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: devices.key })
     },
     onError,
   })
@@ -181,29 +181,25 @@ export function DevicesTab() {
   const [resetting, setResetting] = useState<Device | null>(null)
   const [healthOf, setHealthOf] = useState<Device | null>(null)
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['devices'],
-    queryFn: () => apiGet<Device[]>('/devices'),
-    refetchInterval: 30_000,
-  })
+  const { data, isLoading, error, refetch } = useQuery({ ...devices.list(), refetchInterval: 30_000 })
   // Tablet accounts (shared cache with the accounts card) to name the account in the health drawer.
-  const accounts = useQuery({ queryKey: ['device-accounts'], queryFn: () => apiGet<DeviceAccount[]>('/device-accounts') })
+  const accounts = useQuery(deviceAccounts.list())
 
   const revoke = useMutation({
-    mutationFn: (d: Device) => apiClient.put(`/devices/${d.id}`, { name: d.name, site_id: d.site_id ?? null, status: 'revoked' }),
+    mutationFn: (d: Device) => devices.update(d.id, { name: d.name, site_id: d.site_id ?? null, status: 'revoked' }),
     onSuccess: (_r, d) => {
       toast.success(d.status === 'pending' ? t('adm.dev.rejected') : t('dev.revoked'))
-      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: devices.key })
       setRevoking(null)
     },
     onError,
   })
 
   const reset = useMutation({
-    mutationFn: (d: Device) => apiClient.post(`/devices/${d.id}/reset`, {}),
+    mutationFn: (d: Device) => devices.reset(d.id),
     onSuccess: () => {
       toast.success(t('adm.dev.resetDone'))
-      qc.invalidateQueries({ queryKey: ['devices'] })
+      qc.invalidateQueries({ queryKey: devices.key })
       setResetting(null)
     },
     onError,

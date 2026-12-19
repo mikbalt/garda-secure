@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Activity, BellRing, Briefcase, Building2, DatabaseBackup, History, Send, ServerCog, Settings2, Siren, Tablet, Wallet, type LucideIcon } from 'lucide-react'
 import { apiGet } from '../api/client'
+import { devices as devicesApi } from '../api/resources/devices'
 import { PageHeader } from '../components/ui/States'
 import { useAuth } from '../hooks/useAuth'
 import { useMe } from '../hooks/useMe'
@@ -19,7 +20,7 @@ import { BackupsTab } from './settings/BackupsTab'
 import { SystemStatusTab } from './settings/SystemStatusTab'
 import { OpsRulesTab } from './settings/OpsRulesTab'
 import { PlatformInfo } from './settings/PlatformInfo'
-import type { Device, NotificationLogEntry } from '../types'
+import type { NotificationLogEntry } from '../types'
 
 type TabKey = 'sites' | 'clients' | 'devices' | 'rules' | 'log' | 'channels' | 'ops' | 'opslog' | 'backups' | 'system' | 'platform' | 'payroll'
 
@@ -174,7 +175,7 @@ export default function Settings() {
     fallback
   )
 
-  const devices = useQuery({ queryKey: ['devices'], queryFn: () => apiGet<Device[]>('/devices'), refetchInterval: 60_000, enabled: realm })
+  const devices = useQuery({ ...devicesApi.list(), refetchInterval: 60_000, enabled: realm })
   const failed = useQuery({
     queryKey: ['notification-log', 'failed-count'],
     queryFn: () => apiGet<NotificationLogEntry[]>('/notifications/log', { status: 'failed', limit: 200 }),

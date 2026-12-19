@@ -22,11 +22,12 @@ import { buttonClass, type Tone } from '../components/ui/styles'
 import { SegmentedBar } from './patrol/kit'
 import { isGraphiteRoute } from '../lib/graphite'
 import { apiGet } from '../api/client'
+import { devices as devicesApi } from '../api/resources/devices'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
-import type { ComplianceReport, DailyAttendance, DashboardSummary, Device, Incident, LivePatrol, Site } from '../types'
+import type { ComplianceReport, DailyAttendance, DashboardSummary, Incident, LivePatrol, Site } from '../types'
 
 // recharts is ~100 KB gzip: keep it out of the landing chunk (WEB-9).
 const WeeklyChart = lazy(() => import('./dashboard/WeeklyChart'))
@@ -163,11 +164,7 @@ function Today({ site }: { site: Site }) {
     enabled: can('manageIncidents'),
     refetchInterval: 120_000,
   })
-  const devices = useQuery({
-    queryKey: ['devices'],
-    queryFn: () => apiGet<Device[]>('/devices'),
-    enabled: can('viewSetup'),
-  })
+  const devices = useQuery({ ...devicesApi.list(), enabled: can('viewSetup') })
 
   const s = summary.data
   const now = Date.now()

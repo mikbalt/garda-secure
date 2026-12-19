@@ -13,13 +13,13 @@
  *      stream closes on terminal line, client disconnect, or 30-min timeout.
  */
 import { useEffect, useRef, useState } from 'react'
-import { AxiosError } from 'axios'
 import { AlertTriangle, CheckCircle2, Loader2, ShieldAlert, X } from 'lucide-react'
-import apiClient, { apiErrorCode, apiErrorStatus } from '../../api/client'
+import { apiErrorCode, apiErrorStatus } from '../../api/client'
+import { system } from '../../api/resources/system'
 import { isTerminal, openUpdateStream, type UpdateStreamError } from '../../api/updateStream'
 import { Button } from '../../components/ui/Button'
 import { useI18n, type Key } from '../../i18n/context'
-import type { SystemUpdateApply, SystemUpdateEvent, SystemUpdatePlan, SystemUpdateState } from '../../types'
+import type { SystemUpdateEvent, SystemUpdateState } from '../../types'
 
 interface Props {
   target: string
@@ -53,7 +53,7 @@ export function SystemUpdatePanel({ target, onClose }: Props) {
     let cancelled = false
     void (async () => {
       try {
-        const { data } = await apiClient.post<SystemUpdatePlan>('/system/update/plan', { target })
+        const data = await system.planUpdate(target)
         if (cancelled) return
         setRequestId(data.request_id)
         setStreaming(true)
@@ -85,7 +85,7 @@ export function SystemUpdatePanel({ target, onClose }: Props) {
     if (!requestId || applying) return
     setApplying(true)
     try {
-      await apiClient.post<SystemUpdateApply>('/system/update/apply', { request_id: requestId })
+      await system.applyUpdate(requestId)
     } catch (err) {
       setError(mapAxiosError(err))
       setApplying(false)
@@ -196,12 +196,10 @@ function ErrorBanner({ err, onClose }: { err: PanelError; onClose: () => void })
 }
 
 function mapAxiosError(err: unknown): PanelError {
-  if (err instanceof AxiosError || (err as { isAxiosError?: boolean })?.isAxiosError) {
-    const status = apiErrorStatus(err)
-    const code = apiErrorCode(err)
-    if (status === 403 && code === 'fresh_otp_required') return { kind: 'stale' }
-    if (status === 403) return { kind: 'forbidden' }
-  }
+  // apiErrorStatus is undefined for anything but an axios error.
+  const status = apiErrorStatus(err)
+  if (status === 403 && apiErrorCode(err) === 'fresh_otp_required') return { kind: 'stale' }
+  if (status === 403) return { kind: 'forbidden' }
   return { kind: 'generic' }
 }
 
