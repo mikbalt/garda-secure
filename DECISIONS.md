@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently 155). D-054 to D-057, D-111 and D-123 were cited before their entries
+(currently 156). D-054 to D-057, D-111 and D-123 were cited before their entries
 existed; the entries for them at the bottom are backfilled from what the repo shows.
 Number 139 was never used. CI (`infra/scripts/check-doc-refs.py`) fails on a cited D-number
 without an entry here.
@@ -2167,6 +2167,21 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
 - **References.** `backend/internal/wire/telemetry.go`, `backend/internal/handler/telemetry_test.go`,
   `mobile/lib/core/services/health.dart`, `mobile/test/health_beacon_test.dart`. Links D-144, D-149.
 
+### D-154 - Every Prometheus alert has a catalogue section and a runbook_url to it (TAQ-115)
+- **Status.** accepted (2026-12-19).
+- **Decision.** `docs/alerts.md` is the one place that says, per alert, what it means, who it pages, what to check first,
+  how to acknowledge it and what resolved looks like; it links runbook sections instead of copying them. Each alert is a
+  `### <AlertName>` heading. Every rule in `infra/prometheus/alerts.yml` carries
+  `annotations.runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#<alertname lower-cased>`;
+  rules that share a name (critical and warning burn rates) share the section. `infra/scripts/check-alert-catalogue.py`
+  (stdlib only) fails when a rule has no section, a `###` section has no rule, or a `runbook_url` is missing or points
+  elsewhere. It runs as job *Alert catalogue* in `ci-text.yml`, so docs-only PRs run it too, next to a step that proves
+  it fails on a broken copy.
+- **Consequences.** A new or renamed alert needs its section in the same PR. `alerts_test.yml` lists the `runbook_url`
+  in `exp_annotations`, because promtool compares annotations exactly.
+- **References.** `docs/alerts.md`, `infra/scripts/check-alert-catalogue.py`, `.github/workflows/ci-text.yml`,
+  `infra/prometheus/alerts.yml`, `infra/prometheus/alerts_test.yml`.
+
 ### D-054 - Push notifications, part 1 of 4 (backfilled, text lost)
 - **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). PROGRESS.md credits the push work (merges
   60141be and ea33a13, migration 008) to "D-054..D-057", but the four entries were never committed, and the header of
@@ -2216,7 +2231,7 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   monthly-recap triggers) already shipped under D-026 to D-030 and D-051; TAQ-7 only lacked a run against real
   providers. D-131 sends the daily anchor through this pipeline.
 
-### D-154 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
+### D-155 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
 - **Status.** accepted. Owner decisions 4 and 7 of `docs/observability.md` (2026-12-19), the two that D-144 to D-146 do
   not record. Entry written 2026-12-19 (TAQ-114); both are already built.
 - **Chain verification.** The worker's `chain_verify` job runs every hour (`backend/internal/jobs/scheduler.go`) and
