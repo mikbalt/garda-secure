@@ -3,6 +3,7 @@ import 'package:securepatrol/config/env.dart';
 import 'package:securepatrol/core/auth/keycloak_service.dart';
 import 'package:securepatrol/core/database/sync_service.dart';
 import 'package:securepatrol/core/services/pin_verifier.dart';
+import 'package:securepatrol/features/outbox_policies.dart';
 import 'package:securepatrol/features/patrol/progress.dart';
 import 'package:securepatrol/l10n/strings.dart';
 import 'package:securepatrol/shared/models/models.dart';
@@ -128,10 +129,10 @@ void main() {
       expect(h.outbox.sosPending, isTrue);
     });
     test('backoff grows and SOS retries every 10 s', () {
-      expect(Outbox.backoff('sos', 5), const Duration(seconds: 10));
-      expect(Outbox.backoff('scan', 1), const Duration(seconds: 5));
-      expect(Outbox.backoff('scan', 3), const Duration(seconds: 30));
-      expect(Outbox.backoff('scan', 99), const Duration(seconds: 600));
+      expect(fieldOutboxPolicies['sos']!.backoff(5), const Duration(seconds: 10));
+      expect(fieldOutboxPolicies['scan']!.backoff(1), const Duration(seconds: 5));
+      expect(fieldOutboxPolicies['scan']!.backoff(3), const Duration(seconds: 30));
+      expect(fieldOutboxPolicies['scan']!.backoff(99), const Duration(seconds: 600));
     });
     test('field actions queue idempotent requests with client IDs', () async {
       h.seedSite();

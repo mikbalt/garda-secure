@@ -9,7 +9,7 @@ Claude atau developer lain. Detail teknis server ada di [runbook](runbook.md).
 | Mau tahu | Buka |
 |---|---|
 | Apa yang sudah selesai, apa yang tersisa | [PROGRESS.md](../PROGRESS.md) — bagian *Backlog* = daftar pekerjaan berikutnya |
-| Kenapa sesuatu dibuat begitu | [DECISIONS.md](../DECISIONS.md) — setiap keputusan bernomor D-xxx |
+| Kenapa sesuatu dibuat begitu | [docs/decisions/](decisions/README.md) — setiap keputusan bernomor D-xxx |
 | Aturan kerja untuk agent/developer | [CLAUDE.md](../CLAUDE.md) |
 | Fitur dan kebutuhan produk | [PRD](../SecurePatrol%20PRD-v3.md) |
 | Menjalankan dan merawat server | [runbook.md](runbook.md) |
@@ -65,7 +65,7 @@ selalu sebelum tanggal *end of life*-nya:
 
 Mulai sesi baru di folder repo, lalu tulis misalnya:
 
-- *"Baca CLAUDE.md, PROGRESS.md, dan DECISIONS.md, lalu lanjutkan backlog yang paling penting."*
+- *"Baca CLAUDE.md, PROGRESS.md, dan docs/decisions/README.md, lalu lanjutkan backlog yang paling penting."*
 - *"Kerjakan item backlog: …"* (salin dari PROGRESS.md)
 - *"Upgrade React ke 19 sesuai docs/maintenance.md."*
 

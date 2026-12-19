@@ -96,7 +96,7 @@ repo: [CLAUDE.md](CLAUDE.md).
 
 - Requirements: [SecurePatrol PRD-v3.md](SecurePatrol%20PRD-v3.md)
 - API contract: [docs/api.md](docs/api.md)
-- Architecture decisions (append-only): [DECISIONS.md](DECISIONS.md)
+- Architecture decisions (append-only): [docs/decisions/](docs/decisions/README.md)
 - Status and work log: [PROGRESS.md](PROGRESS.md)
 - Web design system: [web/DESIGN.md](web/DESIGN.md), Graphite brand: [web/GRAPHITE.md](web/GRAPHITE.md)
 - Tablet app: [mobile/README.md](mobile/README.md)

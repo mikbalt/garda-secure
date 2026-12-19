@@ -18,6 +18,7 @@ import 'core/services/push_service.dart';
 import 'core/storage/field_cipher.dart';
 import 'core/storage/secure_store.dart';
 import 'features/field_actions.dart';
+import 'features/outbox_policies.dart';
 
 /// Errors before the database is open (or if it never opens).
 ErrorLog? _errors;
@@ -56,6 +57,7 @@ Future<void> _main() async {
   final outbox = Outbox(
     db,
     session.api,
+    policies: fieldOutboxPolicies,
     onAuthExpired: () => unawaited(session.expire()),
     onDeviceDenied: session.onDeviceDenied,
     onGuardTokenInvalid: session.onGuardTokenInvalid,
