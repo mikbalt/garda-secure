@@ -9,7 +9,6 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| TAQ-81: drop payroll rule kinds that are saved but never applied (overtime_weekly, holiday_multiplier) | `mikbalt/taq-81-payroll-rule-kinds` | 2026-12-19 | migration 028 |
 
 ## Migration numbers
 
@@ -42,7 +41,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
 | 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | pushed |
 | 027 | client_brand (`client_orgs.brand_*`) (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | pushed |
-| 028 | payroll_rule_kinds (drop overtime_weekly, holiday_multiplier) (TAQ-81) | `mikbalt/taq-81-payroll-rule-kinds` | reserved |
+| 028 | payroll_rule_kinds (drop overtime_weekly, holiday_multiplier) (TAQ-81) | `mikbalt/taq-81-payroll-rule-kinds` | pushed |
 | 029 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
@@ -104,6 +103,7 @@ Mobile (D-024) â€” open audit items, see docs/audit-2026-10.md
 
 | Task | Agent | Date | Ref |
 |---|---|---|---|
+| TAQ-81: payroll rule kinds the recap never applied are removed (D-147). `overtime_weekly` and `holiday_multiplier` were saved and hashed into `rule_set_hash` but changed no figure; the API (400 `payroll_rule_kind`), the settings tab and migration 028 (deletes their rows, narrows the `rule_kind` CHECK) accept the three applied kinds only. New unit test `TestEveryAcceptedRuleKindIsApplied` fails when a kind in `payroll.Kinds` does not change the recap. Open: the multipliers of `overtime_daily` and `night_diff` are stored but not applied until a base pay rate exists | `mikbalt/taq-81-payroll-rule-kinds` | 2026-12-19 | migration 028 |
 | Observability PR 4 of 5 (D-145): realm in the Alertmanager subject and `group_by` (one `ALERT_EMAIL_TO`); Grafana anonymous off and basic auth on explicitly; CI fails if an observability service publishes a port off `127.0.0.1`; `TenancyDataInconsistent` alert removed, `CheckTenancy` raises the daily in-app ops event `ops_tenancy_inconsistent` (count only). No migration. Audit: nothing observability-facing was public before (all on `127.0.0.1`, no nginx proxy) | `mikbalt/observability-alerting-realm` | 2026-12-19 | this PR |
 | Observability 3/5: API and SOS SLOs (`docs/observability.md` step 4, SLO part). Worker histogram `sp_sos_delivery_seconds{channel}`; recording rules and multi-window burn-rate alerts `APIAvailabilityBurnRate` (99.5 %/30 d) and `SOSDeliveryBurnRate` (99 % < 60 s) in group `securepatrol-slo` of `alerts.yml`, replacing `API5xxRateHigh`; SLO error-budget row in `overview.json`; promtool tests in `infra/prometheus/alerts_test.yml` (not yet run by CI). Uses `le="60.0"` (Prometheus 3 float `le`), not the design's `le="60"`. `realm` label, alert consolidation and other step-4 items stay open | `mikbalt/observability-slo-rules` | 2026-12-19 | #196 |
 | Observability PR 1 of 5: the tablet health beacon is accepted in both shapes (D-144). The app's bool `sos_pending`, pause-code `outbox_paused`, per-guard `pin_failures` map and object `errors` made every beacon a 400 `invalid_body`; the backend now converts them to the documented shape and counts them in `sp_device_beacon_legacy_fields_total{field}`; one info log line per beacon; `sp_device_beacons_total{realm}` and `sp_device_outbox_pending_sum{realm}` replace the per-device `sp_device_outbox_pending{device}`. No migration, no app change. Follow-ups: the app sends the documented shape; the app's undocumented `push` field is dropped by the backend (to be specified) | `mikbalt/fix-beacon-dual-shape` | 2026-12-19 | this PR |

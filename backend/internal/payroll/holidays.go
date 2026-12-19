@@ -3,7 +3,7 @@ package payroll
 import "time"
 
 // HolidayCalendar is the set of local calendar dates treated as holidays for
-// the holiday_multiplier rule (repository.ClientHolidays, D-136).
+// holiday hours and holiday shift allowances (repository.ClientHolidays, D-136).
 type HolidayCalendar struct {
 	dates map[string]struct{}
 }
