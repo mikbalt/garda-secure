@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react'
-import apiClient from '../../api/client'
+import { guards } from '../../api/resources/people'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -29,10 +29,10 @@ export function PinModal({ guard, onClose, justCreated = false }: Props) {
   const [error, setError] = useState('')
 
   const save = useMutation({
-    mutationFn: () => apiClient.put(`/guards/${guard.id}/pin`, { pin }),
+    mutationFn: () => guards.setPin(guard.id, pin),
     onSuccess: () => {
       toast.success(t('grd.pinSaved'))
-      qc.invalidateQueries({ queryKey: ['guards'] })
+      qc.invalidateQueries({ queryKey: guards.key })
       onClose()
     },
   })

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { CalendarSearch, CheckCheck, CircleCheckBig, CloudOff } from 'lucide-react'
-import apiClient from '../../api/client'
 import { dashboard } from '../../api/resources/org'
+import { attendanceDaily, attendanceReview } from '../../api/resources/people'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { FlagBadges } from '../../components/FlagBadges'
 import { MediaPhotoButton } from '../../components/MediaPhoto'
@@ -36,11 +36,11 @@ export function ReviewTab({ site, query, onOpenDay }: Props) {
   const [note, setNote] = useState('')
 
   const mark = useMutation({
-    mutationFn: (rec: AttendanceRecord) => apiClient.post(`/attendance/${rec.id}/review`, note.trim() ? { note: note.trim() } : {}),
+    mutationFn: (rec: AttendanceRecord) => attendanceReview.mark(rec.id, note.trim() ? { note: note.trim() } : {}),
     onSuccess: () => {
       toast.success(t('att.reviewedDone'))
-      qc.invalidateQueries({ queryKey: ['attendance-review', site.id] })
-      qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
+      qc.invalidateQueries({ queryKey: attendanceReview.site(site.id) })
+      qc.invalidateQueries({ queryKey: attendanceDaily.site(site.id) })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
       setTarget(null)
       setNote('')

@@ -6,6 +6,7 @@ import { apiErrorCode, apiGet } from '../api/client'
 import { clients as clientsApi } from '../api/resources/clients'
 import { devices as devicesApi } from '../api/resources/devices'
 import { sites as sitesApi } from '../api/resources/org'
+import { guards as guardsApi } from '../api/resources/people'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
 import { Field, FormError, Input, Select } from '../components/ui/Form'
@@ -157,7 +158,7 @@ export default function Onboarding() {
 
   const clientsQ = useQuery({ ...clientsApi.list(), retry: false })
   const routesQ = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...on })
-  const guardsQ = useQuery({ queryKey: ['guards', siteId], queryFn: () => apiGet<Guard[]>('/guards', { site_id: siteId }), ...on })
+  const guardsQ = useQuery({ ...guardsApi.list(siteId), ...on })
   const devicesQ = useQuery({ ...devicesApi.list(), refetchInterval: POLL_MS, ...on })
   const sessionsQ = useQuery({
     queryKey: ['patrol-sessions', siteId, 'onboarding'],

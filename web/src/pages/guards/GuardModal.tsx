@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
-import apiClient from '../../api/client'
+import { guards } from '../../api/resources/people'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -50,13 +50,11 @@ export function GuardModal({ guard, defaultSiteId, onClose, onSaved }: Props) {
       const wanted = extra.filter((s) => s !== siteId)
       const held = initialExtra.filter((s) => s !== siteId)
       if (wanted.length !== held.length || !wanted.every((s) => held.includes(s))) body.site_ids = wanted
-      return guard
-        ? (await apiClient.put<Guard>(`/guards/${guard.id}`, body)).data
-        : (await apiClient.post<Guard>('/guards', body)).data
+      return guard ? guards.update(guard.id, body) : guards.create(body)
     },
     onSuccess: (saved) => {
       toast.success(guard ? t('common.saved') : t('ppl.grd.added', { name: name.trim() }))
-      qc.invalidateQueries({ queryKey: ['guards'] })
+      qc.invalidateQueries({ queryKey: guards.key })
       onSaved?.(saved && typeof saved === 'object' ? saved : ({ ...guard, name: name.trim() } as Guard), !guard)
       onClose()
     },

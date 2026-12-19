@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, History, Quote, UserRound } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { attendanceHistory } from '../../api/resources/people'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { RecordChain } from '../../components/RecordChain'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '../../components/ui/States'
 import { useI18n } from '../../i18n/context'
 import { formatDateTime, formatTime, localDateOf } from '../../lib/time'
 import { formatLongDay } from '../guards/peopleUtil'
-import type { AttendanceHistory, AttendanceOverride, DailyAttendanceRow, Site } from '../../types'
+import type { AttendanceOverride, DailyAttendanceRow, Site } from '../../types'
 
 /** Clock time in the site's zone, with the date when it differs from the shift day. */
 function useClock(tz: string, shiftDay: string) {
@@ -82,11 +82,7 @@ export function HistoryDrawer({ site, row, onClose }: { site: Site; row: DailyAt
   const { t, lang } = useI18n()
   const tz = site.timezone
   const shiftDay = localDateOf(row.shift_start, tz)
-  const path = row.attendance_id ? `/attendance/${row.attendance_id}/history` : `/attendance/shifts/${row.shift_id}/history`
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['attendance-history', row.attendance_id ?? row.shift_id],
-    queryFn: () => apiGet<AttendanceHistory>(path),
-  })
+  const { data, isLoading, error, refetch } = useQuery(attendanceHistory.of(row))
   const overrides = data?.overrides ?? []
   return (
     <Modal

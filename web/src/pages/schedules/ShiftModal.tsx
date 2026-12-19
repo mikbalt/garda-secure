@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ClipboardCheck, Trash2 } from 'lucide-react'
-import apiClient, { apiErrorCode } from '../../api/client'
+import { apiErrorCode } from '../../api/client'
 import { dashboard } from '../../api/resources/org'
+import { attendanceDaily, shifts, type ShiftBody } from '../../api/resources/people'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -43,20 +44,20 @@ export function ShiftModal({ site, shift, defaultDate, defaultGuardId, onClose }
   const nextDay = !!start && !!end && end <= start
 
   const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ['shifts', site.id] })
-    qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
+    qc.invalidateQueries({ queryKey: shifts.site(site.id) })
+    qc.invalidateQueries({ queryKey: attendanceDaily.site(site.id) })
     qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
   }
 
   const save = useMutation({
     mutationFn: async () => {
-      const body = {
+      const body: ShiftBody = {
         guard_id: guardId,
         start_time: zonedToUtcIso(date, start, tz),
         end_time: zonedToUtcIso(nextDay ? addDays(date, 1) : date, end, tz),
       }
-      if (shift) await apiClient.put(`/shifts/${shift.id}`, body)
-      else await apiClient.post('/shifts', { ...body, site_id: site.id })
+      if (shift) await shifts.update(shift.id, body)
+      else await shifts.create({ ...body, site_id: site.id })
     },
     onSuccess: () => {
       toast.success(t('common.saved'))
@@ -66,7 +67,7 @@ export function ShiftModal({ site, shift, defaultDate, defaultGuardId, onClose }
   })
 
   const del = useMutation({
-    mutationFn: () => apiClient.delete(`/shifts/${shift!.id}`),
+    mutationFn: () => shifts.remove(shift!.id),
     onSuccess: () => {
       toast.success(t('ppl.sch.shiftDeleted'))
       invalidate()

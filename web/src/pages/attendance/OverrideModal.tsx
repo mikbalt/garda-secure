@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
-import apiClient from '../../api/client'
 import { dashboard } from '../../api/resources/org'
+import { attendanceDaily, attendanceHistory, attendanceReview } from '../../api/resources/people'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Textarea } from '../../components/ui/Form'
@@ -41,7 +41,7 @@ export function OverrideModal({ site, row, onClose }: Props) {
 
   const save = useMutation({
     mutationFn: () =>
-      apiClient.put(`/attendance/shifts/${row.shift_id}/override`, {
+      attendanceDaily.override(row.shift_id, {
         status,
         reason: reason.trim(),
         clock_in_at: status === 'absent' ? undefined : localInputToIso(clockIn, tz),
@@ -49,10 +49,10 @@ export function OverrideModal({ site, row, onClose }: Props) {
       }),
     onSuccess: () => {
       toast.success(t('att.overrideDone'))
-      qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
-      qc.invalidateQueries({ queryKey: ['attendance-review', site.id] })
+      qc.invalidateQueries({ queryKey: attendanceDaily.site(site.id) })
+      qc.invalidateQueries({ queryKey: attendanceReview.site(site.id) })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
-      qc.invalidateQueries({ queryKey: ['attendance-history'] })
+      qc.invalidateQueries({ queryKey: attendanceHistory.key })
       onClose()
     },
   })

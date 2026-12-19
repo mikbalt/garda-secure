@@ -22,7 +22,7 @@ export const me = {
   get: () => queryOptions({ queryKey: me.key, queryFn: () => apiGet<Me>('/me'), staleTime: 10 * 60_000, gcTime: 60 * 60_000 }),
 }
 
-/** Filter of GET /users; all four fields are the cache key. */
+/** Filter of GET /users; these four fields and the page size are the cache key. */
 export interface UserFilter {
   q: string
   role: string
@@ -40,7 +40,7 @@ export const users = {
   key: ['users'] as const,
   list: ({ q, role, status, first }: UserFilter, max: number) =>
     queryOptions({
-      queryKey: [...users.key, { q, role, status, first }] as const,
+      queryKey: [...users.key, { q, role, status, first, max }] as const,
       queryFn: async () => {
         const res = await apiClient.get<ManagedUser[]>('/users', {
           params: { search: q || undefined, role: role || undefined, enabled: status === 'all' ? undefined : String(status === 'enabled'), first, max },

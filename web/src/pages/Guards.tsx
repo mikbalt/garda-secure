@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, KeyRound, Pencil, Search, ShieldCheck, TriangleAlert, UserPlus, Users, X } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { guards as guardsApi } from '../api/resources/people'
 import { RequireSite } from '../components/RequireSite'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Badge, StatusBadge } from '../components/ui/Badge'
@@ -71,8 +71,7 @@ function GuardsContent({ site }: { site: Site }) {
   useNewParam(() => setEditing('new'), canEdit)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['guards', allSites ? 'all' : site.id],
-    queryFn: () => apiGet<Guard[]>('/guards', allSites ? {} : { site_id: site.id }),
+    ...guardsApi.list(allSites ? 'all' : site.id),
   })
 
   const siteName = (id: string) => sites.find((s) => s.id === id)?.name ?? '—'
