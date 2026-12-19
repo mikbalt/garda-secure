@@ -1,13 +1,13 @@
 /**
  * Demo mode: people & access endpoints (F1 users + tablet accounts, F4 site
  * scoping in /me, F6 attendance override history seed, D-046 visitor detail
- * audit, D-049 tablet health). Registered by mockApi.ts with its router and
+ * audit, D-049 tablet health). Registered by mockApi/ with its router and
  * world, so the rules match docs/api.md (roles, self-protection, error codes).
  */
-import type { AttendanceRecord, AuditRow, Device, DeviceHealth, Site } from '../types'
+import type { AttendanceRecord, AuditRow, Device, DeviceAccount, DeviceHealth, ManagedUser, Site } from '../types'
 import { getUserRoles } from '../keycloak'
 import { slug } from '../pages/settings/accountUtil'
-import { iso, uid, wib, type World } from './world'
+import { iso, uid, wib, type DemoWorld } from './world'
 
 type Params = Record<string, string | undefined>
 type Body = Record<string, unknown>
@@ -15,39 +15,11 @@ type Handler = (p: { params: Params; query: Params; body: Body }) => unknown
 
 export interface MockKit {
   on: (method: string, path: string, fn: Handler) => void
-  world: World
+  world: DemoWorld
   /** Throws an API error `{error, code, field?}` with the status. */
   fail: (status: number, code: string, msg: string, field?: string) => never
   /** A paged array answer with `X-Total-Count`. */
   paged: (rows: unknown[], total: number) => unknown
-}
-
-interface DemoUser {
-  id: string
-  username: string
-  email: string
-  first_name: string
-  last_name: string
-  enabled: boolean
-  roles: string[]
-  sites: string[]
-  otp_configured: boolean
-  required_actions: string[]
-  created_at: string
-}
-interface DemoDeviceAccount {
-  id: string
-  username: string
-  name: string
-  enabled: boolean
-  created_at: string
-}
-type DemoOverride = Record<string, unknown> & { attendance_id: string }
-type PeopleWorld = World & {
-  users?: DemoUser[]
-  device_accounts?: DemoDeviceAccount[]
-  attendance_overrides?: DemoOverride[]
-  people_seeded?: boolean
 }
 
 /** Keycloak subject of the demo admin (`/me`), so self-protection can be tried. */
@@ -105,7 +77,7 @@ export function demoHealth(d: Device, index: number): Pick<Device, 'health' | 'h
 }
 
 export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
-  const w = world as PeopleWorld
+  const w = world
   const has = (...roles: string[]) => getUserRoles().some((r) => roles.includes(r))
   const admin = () => {
     if (!has('admin')) fail(403, 'forbidden', 'forbidden')
@@ -114,10 +86,10 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
   const selfId = () => demoMe(w.sites).subject
 
   // ── seed (lazily, so saved demo worlds get it too) ──────────────────────────
-  function users(): DemoUser[] {
+  function users(): ManagedUser[] {
     if (w.users) return w.users
     const [a, b] = w.sites
-    const mk = (u: Partial<DemoUser> & Pick<DemoUser, 'username' | 'first_name' | 'last_name' | 'roles'>, age: number): DemoUser => ({
+    const mk = (u: Partial<ManagedUser> & Pick<ManagedUser, 'username' | 'first_name' | 'last_name' | 'roles'>, age: number): ManagedUser => ({
       id: uid(), email: '', enabled: true, sites: [], otp_configured: true, required_actions: [], created_at: daysAgo(age), ...u,
     })
     w.users = [
@@ -132,7 +104,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     return w.users
   }
 
-  function accounts(): DemoDeviceAccount[] {
+  function accounts(): DeviceAccount[] {
     if (w.device_accounts) return w.device_accounts
     w.device_accounts = [
       ...w.devices.map((d) => ({ id: d.keycloak_user_id, username: `device-${slug(d.name)}`, name: d.name, enabled: d.status !== 'revoked', created_at: d.created_at })),
@@ -170,7 +142,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     list.push(
       {
         id: uid(), attendance_id: rec.id, shift_id: shift.id, site_id: site.id,
-        before_status: 'late', before_clock_in_at: lateIn, before_clock_out_at: firstOut, before_reason: null,
+        before_status: 'late', before_clock_in_at: lateIn, before_clock_out_at: firstOut, before_reason: undefined,
         after_status: 'present', after_clock_in_at: lateIn, after_clock_out_at: firstOut,
         reason: r1, actor: 'admin.rina', created_at: iso(new Date(Date.parse(shift.end_time) + 70 * 60_000)),
       },
@@ -218,7 +190,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     if (callerRestricted() && out.length === 0) fail(403, 'sites_required', 'you can only manage users limited to your sites', 'sites')
     return out.sort()
   }
-  const userFor = (id?: string): DemoUser => {
+  const userFor = (id?: string): ManagedUser => {
     const u = users().find((x) => x.id === id)
     if (!u) return fail(404, 'user_not_found', 'user not found')
     if (u.roles.includes('platform-admin') && !has('platform-admin')) fail(403, 'role_not_allowed', 'only a platform admin can manage a platform admin')
@@ -262,7 +234,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     if (temp && temp.length < 8) fail(400, 'password_policy', 'the password does not meet the realm password policy (minimum length 8)', 'temporary_password')
     if (users().some((u) => u.username === username)) fail(409, 'username_taken', 'this username is already used', 'username')
     if (email && users().some((u) => u.email === email)) fail(409, 'email_taken', 'this e-mail address is already used', 'email')
-    const u: DemoUser = {
+    const u: ManagedUser = {
       id: uid(), username, email, first_name: String(body.first_name ?? '').trim(), last_name: String(body.last_name ?? '').trim(),
       enabled: true, roles, sites, otp_configured: false, required_actions: requiredActions(roles), created_at: iso(new Date()),
     }
@@ -326,7 +298,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
 
   // ── tablet accounts ─────────────────────────────────────────────────────────
   const accountFor = (id?: string) => accounts().find((a) => a.id === id) ?? fail(404, 'user_not_found', 'device account not found')
-  const withDevice = (a: DemoDeviceAccount) => ({ ...a, device: w.devices.find((d) => d.keycloak_user_id === a.id) })
+  const withDevice = (a: DeviceAccount) => ({ ...a, device: w.devices.find((d) => d.keycloak_user_id === a.id) })
   on('GET', '/device-accounts', () => (admin(), accounts().map(withDevice)))
   on('POST', '/device-accounts', ({ body }) => {
     admin()
@@ -334,7 +306,7 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     const s = slug(name)
     if (!s || name.length > 100) fail(400, 'invalid_name', 'name is required (max 100 characters, letters or digits)', 'name')
     if (accounts().some((a) => a.username === `device-${s}`)) fail(409, 'username_taken', 'this username is already used', 'username')
-    const a: DemoDeviceAccount = { id: uid(), username: `device-${s}`, name, enabled: true, created_at: iso(new Date()) }
+    const a: DeviceAccount = { id: uid(), username: `device-${s}`, name, enabled: true, created_at: iso(new Date()) }
     accounts().push(a)
     return { account: withDevice(a), password: password(24) }
   })
