@@ -117,14 +117,6 @@ groups:
         labels: {severity: critical}
         annotations:
           summary: API is down — web app and tablets cannot sync
-      - alert: API5xxRateHigh
-        expr: |
-          sum(rate(sp_http_requests_total{status=~"5.."}[5m]))
-            / clamp_min(sum(rate(sp_http_requests_total[5m])), 1e-9) > 0.05
-        for: 10m
-        labels: {severity: warning}
-        annotations:
-          summary: More than 5 % of API requests fail with 5xx
       - alert: APILatencyHigh
         expr: |
           histogram_quantile(0.95, sum by (le) (rate(sp_http_request_duration_seconds_bucket[5m]))) > 2
@@ -207,3 +199,88 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: Less than 10 % memory available on the server
+
+  # SLOs (owner, 2026-12-19): API 99.5 % non-5xx over 30 d; SOS 99 % delivered
+  # within 60 s over 30 d. Multi-window burn rate (Google SRE workbook):
+  # 14.4x over 1h+5m pages, 6x over 6h+30m warns.
+  - name: securepatrol-slo
+    rules:
+      - record: sp:http_requests:rate5m
+        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[5m]))
+      - record: sp:http_errors:rate5m
+        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[5m]))
+      - record: sp:sos_delivery_slow:ratio_rate5m
+        # Prometheus 3 stores le="60" as "60.0".
+        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m])))
+      - record: sp:http_requests:rate30m
+        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[30m]))
+      - record: sp:http_errors:rate30m
+        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[30m]))
+      - record: sp:sos_delivery_slow:ratio_rate30m
+        # Prometheus 3 stores le="60" as "60.0".
+        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[30m])) / sum(rate(sp_sos_delivery_seconds_count[30m])))
+      - record: sp:http_requests:rate1h
+        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[1h]))
+      - record: sp:http_errors:rate1h
+        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[1h]))
+      - record: sp:sos_delivery_slow:ratio_rate1h
+        # Prometheus 3 stores le="60" as "60.0".
+        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[1h])) / sum(rate(sp_sos_delivery_seconds_count[1h])))
+      - record: sp:http_requests:rate6h
+        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[6h]))
+      - record: sp:http_errors:rate6h
+        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[6h]))
+      - record: sp:sos_delivery_slow:ratio_rate6h
+        # Prometheus 3 stores le="60" as "60.0".
+        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[6h])) / sum(rate(sp_sos_delivery_seconds_count[6h])))
+      - alert: APIAvailabilityBurnRate
+        expr: |
+          sp:http_errors:rate1h / sp:http_requests:rate1h > 14.4 * 0.005
+            and sp:http_errors:rate5m / sp:http_requests:rate5m > 14.4 * 0.005
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: API 5xx rate burns the 30-day error budget 14x too fast (gone in ~2 days)
+          description: Check the API log and the Overview dashboard (5xx ratio, SLO error budget).
+      - alert: APIAvailabilityBurnRate
+        expr: |
+          sp:http_errors:rate6h / sp:http_requests:rate6h > 6 * 0.005
+            and sp:http_errors:rate30m / sp:http_requests:rate30m > 6 * 0.005
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: API 5xx rate burns the 30-day error budget 6x too fast (gone in ~5 days)
+      - alert: SOSDeliveryBurnRate
+        expr: |
+          sp:sos_delivery_slow:ratio_rate1h > 14.4 * 0.01
+            and sp:sos_delivery_slow:ratio_rate5m > 14.4 * 0.01
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: SOS alerts are reaching recipients later than 60 s far too often
+          description: Check the notification worker, SMTP/WhatsApp and the sos queue depth.
+      - alert: SOSDeliveryBurnRate
+        expr: |
+          sp:sos_delivery_slow:ratio_rate6h > 6 * 0.01
+            and sp:sos_delivery_slow:ratio_rate30m > 6 * 0.01
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: More than 6 % of SOS deliveries over 6 h took longer than 60 s
+
+  # Record chain (docs/observability.md §4.3, §10). Metrics carry the realm only;
+  # site and record details stay in the app (GARDA -> Audit).
+  - name: securepatrol-integrity
+    rules:
+      - alert: ChainBreakDetected
+        expr: max by (realm) (sp_chain_break_detected) == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "Chain break detected in realm {{ $labels.realm }}. Open GARDA -> Audit to see which site and record."
+      - alert: ChainVerifyStale
+        expr: time() - min by (realm) (sp_chain_last_verified_timestamp_seconds) > 3*3600
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "No intact chain verify in realm {{ $labels.realm }} for {{ $value | humanizeDuration }}"
+          description: The hourly chain_verify job is not running or a site of the realm does not verify. Open GARDA -> Audit.

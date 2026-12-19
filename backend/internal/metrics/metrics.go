@@ -74,6 +74,14 @@ var (
 		Help: "SOS alerts not yet acknowledged, all sites.",
 	})
 
+	// SOSDelivery observes SOS raised (delivery queued) -> delivery sent, per
+	// channel. SLO: 99 % within 60 s (alerts.yml securepatrol-slo).
+	SOSDelivery = prometheus.NewHistogramVec(prometheus.HistogramOpts{
+		Name:    "sp_sos_delivery_seconds",
+		Help:    "Seconds from an SOS being raised to its delivery being sent, by channel.",
+		Buckets: []float64{1, 5, 15, 30, 60, 120, 300, 900},
+	}, []string{"channel"})
+
 	// WorkerHeartbeat is set while the dispatcher and the scheduler are alive.
 	WorkerHeartbeat = prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "sp_worker_heartbeat_timestamp_seconds",
@@ -164,7 +172,7 @@ func RegisterAPI(r prometheus.Registerer) {
 
 // RegisterWorker registers the worker metrics and the Go/process collectors.
 func RegisterWorker(r prometheus.Registerer) {
-	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged,
+	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged, SOSDelivery,
 		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
 		ChainVerifyRuns, ChainBreakDetected, ChainLastVerified)
 	registerRuntime(r)
