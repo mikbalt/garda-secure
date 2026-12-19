@@ -12,8 +12,9 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
-# api and worker: 10 x 50 MB keeps about 14 days of request logs for one
-# realm (UU PDP retention, docs/observability.md section 1.3 and decision 6).
+# api and worker: size cap 10 x 50 MB, about 16 days of logs at one realm's
+# volume; the owner accepted this for UU PDP on 2026-12-19 (docs/observability.md
+# section 1.3, decision 6). Other services keep the 10m x 5 anchor above.
 x-logging-app: &logging-app
   driver: json-file
   options:

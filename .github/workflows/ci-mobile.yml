@@ -259,3 +259,11 @@ jobs:
           path: mobile/build/symbols/
           retention-days: 90
           if-no-files-found: error
+      # R8 mapping (Flutter enables minify for release): maps the Java/Kotlin frames.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.HAS_SIGNING == 'true'
+        with:
+          name: securepatrol-tablet-r8-mapping-${{ steps.version.outputs.name }}+${{ steps.version.outputs.number }}
+          path: mobile/build/app/outputs/mapping/release/mapping.txt
+          retention-days: 90
+          if-no-files-found: error
