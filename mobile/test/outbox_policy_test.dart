@@ -3,9 +3,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:securepatrol/core/api/api_client.dart';
 import 'package:securepatrol/core/database/local_db.dart';
 import 'package:securepatrol/core/database/sync_service.dart';
+import 'package:securepatrol/features/outbox_policies.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/fake_api.dart';
+
+/// A made-up kind exercising every policy hook.
+class _FakePolicy extends OutboxPolicy {
+  const _FakePolicy();
+
+  @override
+  Duration backoff(int attempts) => Duration(seconds: 40 + attempts);
+
+  @override
+  bool get neverPark => true;
+
+  @override
+  Map<String, dynamic>? repairRejected(OutboxOp op, ApiException e) => e.code == 'fixable' ? {'fixed': true} : null;
+
+  @override
+  Future<bool> alreadyDone(OutboxOp op, ApiException e, Outbox outbox) async => e.code == 'fake_done';
+}
 
 ApiException err(int status, String code) => ApiException(status: status, code: code, message: code);
 
@@ -34,6 +52,7 @@ void main() {
   Outbox outboxWith(FakeApi api, {int maxAttempts = 50}) => Outbox(
         db,
         api,
+        policies: fieldOutboxPolicies,
         connectivity: const Stream<List<ConnectivityResult>>.empty(),
         tick: const Duration(hours: 1),
         maxAttempts: maxAttempts,
@@ -54,6 +73,52 @@ void main() {
     final l = await o.list();
     return l.isEmpty ? null : l.single;
   }
+
+  group('a registered policy drives the outbox', () {
+    Outbox fakeOutbox(FakeApi api) => Outbox(db, api,
+        policies: const {'fake': _FakePolicy()}, connectivity: const Stream<List<ConnectivityResult>>.empty(), tick: const Duration(hours: 1), maxAttempts: 2);
+
+    test('an unregistered kind cannot be enqueued', () async {
+      final o = fakeOutbox(FakeApi());
+      await expectLater(o.enqueue(op('scan'), send: false), throwsArgumentError);
+      expect(await o.list(), isEmpty);
+      o.dispose();
+    });
+
+    test('backoff and never-park', () async {
+      final api = FakeApi(handler: (c) async => throw err(503, 'unavailable'));
+      final o = fakeOutbox(api);
+      await o.enqueue(op('fake'), send: false);
+      for (var i = 0; i < 3; i++) {
+        await o.flush();
+      }
+      final it = (await item(o))!;
+      expect(it.status, 'pending', reason: 'past maxAttempts but never parked');
+      expect(it.nextAt.difference(DateTime.now().toUtc()).inSeconds, inInclusiveRange(41, 43));
+      expect(o.sosPending, isTrue);
+      o.dispose();
+    });
+
+    test('a rejection is repaired and resent, or kept and flagged', () async {
+      final api = FakeApi(script: [err(400, 'fixable'), err(400, 'nope')]);
+      final o = fakeOutbox(api);
+      await o.enqueue(op('fake'), send: false);
+      await o.process();
+      expect(api.calls.map((c) => c.json), [{'id': 'x-fake'}, {'fixed': true}]);
+      final it = (await item(o))!;
+      expect(it.status, 'pending');
+      expect(o.sosRejected, isTrue);
+      o.dispose();
+    });
+
+    test('already done', () async {
+      final o = fakeOutbox(FakeApi(script: [err(409, 'fake_done')]));
+      await o.enqueue(op('fake'), send: false);
+      await o.process();
+      expect(await item(o), isNull);
+      o.dispose();
+    });
+  });
 
   // Preserve test (TAQ-95): observable per-kind retry behaviour, written
   // against the code before OutboxPolicy existed.

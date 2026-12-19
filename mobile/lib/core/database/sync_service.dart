@@ -52,8 +52,7 @@ class OutboxOp {
 
   final String id;
 
-  /// clock_in, clock_out, session_start, scan, session_end, incident, defect,
-  /// visitor, visitor_exit, sos, sos_ack.
+  /// One of the kinds in `fieldOutboxPolicies` (features/outbox_policies.dart).
   final String kind;
   final String method;
   final String path;
@@ -145,6 +144,34 @@ class OutboxOp {
       );
 }
 
+/// What differs between outbox kinds (TAQ-95). The feature layer registers one
+/// per kind (`Outbox(policies: ...)`); the defaults are the generic behaviour.
+class OutboxPolicy {
+  const OutboxPolicy();
+
+  static const _retryDelays = [5, 15, 30, 60, 120, 300, 600];
+
+  /// Delay before the next attempt of an operation that failed `attempts` times.
+  Duration backoff(int attempts) {
+    final i = (attempts - 1).clamp(0, _retryDelays.length - 1);
+    return Duration(seconds: _retryDelays[i]);
+  }
+
+  /// Never parked as failed: not by the attempt cap, the age cap or a server
+  /// rejection. A rejected item keeps retrying and is reported in
+  /// [Outbox.sosRejected].
+  bool get neverPark => false;
+
+  /// For a never-parked item the server rejected: a corrected body to resend
+  /// at once, or null to retry unchanged after [backoff].
+  Map<String, dynamic>? repairRejected(OutboxOp op, ApiException e) => null;
+
+  /// Whether a rejection means a replay the server already applied (counts as
+  /// sent, e.g. the response of the first attempt was lost). May fix up other
+  /// queued items through [outbox].
+  Future<bool> alreadyDone(OutboxOp op, ApiException e, Outbox outbox) async => false;
+}
+
 class _PhotoMissing implements Exception {
   const _PhotoMissing();
 }
@@ -164,11 +191,13 @@ class _PhotoMissing implements Exception {
 ///   queue without touching the items and tell the session;
 /// - 403 `guard_token_invalid` drops the token and resends at once;
 /// - other rejections park the item (visible to the guard, translated).
-/// An SOS is never parked.
+/// What differs per kind (backoff, never-park, replay codes) comes from the
+/// [OutboxPolicy] registered for it.
 class Outbox extends ChangeNotifier {
   Outbox(
     this._db,
     this._api, {
+    required this.policies,
     this.onAuthExpired,
     this.onDeviceDenied,
     this.onGuardTokenInvalid,
@@ -180,6 +209,9 @@ class Outbox extends ChangeNotifier {
 
   final LocalDb _db;
   final ApiClient _api;
+
+  /// One policy per kind; [enqueue] refuses a kind without one.
+  final Map<String, OutboxPolicy> policies;
   final Stream<List<ConnectivityResult>>? _connectivity;
   final Duration tick;
   final int maxAttempts;
@@ -196,17 +228,20 @@ class Outbox extends ChangeNotifier {
 
   int pending = 0;
   int failed = 0;
+
+  /// A never-park item (SOS) is queued.
   bool sosPending = false;
 
-  /// An SOS was rejected by the server and is parked in the outbox (only
-  /// SOS queued by older app versions; new ones are never parked).
+  /// A never-park item (SOS) was rejected by the server and is parked in the
+  /// outbox (only SOS queued by older app versions; new ones are never parked).
   bool sosFailed = false;
 
-  /// The last attempt to send an SOS was rejected by the server (not a
-  /// network problem): it keeps retrying, but the guard must call for help.
+  /// The last attempt to send a never-park item (SOS) was rejected by the
+  /// server (not a network problem): it keeps retrying, but the guard must
+  /// call for help.
   bool get sosRejected => _sosRejected.isNotEmpty;
 
-  /// The queued SOS the server last answered with a rejection, by id.
+  /// The queued never-park items the server last answered with a rejection, by id.
   final _sosRejected = <String>{};
 
   bool online = true;
@@ -224,8 +259,6 @@ class Outbox extends ChangeNotifier {
   Future<void>? _running;
   bool _disposed = false;
 
-  static const _retryDelays = [5, 15, 30, 60, 120, 300, 600];
-
   /// No backoff or Retry-After is this long. A wait beyond it comes from a
   /// device clock that was set back after the item was rescheduled.
   static const maxWait = Duration(minutes: 30);
@@ -233,12 +266,9 @@ class Outbox extends ChangeNotifier {
   /// Device-level denials: nothing can be sent until an admin acts.
   static const deviceDenials = {'device_pending', 'device_revoked', 'device_inactive', 'device_unregistered'};
 
-  /// Delay before the next attempt of an operation that failed `attempts` times.
-  static Duration backoff(String kind, int attempts) {
-    if (kind == 'sos') return const Duration(seconds: 10);
-    final i = (attempts - 1).clamp(0, _retryDelays.length - 1);
-    return Duration(seconds: _retryDelays[i]);
-  }
+  // A row of a kind that lost its registration (written by another app
+  // version) keeps the generic handling it always had.
+  OutboxPolicy _policy(String kind) => policies[kind] ?? const OutboxPolicy();
 
   static String _now() => DateTime.now().toUtc().toIso8601String();
 
@@ -261,6 +291,7 @@ class Outbox extends ChangeNotifier {
 
   /// Stores [op]; with [send] (default) also starts sending right away.
   Future<void> enqueue(OutboxOp op, {bool send = true}) async {
+    if (!policies.containsKey(op.kind)) throw ArgumentError.value(op.kind, 'kind', 'no OutboxPolicy registered');
     await _db.insertOutbox(op.toRow(_db.cipher));
     await refreshCounts();
     if (send) unawaited(process());
@@ -289,6 +320,10 @@ class Outbox extends ChangeNotifier {
     final body = (jsonDecode(_db.cipher.open(rows.first['body'] as String)) as Map).cast<String, dynamic>()..addAll(extra);
     await _db.db.update('outbox', {'body': _db.cipher.seal(jsonEncode(body))}, where: "id = ? AND status = 'pending'", whereArgs: [id]);
   }
+
+  /// Replaces the body of a queued item, pending or parked alike.
+  Future<void> replaceBody(String id, Map<String, dynamic> body) =>
+      _db.db.update('outbox', {'body': _db.cipher.seal(jsonEncode(body))}, where: 'id = ?', whereArgs: [id]);
 
   /// Manual retry of a parked item: a fresh budget of attempts.
   Future<void> retry(String id) async {
@@ -335,8 +370,10 @@ class Outbox extends ChangeNotifier {
   }
 
   Future<void> refreshCounts() async {
+    final urgent = [for (final e in policies.entries) if (e.value.neverPark) e.key];
     final rows = await _db.db.rawQuery(
-        "SELECT status, COUNT(*) AS n, SUM(CASE WHEN kind = 'sos' THEN 1 ELSE 0 END) AS sos FROM outbox GROUP BY status");
+        'SELECT status, COUNT(*) AS n, SUM(CASE WHEN kind IN (${List.filled(urgent.length, '?').join(', ')}) THEN 1 ELSE 0 END) AS sos FROM outbox GROUP BY status',
+        urgent);
     var p = 0, f = 0, sos = 0, sosF = 0;
     for (final r in rows) {
       final n = (r['n'] as num).toInt();
@@ -372,6 +409,7 @@ class Outbox extends ChangeNotifier {
         continue;
       }
       var op = read;
+      final policy = _policy(op.kind);
 
       try {
         op = await _uploadPhotos(op);
@@ -395,13 +433,13 @@ class Outbox extends ChangeNotifier {
           // Not the item's fault: pause everything, keep the items as they are.
           pauseCode = e.code;
           _pausedUntil = DateTime.now().add(pauseFor);
-          if (op.kind == 'sos') _sosRejected.add(op.id);
+          if (policy.neverPark) _sosRejected.add(op.id);
           _setOnline(true);
           onDeviceDenied?.call(e.code!);
           if (!_disposed) notifyListeners();
           break;
         }
-        if (await _alreadyDone(op, e)) {
+        if (await policy.alreadyDone(op, e, this)) {
           await _done(op);
           continue;
         }
@@ -411,28 +449,26 @@ class Outbox extends ChangeNotifier {
           break;
         }
         if (e.retryable) {
-          if (op.kind != 'sos' && !e.network && _exhausted(op)) {
+          if (!policy.neverPark && !e.network && _exhausted(op)) {
             await _park(op, code: 'retry_limit', message: e.message);
             continue;
           }
-          await _reschedule(op, e, backoff(op.kind, op.attempts + 1));
+          await _reschedule(op, e, policy.backoff(op.attempts + 1));
           if (e.network) _setOnline(false);
           break;
         }
-        if (op.kind == 'sos') {
-          // An SOS is never parked. A skewed device clock is the likely cause
-          // of a rejection: drop the client time and let the server stamp it.
-          final body = Map<String, dynamic>.of(op.body);
-          final skew = e.code == 'timestamp_out_of_range' && body.remove('fired_at') != null;
-          skew ? _sosRejected.remove(op.id) : _sosRejected.add(op.id);
+        if (policy.neverPark) {
+          // Never parked: resend a repaired body at once, else retry later.
+          final repaired = policy.repairRejected(op, e);
+          repaired != null ? _sosRejected.remove(op.id) : _sosRejected.add(op.id);
           await _db.db.update(
             'outbox',
             {
-              'body': _db.cipher.seal(jsonEncode(body)),
+              'body': _db.cipher.seal(jsonEncode(repaired ?? op.body)),
               'attempts': op.attempts + 1,
               'last_error': e.message,
               'last_code': e.code,
-              'next_at': (skew ? DateTime.now().toUtc() : DateTime.now().toUtc().add(backoff('sos', op.attempts + 1))).toIso8601String(),
+              'next_at': (repaired != null ? DateTime.now().toUtc() : DateTime.now().toUtc().add(policy.backoff(op.attempts + 1))).toIso8601String(),
             },
             where: 'id = ?',
             whereArgs: [op.id],
@@ -516,33 +552,6 @@ class Outbox extends ChangeNotifier {
         File(ph.path).deleteSync();
       } catch (_) {}
     }
-  }
-
-  /// A replayed action the server reports as already applied is a success
-  /// (e.g. the response of the first attempt was lost).
-  Future<bool> _alreadyDone(OutboxOp op, ApiException e) async {
-    switch ((op.kind, e.code)) {
-      case ('clock_out', 'not_clocked_in'):
-        // Unless our own clock-in never made it (then the guard must see it).
-        final ops = await list();
-        return !ops.any((o) => o.kind == 'clock_in' && o.guardId == op.guardId && o.status == 'failed');
-      case ('clock_in', 'already_clocked_in'):
-        // The guard is clocked in (earlier attempt or another tablet). Later
-        // clock-outs must close the server's record, not our client ID.
-        final attendanceId = op.body['id'];
-        for (final o in await list()) {
-          if (o.kind == 'clock_out' && o.guardId == op.guardId && o.body['attendance_id'] == attendanceId) {
-            final body = Map<String, dynamic>.of(o.body)..remove('attendance_id');
-            await _db.db.update('outbox', {'body': _db.cipher.seal(jsonEncode(body))}, where: 'id = ?', whereArgs: [o.id]);
-          }
-        }
-        return true;
-      case ('session_end', 'session_ended'):
-      case ('sos_ack', 'already_acknowledged'):
-      case ('visitor_exit', 'already_exited'):
-        return true;
-    }
-    return false;
   }
 
   Future<OutboxOp> _uploadPhotos(OutboxOp op) async {
