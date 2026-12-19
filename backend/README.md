@@ -13,6 +13,14 @@ Go 1.26 + Fiber v2. Conventions (layers, auth, tenancy, time, errors) are in
 | `garda-host-agent` | Host-side updater daemon outside Docker that will carry out the `/system/update/*` requests the API drops in its request directory (D-118). Still a skeleton: it watches the directory and serves `/healthz`, but plan and apply return "not implemented". |
 | `garda-verify` | Offline checker for a chain export bundle: no database, network or account needed (D-073). |
 
+### Getting `garda-verify`
+
+The binary is not kept in the repo (TAQ-73). CI builds it for `darwin/arm64`, `linux/amd64` and
+`linux/arm64` on every push to `init`: open the newest green run of
+[CI — garda-verify](https://github.com/mikbalt/garda-secure/actions/workflows/ci-garda-verify.yml)
+and download the `garda-verify-<os>-<arch>` artifact. For another target, build it yourself:
+`CGO_ENABLED=0 GOOS=<os> GOARCH=<arch> go build -trimpath -o garda-verify ./cmd/garda-verify`.
+
 ## Run the API locally
 
 The API runs on your machine with `go run`; Postgres, Redis, MinIO and Keycloak
