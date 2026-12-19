@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently 156). D-054 to D-057, D-111 and D-123 were cited before their entries
+(currently 157). D-054 to D-057, D-111 and D-123 were cited before their entries
 existed; the entries for them at the bottom are backfilled from what the repo shows.
 Number 139 was never used. CI (`infra/scripts/check-doc-refs.py`) fails on a cited D-number
 without an entry here.
@@ -2182,6 +2182,24 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
 - **References.** `docs/alerts.md`, `infra/scripts/check-alert-catalogue.py`, `.github/workflows/ci-text.yml`,
   `infra/prometheus/alerts.yml`, `infra/prometheus/alerts_test.yml`.
 
+### D-155 - Per-kind outbox rules live in an OutboxPolicy registered by the feature layer (TAQ-95)
+- **Status.** accepted (2026-12-19).
+- **Context.** The mobile `Outbox` (`core/database/sync_service.dart`, D-024) branched on `kind` strings for the SOS
+  backoff, the SOS never-park rule, the SOS `fired_at` repair on `timestamp_out_of_range`, the `sosPending` count and
+  a `(kind, code)` replay table that also rewrote queued clock-out bodies. A new field action meant editing the core
+  queue, and a typo in a kind compiled and silently fell back to the generic handling.
+- **Decision.** `OutboxPolicy` (core) has four hooks with the generic behaviour as defaults: `backoff(attempts)`,
+  `neverPark`, `repairRejected(op, e)` (never-park items only) and `alreadyDone(op, e, outbox)`. `Outbox` takes
+  `policies` (kind -> policy) and consults it; it never branches on kind. `fieldOutboxPolicies`
+  (`features/outbox_policies.dart`) registers all 11 kinds. `enqueue` throws `ArgumentError` for an unregistered
+  kind; a stored row whose kind has no policy (only possible across app versions) keeps the generic handling it had.
+  `Outbox.replaceBody` lets the clock-in policy rewrite later clock-outs. `sosPendingCount`/`sosPending`/`sosFailed`/`sosRejected`
+  keep their names and now mean "never-park items".
+- **Consequences.** No retry, expiry or classification change (`outbox_policy_test.dart` pins all kinds). Priority 0
+  stays a caller choice in `FieldActions`, separate from `neverPark`.
+- **References.** `mobile/lib/core/database/sync_service.dart`, `mobile/lib/features/outbox_policies.dart`,
+  `mobile/test/outbox_policy_test.dart`.
+
 ### D-054 - Push notifications, part 1 of 4 (backfilled, text lost)
 - **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). PROGRESS.md credits the push work (merges
   60141be and ea33a13, migration 008) to "D-054..D-057", but the four entries were never committed, and the header of
@@ -2231,7 +2249,7 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   monthly-recap triggers) already shipped under D-026 to D-030 and D-051; TAQ-7 only lacked a run against real
   providers. D-131 sends the daily anchor through this pipeline.
 
-### D-155 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
+### D-156 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
 - **Status.** accepted. Owner decisions 4 and 7 of `docs/observability.md` (2026-12-19), the two that D-144 to D-146 do
   not record. Entry written 2026-12-19 (TAQ-114); both are already built.
 - **Chain verification.** The worker's `chain_verify` job runs every hour (`backend/internal/jobs/scheduler.go`) and
