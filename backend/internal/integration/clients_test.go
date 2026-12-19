@@ -5,16 +5,21 @@ package integration
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/rs/zerolog"
 
 	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/jobs"
 	"github.com/securepatrol/backend/internal/metrics"
+	"github.com/securepatrol/backend/internal/notification"
 )
+
+var uuidRe = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-`)
 
 // Client companies inside one vendor (TAQ-25 design PR 2): /clients, which
 // client a site belongs to, and who may say so. No access rule changes here.
@@ -272,16 +277,36 @@ func TestASiteWithRecordsKeepsItsClient(t *testing.T) {
 }
 
 // Stored data that breaks the rules (VENDOR_REALM or KEYCLOAK_REALMS changed
-// later) is logged and counted; it never stops the API, which would stop SOS.
+// later) is logged, counted and raised as a daily ops alert; it never stops
+// the API, which would stop SOS.
 func TestBrokenTenancyDataIsLoggedNotFatal(t *testing.T) {
 	e := clientsEnv(t)
 	ctx := context.Background()
 	admin := e.web(realmV, "cl-admin", "admin")
+	notifier := notification.NewNotifier(e.pool, nil, zerolog.Nop())
+	ownerExec(t, e.pool, `INSERT INTO ops_alert_rules (event_type, channel, recipient, enabled, created_by)
+		VALUES ('ops_tenancy_inconsistent', 'email', 'noc@vendor.example', true, 'test')`)
+	t.Cleanup(func() {
+		ownerExec(t, e.pool, `DELETE FROM ops_alert_rules WHERE event_type = 'ops_tenancy_inconsistent'`,
+			`DELETE FROM notification_log WHERE event_type = 'ops_tenancy_inconsistent'`)
+	})
+	opsAlerts := func() []string {
+		t.Helper()
+		rows, err := e.pool.Query(ctx, `SELECT subject || ' ' || body FROM notification_log WHERE event_type = 'ops_tenancy_inconsistent'`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		texts, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		return texts
+	}
 	check := func(vendor string, realms []string) (int, string) {
 		t.Helper()
 		var out bytes.Buffer
 		cfg := &config.Config{VendorRealm: vendor, KeycloakRealms: realms}
-		n := jobs.CheckTenancy(ctx, e.pool, cfg, zerolog.New(&out))
+		n := jobs.CheckTenancy(ctx, e.pool, cfg, notifier, zerolog.New(&out))
 		var m dto.Metric
 		if err := metrics.TenancyErrors.Write(&m); err != nil {
 			t.Fatal(err)
@@ -298,6 +323,9 @@ func TestBrokenTenancyDataIsLoggedNotFatal(t *testing.T) {
 	if n, logs := check(realmV, all); n != 0 {
 		t.Fatalf("healthy data: %d %s", n, logs)
 	}
+	if got := opsAlerts(); len(got) != 0 {
+		t.Fatalf("healthy data raised an ops alert: %q", got)
+	}
 
 	for _, c := range []struct {
 		name, vendor string
@@ -313,6 +341,12 @@ func TestBrokenTenancyDataIsLoggedNotFatal(t *testing.T) {
 		if n == 0 || !strings.Contains(logs, c.want) || !strings.Contains(logs, `"level":"error"`) {
 			t.Fatalf("%s: %d %s", c.name, n, logs)
 		}
+	}
+	// Four failing checks on one day raise one alert; it carries the count, not
+	// the client or site names that are in the log.
+	if got := opsAlerts(); len(got) != 1 || !strings.Contains(got[0], "VENDOR_REALM") ||
+		strings.Contains(got[0], "Local") || strings.Contains(got[0], "Dedicated") || uuidRe.MatchString(got[0]) {
+		t.Fatalf("ops alerts: %q", got)
 	}
 
 	// An offboarded client whose realm is gone is not an error, and the API runs.

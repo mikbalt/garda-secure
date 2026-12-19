@@ -1114,7 +1114,7 @@ on('POST', '/settings/channels/test', ({ body }) => {
 })
 
 // Install-wide ops alerts (platform-admin, D-027)
-on('GET', '/notifications/ops-event-types', () => (requirePlatform(), { event_types: ['ops_backup_failed', 'ops_backup_stale', 'ops_sos_undelivered', 'ops_job_failing'], channels: ['email', 'whatsapp'] }))
+on('GET', '/notifications/ops-event-types', () => (requirePlatform(), { event_types: ['ops_backup_failed', 'ops_backup_stale', 'ops_sos_undelivered', 'ops_job_failing', 'ops_tenancy_inconsistent'], channels: ['email', 'whatsapp'] }))
 on('GET', '/notifications/ops-rules', () => (requirePlatform(), w.opsRules))
 on('POST', '/notifications/ops-rules', ({ body }) => {
   requirePlatform()
