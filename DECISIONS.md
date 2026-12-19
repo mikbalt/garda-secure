@@ -3,8 +3,10 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-149). D-054 to D-057 were never used (numbers skipped when work was
-renumbered); nothing in the repo refers to them.
+(currently 154). D-054 to D-057, D-111 and D-123 were cited before their entries
+existed; the entries for them at the bottom are backfilled from what the repo shows.
+Number 139 was never used. CI (`infra/scripts/check-doc-refs.py`) fails on a cited D-number
+without an entry here.
 
 ---
 
@@ -2148,3 +2150,63 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   reaches them.
 - **References.** `backend/internal/config/{defaults,defaults_test}.go`, `infra/docker-compose.app.yml`,
   `infra/.env.example`, `docs/release-notes.md`.
+
+### D-054 - Push notifications, part 1 of 4 (backfilled, text lost)
+- **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). PROGRESS.md credits the push work (merges
+  60141be and ea33a13, migration 008) to "D-054..D-057", but the four entries were never committed, and the header of
+  this file later called the numbers unused. Which part of the push decision each of D-054 to D-056 held cannot be
+  recovered from the repo; D-057 holds what the code and later entries show, for all four.
+
+### D-055 - Push notifications, part 2 of 4 (backfilled, text lost)
+- **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). See D-054 and D-057.
+
+### D-056 - Push notifications, part 3 of 4 (backfilled, text lost)
+- **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). See D-054 and D-057.
+
+### D-057 - Push notifications: Web Push for the dashboard, FCM for tablets (backfilled)
+- **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114) from the code, PROGRESS.md and the entries
+  that cite it (D-058, `mobile/lib/core/services/push_service.dart`). The original rationale was not recorded; nothing
+  below is new.
+- **What shipped.** Web Push (VAPID) to the dashboard, with subscriptions, per-user preferences, the Notifications page
+  and a service worker; an FCM sender for tablets; `sos_unacknowledged` reminders and the `attendance_review`,
+  `device_pending` and `device_unhealthy` events; on the tablet an FCM client with local notifications and push-aware
+  polling. Migration 008 holds subscriptions, preferences, device push tokens and SOS escalations. Code:
+  `backend/internal/push/` (`webpush.go`, `fcm.go`), `mobile/lib/core/services/push_service.dart`.
+- **FCM contract.** The backend sends through the FCM HTTP v1 API addressed by registration tokens; the tablet keeps
+  `getToken()` until the backend contract moves to Firebase Installation IDs (D-058, docs/maintenance.md).
+- **Toolchain.** The tablet app was pinned to Flutter 3.24 together with D-039; D-058 replaced those pins with
+  Flutter 3.47.
+
+### D-111 - No web trigger for update or restore (TAQ-37 part 2; never merged, superseded by D-112)
+- **Status.** superseded by D-112. Written 2026-12-09 in PR #130, which was closed unmerged; entry backfilled
+  2026-12-19 (TAQ-114) so the citations in D-112 resolve. A second draft also numbered D-111 (TAQ-25 client company
+  screens) landed as D-113.
+- **What it proposed.** With no owner answer on TAQ-37 part 2, adopt the recommendations of
+  [docs/design-taq-37-update-restore.md](docs/design-taq-37-update-restore.md): A = 0, the status page only and no web
+  trigger for updates (D-099); B = no restore button; C = public release images, so a host needs no long-lived registry
+  token; D = the status page keeps asking `api.github.com` for the newest tag.
+- **Why it did not ship.** The owner answered A = 2 (host agent), B = No, C = Private and D = Yes; D-112 records those
+  answers and the host-agent design is [docs/design-taq-37-host-agent.md](docs/design-taq-37-host-agent.md).
+
+### D-123 - Live SMTP and WhatsApp delivery smoke in CI, gated on secrets (TAQ-7)
+- **Status.** accepted 2026-12-11 (PR #148, which cited D-123 without adding the entry); entry backfilled 2026-12-19
+  (TAQ-114) from that PR and its files.
+- **Decision.** A `smoke` job in `.github/workflows/ci-backend.yml` runs `backend/internal/notification/smoke_test.go`
+  (build tag `smoke`, so the normal unit run never touches it). It drives the registered `email` and `whatsapp` channels
+  and `settings.Channels` against a real SMTP server and the Meta WhatsApp Cloud API. Each half runs only when its own
+  secrets are set (`SMTP_SMOKE_*`, `WA_SMOKE_*`); without them it is skipped and the job passes. No new config path,
+  provider or dependency. docs/runbook.md section 4 links the live checklist.
+- **Context.** The delivery pipeline (outbox, SOS lane, retries, SMTP and WhatsApp Cloud API, the SOS, missed-SLA and
+  monthly-recap triggers) already shipped under D-026 to D-030 and D-051; TAQ-7 only lacked a run against real
+  providers. D-131 sends the daily anchor through this pipeline.
+
+### D-153 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
+- **Status.** accepted. Owner decisions 4 and 7 of `docs/observability.md` (2026-12-19), the two that D-144 to D-146 do
+  not record. Entry written 2026-12-19 (TAQ-114); both are already built.
+- **Chain verification.** The worker's `chain_verify` job runs every hour (`backend/internal/jobs/scheduler.go`) and
+  checks every active site from its newest signed head (D-148). Revisit the interval if
+  `sp_job_runs_total{job="chain_verify"}` run time goes above 5 minutes. Metrics name the realm only (section 10).
+- **SLOs.** API availability: 99.5 % of requests (probes excluded) without a 5xx over 30 days. SOS delivery: 99 % of
+  sends within 60 s of the SOS over 30 days. `infra/prometheus/alerts.yml` (`securepatrol-slo`, burn-rate alerts
+  `APIAvailabilityBurnRate` and `SOSDeliveryBurnRate`, tested in `alerts_test.yml`) and the Overview dashboard's error
+  budget panels use these numbers.
