@@ -26,32 +26,32 @@ func (h *Handler) listFlags(c *fiber.Ctx) error {
 	f := repository.FlagFilter{Flag: strings.TrimSpace(c.Query("flag"))}
 	var err error
 	if f.SiteIDs, err = h.visibleSiteIDs(c); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if id := c.Query("site_id"); id != "" {
 		site, err := h.siteFor(c, id)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		f.SiteID = &site.ID
 	}
 	if id := c.Query("guard_id"); id != "" {
 		if _, err := uuid.Parse(id); err != nil {
-			return h.fail(c, service.BadRequest("invalid_guard_id", "guard_id must be a UUID"))
+			return service.BadRequest("invalid_guard_id", "guard_id must be a UUID")
 		}
 		f.GuardID = &id
 	}
 	if c.Query("from") == "" || c.Query("to") == "" {
-		return h.fail(c, service.BadRequest("range_required", "from and to are required"))
+		return service.BadRequest("range_required", "from and to are required")
 	}
 	if f.From, err = auditTime(c.Query("from"), false); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if f.To, err = auditTime(c.Query("to"), true); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if f.To.Sub(*f.From) > maxFlagDays*24*time.Hour {
-		return h.fail(c, service.BadRequest("range_too_long", "date range is limited to %d days", maxFlagDays))
+		return service.BadRequest("range_too_long", "date range is limited to %d days", maxFlagDays)
 	}
 	switch c.Query("reviewed") {
 	case "":
@@ -59,19 +59,19 @@ func (h *Handler) listFlags(c *fiber.Ctx) error {
 		v := c.Query("reviewed") == "true"
 		f.Reviewed = &v
 	default:
-		return h.fail(c, service.BadRequest("invalid_reviewed", "reviewed must be true or false"))
+		return service.BadRequest("invalid_reviewed", "reviewed must be true or false")
 	}
 	page, err := pageParams(c, 50, 200)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if page.Offset > maxFlagOffset {
-		return h.fail(c, service.BadRequest("invalid_offset", "offset must be between 0 and %d", maxFlagOffset))
+		return service.BadRequest("invalid_offset", "offset must be between 0 and %d", maxFlagOffset)
 	}
 	f.Limit, f.Offset = page.Limit+1, page.Offset // one extra row tells whether there is a next page
 	rows, err := repository.ListFlags(c.Context(), h.DB, f)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	more := len(rows) > page.Limit
 	if more {
@@ -92,24 +92,24 @@ func (h *Handler) reviewFlag(c *fiber.Ctx) error {
 		Note     string `json:"note"`
 	}
 	if err := c.BodyParser(&b); err != nil {
-		return h.fail(c, service.BadRequest("invalid_body", "invalid JSON body"))
+		return service.BadRequest("invalid_body", "invalid JSON body")
 	}
 	if !slices.Contains(repository.FlagKinds, b.Kind) {
-		return h.fail(c, service.BadRequest("invalid_flag_kind", "unknown record kind"))
+		return service.BadRequest("invalid_flag_kind", "unknown record kind")
 	}
 	if _, err := uuid.Parse(b.RecordID); err != nil {
-		return h.fail(c, service.BadRequest("invalid_record_id", "record_id must be a UUID"))
+		return service.BadRequest("invalid_record_id", "record_id must be a UUID")
 	}
 	note := strings.TrimSpace(b.Note)
 	if b.Flag == "" || len(note) > maxNote {
-		return h.fail(c, service.BadRequest("invalid_body", "flag is required and note may have at most %d characters", maxNote))
+		return service.BadRequest("invalid_body", "flag is required and note may have at most %d characters", maxNote)
 	}
 	row, err := repository.GetFlag(c.Context(), h.DB, b.Kind, b.RecordID, b.Flag)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, row.SiteID); err != nil { // realm and site scope
-		return h.fail(c, err)
+		return err
 	}
 	p := middleware.GetPrincipal(c)
 	by := p.Username
@@ -118,11 +118,11 @@ func (h *Handler) reviewFlag(c *fiber.Ctx) error {
 	}
 	created, err := repository.ReviewFlag(c.Context(), h.DB, *row, by, note)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	row, err = repository.GetFlag(c.Context(), h.DB, b.Kind, b.RecordID, b.Flag)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{
 		"kind": row.Kind, "record_id": row.RecordID, "flag": row.Flag, "site_id": row.SiteID, "site_name": row.SiteName,

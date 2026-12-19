@@ -23,25 +23,25 @@ func (h *Handler) auditShare(c *fiber.Ctx) error {
 		To     string `json:"to"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !slices.Contains(sharedReports, b.Report) {
-		return h.fail(c, service.BadRequest("invalid_report", "unknown report"))
+		return service.BadRequest("invalid_report", "unknown report")
 	}
 	// DateRange reads an empty date as today, which would record a wrong period.
 	if b.From == "" || b.To == "" {
-		return h.fail(c, service.BadRequest("invalid_date", "from and to are required (YYYY-MM-DD)"))
+		return service.BadRequest("invalid_date", "from and to are required (YYYY-MM-DD)")
 	}
 	from, to, err := service.DateRange(b.From, b.To, site.Location(), 366)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.auditExport(c, site, repository.ExportShareWhatsApp, from, to, 0, repository.ExportOK, "", "report "+b.Report); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }

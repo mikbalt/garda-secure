@@ -41,13 +41,13 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 		Pin     string `json:"pin"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.Pin == "" {
-		return h.fail(c, service.BadRequest("pin_required", "pin is required"))
+		return service.BadRequest("pin_required", "pin is required")
 	}
 	if len(b.Pin) > maxPinLength {
-		return h.fail(c, service.TooLong("pin", maxPinLength))
+		return service.TooLong("pin", maxPinLength)
 	}
 	dev := middleware.GetDevice(c)
 	if ok, retry := h.limiter.Allow(c.Context(), "guardpin:"+dev.ID, h.Cfg.RateLimitGuardSessions); !ok {
@@ -55,13 +55,13 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 	}
 	gid, err := uuid.Parse(b.GuardID)
 	if err != nil {
-		return h.fail(c, service.Forbidden("guard_not_allowed", "guard is not allowed on this device"))
+		return service.Forbidden("guard_not_allowed", "guard is not allowed on this device")
 	}
 	middleware.SetAuditGuard(c, gid.String())
 
 	res, err := h.checkGuardPin(c.Context(), gid.String(), *dev.SiteID, b.Pin)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if res.guard != nil && !res.ok {
 		// Failed and locked attempts (401/423) record the guard's lockout
@@ -73,7 +73,7 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 		})
 	}
 	if res.denial != nil {
-		return h.fail(c, res.denial)
+		return res.denial
 	}
 	if res.lockedUntil != nil {
 		secs := int(math.Ceil(time.Until(*res.lockedUntil).Seconds()))
@@ -94,7 +94,7 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 	}
 	token, exp, err := h.guardTokens.Issue(res.guard.ID, dev.ID, *dev.SiteID, time.Now())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"token": token, "guard_id": res.guard.ID, "expires_at": exp})
@@ -155,13 +155,13 @@ func (h *Handler) checkGuardPin(ctx context.Context, guardID, siteID, pin string
 func (h *Handler) regenerateQR(c *fiber.Ctx) error {
 	r, err := h.routeFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, r)
 	service.RegenerateQR(r, h.qr)
 	out, err := repository.UpdateRoute(c.Context(), h.DB, *r)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.SiteID)
 	service.DecorateQR(out, h.qr)

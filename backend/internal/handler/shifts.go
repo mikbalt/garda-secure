@@ -46,16 +46,16 @@ func checkGuardAtSite(ctx context.Context, tx pgx.Tx, guardID, siteID string) er
 func (h *Handler) listTemplates(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	out, err := repository.ListShiftTemplates(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if site.Active {
 		for i := range out {
 			if out[i].SkippedDays, err = service.SkippedDays(c.Context(), h.DB, out[i], site.Location()); err != nil {
-				return h.fail(c, err)
+				return err
 			}
 		}
 	}
@@ -65,18 +65,18 @@ func (h *Handler) listTemplates(c *fiber.Ctx) error {
 func (h *Handler) createTemplate(c *fiber.Ctx) error {
 	var b templateBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	t := model.ShiftTemplate{
 		SiteID: site.ID, GuardID: b.GuardID, StartTime: b.StartTime, EndTime: b.EndTime,
 		Weekdays: b.Weekdays, ValidFrom: b.ValidFrom, ValidUntil: b.ValidUntil, Active: b.Active == nil || *b.Active,
 	}
 	if err := service.ValidateTemplate(&t); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 
 	var out *model.ShiftTemplate
@@ -99,7 +99,7 @@ func (h *Handler) createTemplate(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &site.ID) // tablets cache the guards' shifts
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"template": out, "generated_shifts": generated, "skipped_shifts": skipped})
@@ -120,12 +120,12 @@ func (h *Handler) templateFor(c *fiber.Ctx) (*model.ShiftTemplate, *model.Site, 
 func (h *Handler) updateTemplate(c *fiber.Ctx) error {
 	t, site, err := h.templateFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, t)
 	var b templateBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	t.GuardID, t.StartTime, t.EndTime, t.Weekdays, t.ValidFrom, t.ValidUntil =
 		b.GuardID, b.StartTime, b.EndTime, b.Weekdays, b.ValidFrom, b.ValidUntil
@@ -133,7 +133,7 @@ func (h *Handler) updateTemplate(c *fiber.Ctx) error {
 		t.Active = *b.Active
 	}
 	if err := service.ValidateTemplate(t); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 
 	var out *model.ShiftTemplate
@@ -155,7 +155,7 @@ func (h *Handler) updateTemplate(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &site.ID)
 	return c.JSON(fiber.Map{"template": out, "generated_shifts": generated, "skipped_shifts": skipped})
@@ -164,7 +164,7 @@ func (h *Handler) updateTemplate(c *fiber.Ctx) error {
 func (h *Handler) deleteTemplate(c *fiber.Ctx) error {
 	t, _, err := h.templateFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, t)
 	err = pgx.BeginFunc(c.Context(), h.DB, func(tx pgx.Tx) error {
@@ -174,7 +174,7 @@ func (h *Handler) deleteTemplate(c *fiber.Ctx) error {
 		return repository.DeleteShiftTemplate(c.Context(), tx, t.ID)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &t.SiteID)
 	return c.SendStatus(fiber.StatusNoContent)
@@ -214,15 +214,15 @@ func overlapError(err error) error {
 func (h *Handler) listShifts(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), site.Location(), 62)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	shifts, err := repository.ListShifts(c.Context(), h.DB, site.ID, c.Query("guard_id"), from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(shifts)
 }
@@ -230,14 +230,14 @@ func (h *Handler) listShifts(c *fiber.Ctx) error {
 func (h *Handler) createShift(c *fiber.Ctx) error {
 	var b shiftBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := validateShiftTimes(b.StartTime, b.EndTime); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var s *model.Shift
 	err = pgx.BeginFunc(c.Context(), h.DB, func(tx pgx.Tx) error {
@@ -255,7 +255,7 @@ func (h *Handler) createShift(c *fiber.Ctx) error {
 		return overlapError(err)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &site.ID)
 	return c.Status(fiber.StatusCreated).JSON(s)
@@ -275,21 +275,21 @@ func (h *Handler) shiftFor(c *fiber.Ctx, id string) (*model.Shift, error) {
 func (h *Handler) updateShift(c *fiber.Ctx) error {
 	s, err := h.shiftFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, s)
 	var b shiftBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.GuardID == "" {
 		b.GuardID = s.GuardID
 	}
 	if err := validateShiftTimes(b.StartTime, b.EndTime); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := repository.GetAttendanceByShift(c.Context(), h.DB, s.ID); err == nil {
-		return h.fail(c, service.Conflict("shift_has_attendance", "shift already has attendance; use an attendance override instead"))
+		return service.Conflict("shift_has_attendance", "shift already has attendance; use an attendance override instead")
 	}
 	var out *model.Shift
 	err = pgx.BeginFunc(c.Context(), h.DB, func(tx pgx.Tx) error {
@@ -307,7 +307,7 @@ func (h *Handler) updateShift(c *fiber.Ctx) error {
 		return overlapError(err)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &s.SiteID)
 	return c.JSON(out)
@@ -316,14 +316,14 @@ func (h *Handler) updateShift(c *fiber.Ctx) error {
 func (h *Handler) deleteShift(c *fiber.Ctx) error {
 	s, err := h.shiftFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, s)
 	if err := repository.DeleteShift(c.Context(), h.DB, s.ID); err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
-			return h.fail(c, service.Conflict("shift_has_attendance", "shift already has attendance and cannot be deleted"))
+			return service.Conflict("shift_has_attendance", "shift already has attendance and cannot be deleted")
 		}
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &s.SiteID)
 	return c.SendStatus(fiber.StatusNoContent)

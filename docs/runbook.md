@@ -1629,7 +1629,7 @@ Failure results are matched as `result=~"error|fail.*"`. The backend label `job`
 collides with Prometheus' target label and appears as **`exported_job`** in queries.
 
 Worker and API tuning (`.env`; backend defaults in brackets, listed commented out in
-`.env.example`, uncomment to override, D-150): `DB_MAX_CONNS` [20, per process],
+`.env.example`, uncomment to override, D-151): `DB_MAX_CONNS` [20, per process],
 `DB_STATEMENT_TIMEOUT` [30s], `NOTIFY_WORKERS` [4, min 2], `BACKUP_HOUR` [2],
 `BACKUP_TZ` [Asia/Jakarta], `BACKUP_TIMEOUT` [1h]. Fixed in `docker-compose.app.yml`:
 `WORKER_HTTP_ADDR` [:9091 — healthcheck and Prometheus use it],

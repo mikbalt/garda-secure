@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -106,13 +107,32 @@ type customUnJSON struct{}
 
 func (*customUnJSON) UnmarshalJSON([]byte) error { return nil }
 
+type lvl int
+
+func (lvl) MarshalText() ([]byte, error) { return []byte("x"), nil }
+
+type unText struct{ N int }
+
+func (*unText) UnmarshalText([]byte) error { return nil }
+
 type (
 	RejAny         struct{ X any }
 	RejMarshaler   struct{ X customJSON }
 	RejUnmarshaler struct{ X customUnJSON }
 	RejMapKey      struct{ X map[int]string }
+	RejText        struct{ X lvl }
+	RejTextUn      struct{ X unText }
+	RejNetip       struct{ X netip.Addr }
+	RejBytes       struct{ X []byte }
+	RejChan        struct{ X chan int }
+	RejAnon        struct{ X struct{ Y int } }
+	RejEmbedPtr    struct{ *Inner }
 	RejStringOpt   struct {
 		X int `json:"x,string"`
+	}
+	RejDupJSON struct {
+		X int // untagged, so its JSON name is "X"
+		Y int `json:"X"`
 	}
 )
 
@@ -129,6 +149,15 @@ func TestReject(t *testing.T) {
 		{"non-string map key", []any{RejMapKey{}}, "RejMapKey.X: map key int"},
 		{"duplicate type name", []any{model.ClientOrg{}, ClientOrg{}}, "type name ClientOrg is used by both"},
 		{",string option", []any{RejStringOpt{}}, `RejStringOpt.X: json option "string"`},
+		{"encoding.TextMarshaler", []any{RejText{}}, "RejText.X: main.lvl has custom text"},
+		{"encoding.TextUnmarshaler", []any{RejTextUn{}}, "RejTextUn.X: main.unText has custom text"},
+		{"netip.Addr", []any{RejNetip{}}, "RejNetip.X: netip.Addr has custom text"},
+		{"root not a struct", []any{1}, "root int is not a struct"},
+		{"[]byte", []any{RejBytes{}}, "RejBytes.X: []uint8 encodes as base64"},
+		{"unsupported kind", []any{RejChan{}}, "RejChan.X: unsupported type chan int"},
+		{"anonymous struct", []any{RejAnon{}}, "RejAnon.X: anonymous struct"},
+		{"duplicate JSON name", []any{RejDupJSON{}}, `RejDupJSON: JSON name "X" appears twice`},
+		{"embedded non-struct", []any{RejEmbedPtr{}}, "RejEmbedPtr.Inner: embedded *main.Inner is not a plain struct"},
 	}
 	for _, c := range cases {
 		t.Run(c.rule, func(t *testing.T) {

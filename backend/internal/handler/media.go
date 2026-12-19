@@ -36,16 +36,16 @@ func (h *Handler) mediaURL(c *fiber.Ctx) error {
 	key := c.Query("key")
 	parts := strings.SplitN(key, "/", 4) // sites/<site>/<kind>/<file>
 	if len(parts) < 4 || parts[0] != "sites" {
-		return h.fail(c, service.BadRequest("invalid_object_key", "invalid photo key"))
+		return service.BadRequest("invalid_object_key", "invalid photo key")
 	}
 	if err := service.CheckReadableKey(key, parts[1]); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, parts[1]); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !middleware.GetPrincipal(c).HasRole(mediaReadRoles[parts[2]]...) {
-		return h.fail(c, service.Forbidden("media_forbidden", "your role may not view %s photos", parts[2]))
+		return service.Forbidden("media_forbidden", "your role may not view %s photos", parts[2])
 	}
 	return c.JSON(h.photos(c.Context(), key)[0])
 }
@@ -64,11 +64,11 @@ var imageExt = map[string]string{"image/jpeg": "jpg", "image/png": "png", "image
 func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	kind := c.FormValue("kind")
 	if !slices.Contains(service.MediaKinds, kind) {
-		return h.fail(c, service.BadRequest("invalid_kind", "kind must be one of %s", strings.Join(service.MediaKinds, ", ")))
+		return service.BadRequest("invalid_kind", "kind must be one of %s", strings.Join(service.MediaKinds, ", "))
 	}
 	// A guard removed from this site only completes a queued clock-in.
 	if g := middleware.GetGuard(c); !g.WorksAt(site.ID) && kind != "selfie" {
@@ -78,32 +78,32 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 	if id == "" {
 		id = uuid.NewString()
 	} else if err := optionalUUID(&id); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	fh, err := c.FormFile("file")
 	if err != nil {
-		return h.fail(c, service.BadRequest("file_required", "multipart field 'file' is required"))
+		return service.BadRequest("file_required", "multipart field 'file' is required")
 	}
 	if fh.Size > MaxPhotoBytes {
-		return h.fail(c, service.BadRequest("file_too_large", "photo exceeds %d MB", MaxPhotoBytes>>20))
+		return service.BadRequest("file_too_large", "photo exceeds %d MB", MaxPhotoBytes>>20)
 	}
 	f, err := fh.Open()
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, MaxPhotoBytes+1))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ct := http.DetectContentType(data)
 	ext, ok := imageExt[ct]
 	if !ok {
-		return h.fail(c, service.BadRequest("invalid_file_type", "only JPEG, PNG or WebP images are accepted"))
+		return service.BadRequest("invalid_file_type", "only JPEG, PNG or WebP images are accepted")
 	}
 	clean, err := imgmeta.Strip(data, ct)
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_image", "the image could not be read"))
+		return service.BadRequest("invalid_image", "the image could not be read")
 	}
 	sum := sha256.Sum256(clean)
 	hash := hex.EncodeToString(sum[:])
@@ -113,7 +113,7 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 	bucket := h.Cfg.MinioBucketPhotos
 	info, exists, err := h.Storage.Stat(c.Context(), bucket, key)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !exists {
 		err = h.Storage.PutNew(c.Context(), bucket, key, clean, ct, hash)
@@ -121,15 +121,15 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 			return c.Status(fiber.StatusCreated).JSON(out)
 		}
 		if !errors.Is(err, storage.ErrExists) {
-			return h.fail(c, err)
+			return err
 		}
 		// Lost a race with a concurrent upload of the same key.
 		if info, _, err = h.Storage.Stat(c.Context(), bucket, key); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	if info.SHA256 == hash && info.Size == int64(len(clean)) {
 		return c.JSON(out) // identical retry
 	}
-	return h.fail(c, service.Conflict("media_exists", "a different photo is already stored under this id"))
+	return service.Conflict("media_exists", "a different photo is already stored under this id")
 }

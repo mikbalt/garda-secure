@@ -15,11 +15,11 @@ const activeSosLimit = 100
 func (h *Handler) activeSos(c *fiber.Ctx) error {
 	ids, err := h.visibleSiteIDs(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, total, err := repository.ListActiveSos(c.Context(), h.DB, ids, activeSosLimit)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	setPageHeaders(c, total, 0, len(rows))
 	c.Set(fiber.HeaderCacheControl, "no-store")

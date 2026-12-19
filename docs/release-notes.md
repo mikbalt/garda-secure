@@ -3,7 +3,7 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
-## Next release: the backend owns its default settings (TAQ-106, D-150)
+## Next release: the backend owns its default settings (TAQ-106, D-151)
 
 - `infra/.env.example` now lists backend tunables (rate limits, retention, token lifetimes, pool
   size, log level, ...) as commented `# NAME=default` lines. New servers follow the defaults of the

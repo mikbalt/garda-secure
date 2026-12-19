@@ -55,11 +55,11 @@ func checkExportSize(format string, rows int) error {
 // sendExport renders t and sends it as a download named <base>.<format>.
 func (h *Handler) sendExport(c *fiber.Ctx, format, base string, t *export.Table) error {
 	if err := checkExportSize(format, len(t.Rows)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	data, err := export.Render(t, format)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	c.Set(fiber.HeaderContentType, export.ContentType(format))
 	c.Set(fiber.HeaderContentDisposition, `attachment; filename="`+base+"."+format+`"`)
