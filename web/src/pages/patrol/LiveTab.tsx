@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Clock4, MapPin, Route as RouteIcon, TimerOff } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { patrolLive } from '../../api/resources/patrol'
 import { CardSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -156,8 +156,7 @@ export function LiveTab({ site, onShowHistory }: { site: Site; onShowHistory: ()
     )
   const { connected } = usePatrolLive(site.id)
   const { data, isLoading, error, refetch, dataUpdatedAt, isFetching } = useQuery({
-    queryKey: ['patrol-live', site.id],
-    queryFn: () => apiGet<LivePatrol[]>('/patrol/live', { site_id: site.id }),
+    ...patrolLive.list(site.id),
     // Pushed nudges refresh it; polling is the safety net / fallback (#38).
     refetchInterval: connected ? LIVE_POLL_CONNECTED_MS : LIVE_POLL_FALLBACK_MS,
   })

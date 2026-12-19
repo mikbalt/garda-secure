@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, Circle, Clock, Flag, Hand, Play, QrCode, TimerOff, XCircle, type LucideIcon } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { patrolSessions } from '../../api/resources/patrol'
 import { FlagBadges } from '../../components/FlagBadges'
 import { RecordChain } from '../../components/RecordChain'
 import { Evidence } from '../../components/ui/Evidence'
@@ -134,8 +134,7 @@ export function SessionDrawer({ site, sessionId, guardName, onClose }: { site: S
   const now = useNow(30_000)
   const [view, setView] = useState<'timeline' | 'plan'>('timeline')
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['patrol-session', sessionId],
-    queryFn: () => apiGet<SessionProgress>(`/patrol/sessions/${sessionId}`),
+    ...patrolSessions.byId(sessionId),
     refetchInterval: (q) => (q.state.data?.session.status === 'in_progress' ? 10_000 : false),
   })
 

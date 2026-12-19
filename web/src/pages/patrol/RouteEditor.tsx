@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, MapPin, Plus, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
-import apiClient, { apiErrorCode, apiErrorField, apiErrorMessage, apiGet } from '../../api/client'
+import { apiErrorCode, apiErrorField, apiErrorMessage } from '../../api/client'
+import { patrolRoutes, routeSchedules } from '../../api/resources/patrol'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, FormError, Input } from '../../components/ui/Form'
@@ -17,7 +18,7 @@ import { ScheduleSection } from './ScheduleSection'
 import { firstScheduleError, toDrafts, toSchedule, type ScheduleDraft } from './scheduleDrafts'
 import { PlanPlacement } from './plan/PlanPlacement'
 import { planPos, type PlanPos } from './plan/floorplans'
-import type { PatrolRoute, RouteInput, RouteSchedules, Site } from '../../types'
+import type { PatrolRoute, RouteInput, Site } from '../../types'
 
 interface Row {
   key: string
@@ -113,8 +114,7 @@ export function RouteEditor({
 
   // Schedule (existing routes: loaded once; new routes start empty).
   const schedQ = useQuery({
-    queryKey: ['route-schedules', route?.id],
-    queryFn: () => apiGet<RouteSchedules>(`/patrol/routes/${route!.id}/schedules`),
+    ...routeSchedules.of(route?.id),
     enabled: !!route,
     staleTime: 0,
   })
@@ -162,9 +162,9 @@ export function RouteEditor({
       setSchedServerError(null)
       const id = route?.id ?? createdId
       let saved: PatrolRoute
-      if (id) saved = (await apiClient.put<PatrolRoute>(`/patrol/routes/${id}`, body())).data
+      if (id) saved = await patrolRoutes.update(id, body())
       else {
-        saved = (await apiClient.post<PatrolRoute>('/patrol/routes', { ...body(), site_id: site.id })).data
+        saved = await patrolRoutes.create({ ...body(), site_id: site.id })
         if (saved?.id) {
           setCreatedId(saved.id)
           // A retry must update this route, not create another one.
@@ -174,7 +174,7 @@ export function RouteEditor({
       }
       if (schedTouched && drafts && saved?.id) {
         try {
-          await apiClient.put(`/patrol/routes/${saved.id}/schedules`, { schedules: drafts.map(toSchedule) })
+          await routeSchedules.replace(saved.id, drafts.map(toSchedule))
         } catch (err) {
           setSchedServerError(scheduleErrorOf(err))
           setSection('schedule')
@@ -185,12 +185,12 @@ export function RouteEditor({
     },
     onSuccess: () => {
       toast.success(t('pat.routeSaved'))
-      void qc.invalidateQueries({ queryKey: ['patrol-routes', site.id] })
-      void qc.invalidateQueries({ queryKey: ['route-schedules'] })
+      void qc.invalidateQueries({ queryKey: patrolRoutes.site(site.id) })
+      void qc.invalidateQueries({ queryKey: routeSchedules.key })
       onClose()
     },
     onError: () => {
-      void qc.invalidateQueries({ queryKey: ['patrol-routes', site.id] })
+      void qc.invalidateQueries({ queryKey: patrolRoutes.site(site.id) })
     },
   })
 

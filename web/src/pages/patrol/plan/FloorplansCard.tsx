@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ImageOff, Map as MapIcon, Trash2, Upload } from 'lucide-react'
-import apiClient from '../../../api/client'
+import { floorplans } from '../../../api/resources/patrol'
 import { Button } from '../../../components/ui/Button'
 import { Field, FormError, Input } from '../../../components/ui/Form'
 import { Modal } from '../../../components/ui/Modal'
@@ -12,7 +12,7 @@ import { ERROR_CODES, errorText } from '../../../i18n/errors'
 import { mediaUrl } from '../../../lib/media'
 import { formatBytes, formatDay, localDateOf } from '../../../lib/time'
 import { ConfirmDialog } from '../../settings/kit'
-import { FLOORPLAN_MAX_PER_SITE, FLOORPLAN_TYPES, floorplanFileError, floorplansKey, useFloorplans } from './floorplans'
+import { FLOORPLAN_MAX_PER_SITE, FLOORPLAN_TYPES, floorplanFileError, useFloorplans } from './floorplans'
 import type { Floorplan, PatrolRoute, Site } from '../../../types'
 
 function UploadModal({ site, onClose }: { site: Site; onClose: () => void }) {
@@ -39,12 +39,11 @@ function UploadModal({ site, onClose }: { site: Site; onClose: () => void }) {
       const form = new FormData()
       form.append('file', file as File)
       form.append('name', name.trim())
-      const { data } = await apiClient.post<Floorplan>(`/sites/${site.id}/floorplans`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
-      return data
+      return floorplans.upload(site.id, form)
     },
     onSuccess: () => {
       toast.success(t('p2.fp.uploaded'))
-      void qc.invalidateQueries({ queryKey: floorplansKey(site.id) })
+      void qc.invalidateQueries({ queryKey: floorplans.site(site.id) })
       onClose()
     },
   })
@@ -160,11 +159,11 @@ export function FloorplansCard({ site, routes, canEdit }: { site: Site; routes: 
   }, [routes])
 
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`/sites/${site.id}/floorplans/${id}`),
+    mutationFn: (id: string) => floorplans.remove(site.id, id),
     onSuccess: () => {
       toast.success(t('p2.fp.deleted'))
       setRemoving(null)
-      void qc.invalidateQueries({ queryKey: floorplansKey(site.id) })
+      void qc.invalidateQueries({ queryKey: floorplans.site(site.id) })
     },
     onError: (e) => {
       setRemoving(null)

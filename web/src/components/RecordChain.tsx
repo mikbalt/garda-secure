@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Clock, HelpCircle, Link2, TriangleAlert, Unlink, type LucideIcon } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { recordChain } from '../api/resources/media'
 import { translateMaybe, useI18n } from '../i18n/context'
 import { formatDateTime } from '../lib/time'
 import type { ChainState, RecordCheck, RecordChainView } from '../types'
@@ -74,8 +74,7 @@ function EntryRows({ check, tz }: { check: RecordCheck; tz: string }) {
 export function RecordChain({ path, timezone, version }: { path: string; timezone: string; version?: string }) {
   const { t, lang } = useI18n()
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: ['record-chain', path, version],
-    queryFn: () => apiGet<RecordChainView>(path),
+    ...recordChain.check(path, version),
     // Never show an earlier answer as the current one: no cache, "checking" while fetching.
     gcTime: 0,
     staleTime: 0,

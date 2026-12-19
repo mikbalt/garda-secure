@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Map as MapIcon, Pencil, Plus, QrCode, Route as RouteIcon, ShieldAlert, Timer } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { patrolRoutes } from '../../api/resources/patrol'
 import { CardSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -105,10 +105,7 @@ export function RoutesTab({ site, canEdit }: { site: Site; canEdit: boolean }) {
   const [qrFor, setQrFor] = useState<PatrolRoute | null>(null)
   const [regenFor, setRegenFor] = useState<PatrolRoute | null>(null)
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['patrol-routes', site.id],
-    queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: site.id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(patrolRoutes.list(site.id))
 
   // Setup guide / header button link here with ?new=1.
   useNewParam(() => canEdit && setEditing('new'))
