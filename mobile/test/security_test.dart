@@ -11,6 +11,7 @@ import 'package:securepatrol/core/services/jpeg_meta.dart';
 import 'package:securepatrol/core/services/photo_service.dart';
 import 'package:securepatrol/core/storage/field_cipher.dart';
 import 'package:securepatrol/core/storage/secure_store.dart';
+import 'package:securepatrol/features/outbox_policies.dart';
 import 'package:securepatrol/l10n/strings.dart';
 import 'package:securepatrol/shared/models/models.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -41,7 +42,7 @@ void main() {
       await db.put(CacheKeys.roster, [
         {'id': 'g', 'name': 'Budi', 'pin_hash': r'$2a$12$secret'}
       ]);
-      final o = Outbox(db, FakeApi(), connectivity: const Stream.empty());
+      final o = Outbox(db, FakeApi(), policies: fieldOutboxPolicies, connectivity: const Stream.empty());
       await o.enqueue(OutboxOp(id: '1', kind: 'visitor', method: 'POST', path: '/visitors', guardId: 'g', guardToken: 'tok-123', label: 'Siti Aminah', body: const {'visitor_name': 'Siti Aminah', 'id_number': '3201'}), send: false);
       final raw = jsonEncode([...await db.db.query('kv'), ...await db.db.query('outbox')]);
       for (final secret in ['Budi', r'$2a$12$secret', 'Siti Aminah', '3201', 'tok-123']) {
@@ -81,7 +82,7 @@ void main() {
       expect((await db.getList('roster')).single['name'], 'Budi');
       final raw = jsonEncode(await db.db.query('kv'));
       expect(raw.contains('Budi'), isFalse);
-      final o = Outbox(db, FakeApi(), connectivity: const Stream.empty());
+      final o = Outbox(db, FakeApi(), policies: fieldOutboxPolicies, connectivity: const Stream.empty());
       final ops = await o.list();
       expect(ops.map((x) => x.id), ['b', 'a'], reason: 'insertion order kept via seq');
       expect(ops.first.label, 'Lb');
@@ -98,7 +99,7 @@ void main() {
 
     test('wipe refuses while the outbox holds items (MOB-2)', () async {
       final db = await LocalDb.open(factory: databaseFactoryFfi, path: inMemoryDatabasePath);
-      final o = Outbox(db, FakeApi(), connectivity: const Stream.empty());
+      final o = Outbox(db, FakeApi(), policies: fieldOutboxPolicies, connectivity: const Stream.empty());
       await o.enqueue(OutboxOp(id: '1', kind: 'incident', method: 'POST', path: '/x', body: const {}), send: false);
       expect(db.wipe(), throwsStateError);
       await o.discard('1');
