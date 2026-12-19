@@ -52,9 +52,7 @@ func TestPayrollRuleCRUD(t *testing.T) {
 		badVal string
 	}{
 		{"overtime_daily", map[string]any{"threshold_hours": 8, "multiplier": 1.5}, map[string]any{"threshold_hours": -1, "multiplier": 1.5}, "threshold_hours"},
-		{"overtime_weekly", map[string]any{"threshold_hours": 40, "multiplier": 2}, map[string]any{"threshold_hours": 40, "multiplier": 0}, "multiplier"},
 		{"night_diff", map[string]any{"window_start": "22:00", "window_end": "05:00", "multiplier": 1.25}, map[string]any{"window_start": "25:00", "window_end": "05:00", "multiplier": 1.25}, "window_start"},
-		{"holiday_multiplier", map[string]any{"multiplier": 2, "scope": "public"}, map[string]any{"multiplier": 2, "scope": "nope"}, "scope"},
 		{"shift_allowance", map[string]any{"amount_rupiah": 25000, "applies_to": "night"}, map[string]any{"amount_rupiah": 25000, "applies_to": "weekend"}, "applies_to"},
 	}
 	for _, c := range cases {
@@ -65,6 +63,12 @@ func TestPayrollRuleCRUD(t *testing.T) {
 		}
 		e.wantCode(create(map[string]any{"site_id": site, "scope": "client", "rule_kind": c.kind,
 			"params": c.bad, "valid_from": today}), 400, "payroll_params", c.kind+" bad "+c.badVal)
+	}
+
+	// Kinds the recap never applied are refused (TAQ-81).
+	for _, kind := range []string{"overtime_weekly", "holiday_multiplier"} {
+		e.wantCode(create(map[string]any{"site_id": site, "scope": "client", "rule_kind": kind,
+			"params": map[string]any{"threshold_hours": 40, "multiplier": 2}, "valid_from": today}), 400, "payroll_rule_kind", kind)
 	}
 
 	// A second active rule at the same scope and kind is rejected by the

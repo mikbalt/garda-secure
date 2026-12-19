@@ -2,6 +2,7 @@ package payroll
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 	"time"
 
@@ -79,14 +80,12 @@ func TestComputeCoversEveryRuleKind(t *testing.T) {
 		}
 	})
 
-	t.Run("holiday_multiplier marks whole shift", func(t *testing.T) {
-		rows := []model.PayrollRule{mkRule("r3", client, nil, nil, HolidayMultiplier,
-			mustRawParams(t, HolidayMultiplier, Params{Multiplier: 2, Scope: "public"}), from)}
-		rs := NewRuleSet(rows, client, site, from)
+	t.Run("holiday calendar marks whole shift", func(t *testing.T) {
+		rs := NewRuleSet(nil, client, site, from)
 		cal := NewHolidayCalendar([]string{"2026-02-02"})
 		lines, _ := Compute(baseShifts, rs, cal, loc)
 		if lines[0].HolidayHours != 9 {
-			t.Fatalf("holiday_multiplier: want 9h, got %+v", lines[0])
+			t.Fatalf("holiday hours: want 9h, got %+v", lines[0])
 		}
 	})
 
@@ -109,6 +108,34 @@ func TestComputeCoversEveryRuleKind(t *testing.T) {
 			t.Fatalf("holiday-only allowance should be 0 on non-holiday, got %+v", lines[0])
 		}
 	})
+}
+
+// TestEveryAcceptedRuleKindIsApplied: a rule of each kind in Kinds, with
+// params away from the system default, changes the recap. A kind that can be
+// saved but has no effect on pay fails here (TAQ-81).
+func TestEveryAcceptedRuleKindIsApplied(t *testing.T) {
+	client, site := "c1", "s1"
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	shifts := []repository.RecapShift{shift("g1", 2, 9)} // 15:00-24:00 WIB
+	proof := map[RuleKind]Params{
+		OvertimeDaily:  {ThresholdHours: 6, Multiplier: 1.5},
+		NightDiff:      {WindowStart: "15:00", WindowEnd: "16:00", Multiplier: 1.25},
+		ShiftAllowance: {AmountRupiah: 25000, AppliesTo: "every_shift"},
+	}
+	base, _ := Compute(shifts, NewRuleSet(nil, client, site, from), HolidayCalendar{}, loc)
+	for _, k := range Kinds {
+		p, ok := proof[k]
+		if !ok {
+			t.Errorf("%s: accepted kind has no proof that Compute applies it", k)
+			continue
+		}
+		rows := []model.PayrollRule{mkRule("r", client, nil, nil, k, mustRawParams(t, k, p), from)}
+		got, _ := Compute(shifts, NewRuleSet(rows, client, site, from), HolidayCalendar{}, loc)
+		if reflect.DeepEqual(got, base) {
+			t.Errorf("%s: rule saved but the recap did not change: %+v", k, got)
+		}
+	}
 }
 
 // TestRuleSetHashIsDeterministic: reordering rows produces the same hash; a

@@ -9,7 +9,6 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| TAQ-81: drop payroll rule kinds that are saved but never applied (overtime_weekly, holiday_multiplier) | `mikbalt/taq-81-payroll-rule-kinds` | 2026-12-19 | migration 028 |
 
 ## Migration numbers
 
@@ -42,7 +41,7 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
 | 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | pushed |
 | 027 | client_brand (`client_orgs.brand_*`) (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | pushed |
-| 028 | payroll_rule_kinds (drop overtime_weekly, holiday_multiplier) (TAQ-81) | `mikbalt/taq-81-payroll-rule-kinds` | reserved |
+| 028 | payroll_rule_kinds (drop overtime_weekly, holiday_multiplier) (TAQ-81) | `mikbalt/taq-81-payroll-rule-kinds` | pushed |
 | 029 | *(next free)* | | |
 
 ## Milestones (PRD §11)
@@ -105,6 +104,7 @@ Mobile (D-024) — open audit items, see docs/audit-2026-10.md
 | Task | Agent | Date | Ref |
 |---|---|---|---|
 | TAQ-93: reverse the cp1252 round trip from b5f07bb (368 lines in 6 files: notification subjects/bodies, handler comments, `docs/api.md`, `docs/runbook.md`, this file); fix 4 operator-guide links into runbook §5; new `CI — Text encoding` workflow runs `infra/scripts/check-mojibake.py` on every push/PR. Follow-up: b5f07bb also added a UTF-8 BOM to `PROGRESS.md`, `docs/api.md`, `docs/runbook.md` (left in place) | `mikbalt/taq-93-mojibake` | 2026-12-19 | TAQ-93 |
+| TAQ-81: payroll rule kinds the recap never applied are removed (D-147). `overtime_weekly` and `holiday_multiplier` were saved and hashed into `rule_set_hash` but changed no figure; the API (400 `payroll_rule_kind`), the settings tab and migration 028 (deletes their rows, narrows the `rule_kind` CHECK) accept the three applied kinds only. New unit test `TestEveryAcceptedRuleKindIsApplied` fails when a kind in `payroll.Kinds` does not change the recap. Open: the multipliers of `overtime_daily` and `night_diff` are stored but not applied until a base pay rate exists | `mikbalt/taq-81-payroll-rule-kinds` | 2026-12-19 | migration 028 |
 | TAQ-71: `chain_verify` reported a site with no signed head yet as `unproven` even when its hash chain was broken (`VerifyChain` returned the seq-1 UNSIGNED marker before the real break), so `ChainBreakDetected` never fired. `repository.ChainBreak` now carries a typed `Unproven` flag; a hash break always wins; the job classifies on the flag, not the reason string. | `mikbalt/taq-71-chain-verify-classify` | 2026-12-19 | branch `mikbalt/taq-71-chain-verify-classify` |
 | Observability PR 4 of 5 (D-145): realm in the Alertmanager subject and `group_by` (one `ALERT_EMAIL_TO`); Grafana anonymous off and basic auth on explicitly; CI fails if an observability service publishes a port off `127.0.0.1`; `TenancyDataInconsistent` alert removed, `CheckTenancy` raises the daily in-app ops event `ops_tenancy_inconsistent` (count only). No migration. Audit: nothing observability-facing was public before (all on `127.0.0.1`, no nginx proxy) | `mikbalt/observability-alerting-realm` | 2026-12-19 | this PR |
 | Observability 3/5: API and SOS SLOs (`docs/observability.md` step 4, SLO part). Worker histogram `sp_sos_delivery_seconds{channel}`; recording rules and multi-window burn-rate alerts `APIAvailabilityBurnRate` (99.5 %/30 d) and `SOSDeliveryBurnRate` (99 % < 60 s) in group `securepatrol-slo` of `alerts.yml`, replacing `API5xxRateHigh`; SLO error-budget row in `overview.json`; promtool tests in `infra/prometheus/alerts_test.yml` (not yet run by CI). Uses `le="60.0"` (Prometheus 3 float `le`), not the design's `le="60"`. `realm` label, alert consolidation and other step-4 items stay open | `mikbalt/observability-slo-rules` | 2026-12-19 | #196 |
