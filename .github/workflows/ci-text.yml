@@ -28,3 +28,25 @@ jobs:
           printf 'a \303\242\342\202\254\342\200\235 b\n' > mojibake-fixture.md
           git add mojibake-fixture.md
           if python3 infra/scripts/check-mojibake.py; then echo "guard accepted mojibake" >&2; exit 1; fi
+
+  doc-refs:
+    name: Doc references resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: check-doc-refs.py (D-numbers, .md paths, anchors)
+        run: python3 infra/scripts/check-doc-refs.py
+      - name: check-doc-refs fails on a missing decision, path or anchor
+        # Fixtures are assembled by printf so this file holds no broken reference itself.
+        run: |
+          for n in 1 2 3; do
+            case $n in
+              1) printf 'see D-%s\n' 999 ;;
+              2) printf 'see docs/no-such-doc.%s\n' md ;;
+              3) printf '%s(docs/runbook.md#no-such-heading)\n' '[x]' ;;
+            esac > doc-refs-fixture.md
+            git add doc-refs-fixture.md
+            if python3 infra/scripts/check-doc-refs.py; then echo "guard accepted fixture $n" >&2; exit 1; fi
+          done
