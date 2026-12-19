@@ -105,6 +105,18 @@ func TestPDFWithUnicodeAndImage(t *testing.T) {
 	}
 }
 
+// A table whose header reaches the page bottom moves to the next page whole.
+func TestPDFTableHeaderAtPageBottom(t *testing.T) {
+	d := NewDoc("t", false, time.Now())
+	_, pageH := d.pdf.GetPageSize()
+	_, _, _, bottom := d.pdf.GetMargins()
+	d.pdf.SetY(pageH - bottom - 2)
+	d.Table([]Column{{Name: "Guard"}, {Name: "Days"}, {Name: "Incidents", Kind: Int}}, [][]any{{"G", 1, 1}})
+	if n := d.PageNo(); n != 2 {
+		t.Fatalf("table took %d pages, want 2", n)
+	}
+}
+
 func TestOrient(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 4, 2))
 	src.Set(0, 0, color.RGBA{255, 0, 0, 255})
