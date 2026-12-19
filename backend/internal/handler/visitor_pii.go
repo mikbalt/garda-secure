@@ -55,10 +55,10 @@ func (h *Handler) visitorOut(v *model.VisitorLog, full bool) {
 func (h *Handler) getVisitor(c *fiber.Ctx) error {
 	v, err := repository.GetVisitor(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, v.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.visitorOut(v, true)
 	c.Set(fiber.HeaderCacheControl, "no-store")

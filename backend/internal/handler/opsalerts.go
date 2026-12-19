@@ -27,7 +27,7 @@ func (h *Handler) opsEventTypes(c *fiber.Ctx) error {
 func (h *Handler) listOpsRules(c *fiber.Ctx) error {
 	rules, err := repository.ListOpsAlertRules(c.Context(), h.DB)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rules)
 }
@@ -40,21 +40,21 @@ func (h *Handler) createOpsRule(c *fiber.Ctx) error {
 		Recipient string `json:"recipient"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !slices.Contains(notification.OpsEventTypes, b.EventType) {
-		return h.fail(c, service.BadRequest("invalid_event_type", "unknown ops event type %q", b.EventType))
+		return service.BadRequest("invalid_event_type", "unknown ops event type %q", b.EventType)
 	}
 	recipient, err := normalizeRecipient(b.Channel, b.Recipient)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	who := actor(c)
 	rule, err := repository.CreateOpsAlertRule(c.Context(), h.DB, repository.OpsAlertRule{
 		EventType: b.EventType, Channel: b.Channel, Recipient: recipient, CreatedBy: &who,
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(rule)
 }
@@ -65,11 +65,11 @@ func (h *Handler) updateOpsRule(c *fiber.Ctx) error {
 		Enabled bool `json:"enabled"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rule, err := repository.SetOpsAlertRuleEnabled(c.Context(), h.DB, c.Params("id"), b.Enabled)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rule)
 }
@@ -77,7 +77,7 @@ func (h *Handler) updateOpsRule(c *fiber.Ctx) error {
 // DELETE /notifications/ops-rules/:id
 func (h *Handler) deleteOpsRule(c *fiber.Ctx) error {
 	if err := repository.DeleteOpsAlertRule(c.Context(), h.DB, c.Params("id")); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }
@@ -90,7 +90,7 @@ func (h *Handler) listOpsLog(c *fiber.Ctx) error {
 	}
 	rows, err := repository.ListOpsNotificationLog(c.Context(), h.DB, c.Query("status"), limit)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rows)
 }
@@ -99,16 +99,16 @@ func (h *Handler) listOpsLog(c *fiber.Ctx) error {
 func (h *Handler) retryOpsNotification(c *fiber.Ctx) error {
 	l, err := repository.GetNotificationLog(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if l.SiteID != nil {
-		return h.fail(c, repository.ErrNotFound) // site deliveries use /notifications/log
+		return repository.ErrNotFound // site deliveries use /notifications/log
 	}
 	if l.Status != "failed" {
-		return h.fail(c, service.Conflict("not_failed", "only failed deliveries can be retried"))
+		return service.Conflict("not_failed", "only failed deliveries can be retried")
 	}
 	if err := repository.RequeueNotification(c.Context(), h.DB, l.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := notification.Enqueue(c.Context(), h.Redis, l.ID); err != nil {
 		h.Log.Warn().Err(err).Str("id", l.ID).Msg("wake-up for retry failed; the worker polls postgres")

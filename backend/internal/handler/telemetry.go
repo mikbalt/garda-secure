@@ -169,27 +169,27 @@ func (h *Handler) deviceTelemetry(c *fiber.Ctx) error {
 	}
 	var b deviceHealth
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckLengths(service.S("app_version", b.AppVersion, 64), service.S("app_build", b.AppBuild, 64),
 		service.S("platform", b.Platform, 32), service.S("os_version", b.OSVersion, 100)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if len(b.Errors) > telemetryMaxErrors {
-		return h.fail(c, service.BadRequest("too_many_errors", "at most %d errors per report", telemetryMaxErrors).WithField("errors"))
+		return service.BadRequest("too_many_errors", "at most %d errors per report", telemetryMaxErrors).WithField("errors")
 	}
 	for _, e := range b.Errors {
 		if err := service.CheckLengths(service.S("errors", e, telemetryMaxErrorLen)); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	for _, n := range []int{b.OutboxPending, b.OutboxFailed, int(b.SOSPending)} {
 		if n < 0 || n > telemetryMaxCount {
-			return h.fail(c, service.BadRequest("invalid_count", "counts must be between 0 and %d", telemetryMaxCount))
+			return service.BadRequest("invalid_count", "counts must be between 0 and %d", telemetryMaxCount)
 		}
 	}
 	if b.PinFailures != nil && (*b.PinFailures < 0 || *b.PinFailures > telemetryMaxCount) {
-		return h.fail(c, service.BadRequest("invalid_count", "pin_failures out of range").WithField("pin_failures"))
+		return service.BadRequest("invalid_count", "pin_failures out of range").WithField("pin_failures")
 	}
 	if b.Errors == nil {
 		b.Errors = errorList{}
@@ -197,10 +197,10 @@ func (h *Handler) deviceTelemetry(c *fiber.Ctx) error {
 	b.ReceivedAt = service.Now()
 	raw, err := json.Marshal(b)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := repository.SetDeviceHealth(c.Context(), h.DB, d.ID, raw, b.ReceivedAt); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if d.SiteID != nil { // always set for an active device
 		if realm, pending, err := repository.OutboxPendingByRealm(c.Context(), h.DB, *d.SiteID); err != nil {

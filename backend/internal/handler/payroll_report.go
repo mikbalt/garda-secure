@@ -15,7 +15,7 @@ import (
 func (h *Handler) reportPayrollMonthly(c *fiber.Ctx) error {
 	site, recap, err := h.closedPayroll(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{
 		"site_id":       site.ID,

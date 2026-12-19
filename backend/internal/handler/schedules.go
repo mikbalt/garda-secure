@@ -21,11 +21,11 @@ import (
 func (h *Handler) getRouteSchedules(c *fiber.Ctx) error {
 	r, err := h.routeFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	list, err := repository.ListRouteSchedules(c.Context(), h.DB, r.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{"route_id": r.ID, "schedules": list})
 }
@@ -35,27 +35,27 @@ func (h *Handler) getRouteSchedules(c *fiber.Ctx) error {
 func (h *Handler) putRouteSchedules(c *fiber.Ctx) error {
 	r, err := h.routeFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Schedules []service.ScheduleInput `json:"schedules"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	schedules, err := service.ValidateSchedules(b.Schedules)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
 	before, err := repository.ListRouteSchedules(ctx, h.DB, r.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, fiber.Map{"route_id": r.ID, "schedules": before})
 	site, err := repository.GetSite(ctx, h.DB, r.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var out []model.RouteSchedule
 	generated := 0
@@ -68,7 +68,7 @@ func (h *Handler) putRouteSchedules(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &r.SiteID)
 	return c.JSON(fiber.Map{"route_id": r.ID, "schedules": out, "generated_expectations": generated})
@@ -105,24 +105,24 @@ func (h *Handler) patrolsDue(ctx context.Context, siteID string, now time.Time) 
 func (h *Handler) reportPatrolCompliance(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), loc, 92)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.PatrolCompliance(c.Context(), h.DB, site.ID, from, to, loc.String())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	totals, err := repository.PatrolComplianceTotals(c.Context(), h.DB, site.ID, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if format == "" {
 		return c.JSON(fiber.Map{
