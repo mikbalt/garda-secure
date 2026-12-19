@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -89,21 +88,15 @@ func scanSessionRows(rows pgx.Rows) (model.PatrolSession, error) { return scanSe
 // CreateSession starts a patrol session. With a client-supplied ID the call is
 // idempotent: a retry returns the existing session and created=false.
 func CreateSession(ctx context.Context, db DBTX, s model.PatrolSession, clientID *string) (*model.PatrolSession, bool, error) {
-	out, err := scanSession(db.QueryRow(ctx, `
-		INSERT INTO patrol_sessions (id, route_id, site_id, guard_id, device_id, started_at, flags, route_snapshot)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7,
-		        (SELECT checkpoints FROM routes WHERE id = $2)) -- F9: checkpoints as of the start
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+sessionColumns,
-		clientID, s.RouteID, s.SiteID, s.GuardID, s.DeviceID, s.StartedAt, flagsOrEmpty(s.Flags)))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("CreateSession: %w", err)
-	}
-	existing, err := GetSession(ctx, db, *clientID)
-	return existing, false, err
+	return insertOrGet("CreateSession", clientID, func() (model.PatrolSession, error) {
+		return scanSession(db.QueryRow(ctx, `
+			INSERT INTO patrol_sessions (id, route_id, site_id, guard_id, device_id, started_at, flags, route_snapshot)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7,
+			        (SELECT checkpoints FROM routes WHERE id = $2)) -- F9: checkpoints as of the start
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+sessionColumns,
+			clientID, s.RouteID, s.SiteID, s.GuardID, s.DeviceID, s.StartedAt, flagsOrEmpty(s.Flags)))
+	}, func(id string) (*model.PatrolSession, error) { return GetSession(ctx, db, id) })
 }
 
 // GetSession retrieves a session by ID.
@@ -198,26 +191,23 @@ func InsertScan(ctx context.Context, db DBTX, s model.CheckpointScan, clientID *
 }
 
 func insertScan(ctx context.Context, db DBTX, s model.CheckpointScan, clientID *string) (*model.CheckpointScan, bool, error) {
-	out, err := scanScan(db.QueryRow(ctx, `
-		INSERT INTO checkpoint_scans
-		  (id, session_id, route_id, checkpoint_id, guard_id, device_id, scanned_at, method,
-		   photo_object_key, gps_lat, gps_lng, flags)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-		ON CONFLICT (id) DO NOTHING
-		RETURNING `+scanColumns,
-		clientID, s.SessionID, s.RouteID, s.CheckpointID, s.GuardID, s.DeviceID, s.ScannedAt,
-		s.Method, s.PhotoObjectKey, s.GPSLat, s.GPSLng, flagsOrEmpty(s.Flags)))
-	if err == nil {
-		return &out, true, nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) || clientID == nil {
-		return nil, false, fmt.Errorf("InsertScan: %w", err)
-	}
-	existing, err := scanScan(db.QueryRow(ctx, `SELECT `+scanColumns+` FROM checkpoint_scans WHERE id = $1`, *clientID))
-	if err != nil {
-		return nil, false, mapNoRows(err)
-	}
-	return &existing, false, nil
+	return insertOrGet("InsertScan", clientID, func() (model.CheckpointScan, error) {
+		return scanScan(db.QueryRow(ctx, `
+			INSERT INTO checkpoint_scans
+			  (id, session_id, route_id, checkpoint_id, guard_id, device_id, scanned_at, method,
+			   photo_object_key, gps_lat, gps_lng, flags)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+scanColumns,
+			clientID, s.SessionID, s.RouteID, s.CheckpointID, s.GuardID, s.DeviceID, s.ScannedAt,
+			s.Method, s.PhotoObjectKey, s.GPSLat, s.GPSLng, flagsOrEmpty(s.Flags)))
+	}, func(id string) (*model.CheckpointScan, error) {
+		existing, err := scanScan(db.QueryRow(ctx, `SELECT `+scanColumns+` FROM checkpoint_scans WHERE id = $1`, id))
+		if err != nil {
+			return nil, mapNoRows(err)
+		}
+		return &existing, nil
+	})
 }
 
 // ListSessionScans returns the scans of a session in time order.

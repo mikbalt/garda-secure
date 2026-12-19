@@ -82,27 +82,37 @@ type ClockInParams struct {
 	NeedsReview     bool
 }
 
-// InsertClockIn creates the attendance record of a shift.
-func InsertClockIn(ctx context.Context, db DBTX, p ClockInParams) (*model.AttendanceRecord, error) {
-	return chainedAttendance(ctx, db, func(db DBTX) (model.AttendanceRecord, error) {
-		return insertClockIn(ctx, db, p)
+// InsertClockIn creates the attendance record of a shift; idempotent on the
+// client-supplied ID (created=false returns the stored record).
+func InsertClockIn(ctx context.Context, db DBTX, p ClockInParams) (*model.AttendanceRecord, bool, error) {
+	var out *model.AttendanceRecord
+	var created bool
+	err := inTx(ctx, db, func(db DBTX) error {
+		var err error
+		if out, created, err = insertClockIn(ctx, db, p); err != nil || !created {
+			return err
+		}
+		return chainAppend(ctx, db, ChainAttendance, out.ID)
 	})
+	if err != nil {
+		return nil, false, err
+	}
+	return out, created, nil
 }
 
-func insertClockIn(ctx context.Context, db DBTX, p ClockInParams) (model.AttendanceRecord, error) {
-	r, err := scanAttendance(db.QueryRow(ctx, `
-		INSERT INTO attendance_records
-		  (id, shift_id, guard_id, site_id, device_id, clock_in_at, status, late_minutes,
-		   selfie_object_key, gps_lat, gps_lng, received_at, flags, needs_review, review_note)
-		VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-		        CASE WHEN $14 THEN 'Plausibility check: ' || array_to_string($13::text[], ', ') END)
-		RETURNING `+attendanceColumns,
-		p.ID, p.ShiftID, p.GuardID, p.SiteID, p.DeviceID, p.ClockInAt, p.Status, p.LateMinutes,
-		p.SelfieObjectKey, p.GPSLat, p.GPSLng, p.ReceivedAt, flagsOrEmpty(p.Flags), p.NeedsReview))
-	if err != nil {
-		return r, fmt.Errorf("InsertClockIn: %w", err)
-	}
-	return r, nil
+func insertClockIn(ctx context.Context, db DBTX, p ClockInParams) (*model.AttendanceRecord, bool, error) {
+	return insertOrGet("InsertClockIn", p.ID, func() (model.AttendanceRecord, error) {
+		return scanAttendance(db.QueryRow(ctx, `
+			INSERT INTO attendance_records
+			  (id, shift_id, guard_id, site_id, device_id, clock_in_at, status, late_minutes,
+			   selfie_object_key, gps_lat, gps_lng, received_at, flags, needs_review, review_note)
+			VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+			        CASE WHEN $14 THEN 'Plausibility check: ' || array_to_string($13::text[], ', ') END)
+			ON CONFLICT (id) DO NOTHING
+			RETURNING `+attendanceColumns,
+			p.ID, p.ShiftID, p.GuardID, p.SiteID, p.DeviceID, p.ClockInAt, p.Status, p.LateMinutes,
+			p.SelfieObjectKey, p.GPSLat, p.GPSLng, p.ReceivedAt, flagsOrEmpty(p.Flags), p.NeedsReview))
+	}, func(id string) (*model.AttendanceRecord, error) { return GetAttendance(ctx, db, id) })
 }
 
 // ApplyClockInToAbsent converts an auto-flagged absent record into a clock-in

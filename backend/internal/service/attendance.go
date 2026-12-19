@@ -107,13 +107,9 @@ func clockIn(ctx context.Context, tx pgx.Tx, in ClockInInput, at time.Time, cfg 
 	if err != nil {
 		return nil, err
 	}
-	// Serialise with FlagAbsentees and with identical retries, then look
-	// again: a concurrent retry may have committed while we waited.
+	// Serialise with FlagAbsentees and with identical retries.
 	if err := repository.LockShift(ctx, tx, shift.ID); err != nil {
 		return nil, err
-	}
-	if replay, err := replayedClockIn(ctx, tx, in); err != nil || replay != nil {
-		return replay, err
 	}
 
 	p := repository.ClockInParams{
@@ -131,16 +127,29 @@ func clockIn(ctx context.Context, tx pgx.Tx, in ClockInInput, at time.Time, cfg 
 	existing, err := repository.GetAttendanceByShift(ctx, tx, shift.ID)
 	switch {
 	case errors.Is(err, repository.ErrNotFound):
-		rec, err := repository.InsertClockIn(ctx, tx, p)
+		rec, created, err := repository.InsertClockIn(ctx, tx, p)
 		if repository.IsUniqueViolation(err) {
 			return nil, Conflict("already_clocked_in", "guard already clocked in for this shift")
 		}
 		if err != nil {
 			return nil, err
 		}
+		if !created {
+			// The id is stored under another shift (a racing retry with another time).
+			if err := CheckReplay(rec, false, in.Site.ID, in.Guard.ID); err != nil {
+				return nil, err
+			}
+			return &ClockInResult{Record: rec}, nil
+		}
 		return &ClockInResult{Record: rec, Shift: shift, Created: true}, nil
 	case err != nil:
 		return nil, err
+	case in.ID != nil && existing.ID == *in.ID:
+		// A concurrent retry committed while we waited for the shift lock.
+		if err := CheckReplay(existing, false, in.Site.ID, in.Guard.ID); err != nil {
+			return nil, err
+		}
+		return &ClockInResult{Record: existing}, nil
 	case existing.Status == "absent" && existing.ClockInAt == nil && existing.OverriddenBy == nil:
 		rec, err := repository.ApplyClockInToAbsent(ctx, tx, existing.ID, p,
 			"Clock-in synced after the shift was auto-flagged absent")
