@@ -35,6 +35,7 @@ import (
 
 	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 func env(k, def string) string {
@@ -289,12 +290,13 @@ func verifyCmd(args []string) error {
 			fmt.Fprintln(os.Stderr, "WARNING:", w)
 		}
 	}
-	b, err := signer.Verify(ctx, pool, *site, pins, opts)
-	if err != nil {
-		return err
-	}
-	if b != nil {
-		return fmt.Errorf("SIGNED HEAD %s at seq %d: %s", b.Status, b.Seq, b.Reason)
+	v := signer.Verify(ctx, pool, *site, pins, opts)
+	switch v.Outcome() {
+	case verdict.Valid:
+	case verdict.Error:
+		return v.Err
+	default:
+		return fmt.Errorf("SIGNED HEAD %s (%s) at seq %d: %s", strings.ToUpper(string(v.Outcome())), v.Reason, v.Seq, v.Detail)
 	}
 	fmt.Println("signed heads verify")
 	return nil

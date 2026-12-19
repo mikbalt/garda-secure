@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // Kinds of records in the per-site hash chain (migration 011 TAQ-17;
@@ -29,27 +30,18 @@ func ScanSite(ctx context.Context, db DBTX, id string) (scanID, siteID string, e
 	return scanID, siteID, nil
 }
 
-// ChainBreak is the first broken link of a site's record chain.
-type ChainBreak struct {
-	Seq    int64  `json:"seq"`
-	Reason string `json:"reason"`
-	// Unproven (VerifyChain only): the chain holds but has no signed head yet,
-	// so it is neither proven nor broken.
-	Unproven bool `json:"-"`
-}
-
-// FirstChainBreak checks a site's chain and returns its first broken link, or
-// nil when the chain is intact.
-func FirstChainBreak(ctx context.Context, db DBTX, siteID string) (*ChainBreak, error) {
-	var b ChainBreak
-	err := db.QueryRow(ctx, `SELECT seq, reason FROM chain_first_break($1::uuid)`, siteID).Scan(&b.Seq, &b.Reason)
+// FirstChainBreak checks a site's chain and returns its first broken link
+// (Chain), a Check error, or Valid.
+func FirstChainBreak(ctx context.Context, db DBTX, siteID string) verdict.Verdict {
+	v := verdict.Verdict{Reason: verdict.Chain}
+	err := db.QueryRow(ctx, `SELECT seq, reason FROM chain_first_break($1::uuid)`, siteID).Scan(&v.Seq, &v.Detail)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil
+		return verdict.Verdict{}
 	}
 	if err != nil {
-		return nil, fmt.Errorf("FirstChainBreak: %w", err)
+		return verdict.Verdict{Reason: verdict.Check, Err: fmt.Errorf("FirstChainBreak: %w", err)}
 	}
-	return &b, nil
+	return v
 }
 
 // chainAppend chains the record's current state. Call it in the transaction
@@ -87,27 +79,22 @@ func inTx(ctx context.Context, db DBTX, fn func(DBTX) error) error {
 // VerifyChain is FirstChainBreak plus the signature check (TAQ-56): the chain
 // must also match every head the signer has signed. pins are the signer key
 // fingerprints the caller holds out of band (none = trust the genesis key on
-// first use); opts adds the staleness limit and the signer's own record. A past that was rewritten and re-chained passes FirstChainBreak
-// but fails here. The first break by seq is returned; a chain with no signed
-// head yet returns its hash break if it has one, else an Unproven result.
-func VerifyChain(ctx context.Context, db DBTX, siteID string, pins []string, opts signer.VerifyOptions) (*ChainBreak, error) {
-	b, err := FirstChainBreak(ctx, db, siteID)
-	if err != nil {
-		return nil, err
+// first use); opts adds the staleness limit and the signer's own record. A past
+// that was rewritten and re-chained passes FirstChainBreak but fails here. The
+// first break by seq is returned; a hash break wins over a chain that merely
+// has no signed head yet (TAQ-71), which is Unproven.
+func VerifyChain(ctx context.Context, db DBTX, siteID string, pins []string, opts signer.VerifyOptions) verdict.Verdict {
+	c := FirstChainBreak(ctx, db, siteID)
+	if c.Outcome() == verdict.Error {
+		return c
 	}
-	hb, err := signer.Verify(ctx, db, siteID, pins, opts)
-	if err != nil {
-		return nil, fmt.Errorf("VerifyChain: %w", err)
+	h := signer.Verify(ctx, db, siteID, pins, opts)
+	if h.Outcome() == verdict.Error {
+		h.Err = fmt.Errorf("VerifyChain: %w", h.Err)
+		return h
 	}
-	if hb != nil && hb.Status == signer.StatusUnsigned {
-		// No signed head yet: a hash break still wins, whatever its seq (TAQ-71).
-		if b != nil {
-			return b, nil
-		}
-		return &ChainBreak{Seq: hb.Seq, Reason: "signed head " + hb.Status + ": " + hb.Reason, Unproven: true}, nil
+	if c.Outcome() == verdict.Broken && (h.Outcome() != verdict.Broken || c.Seq <= h.Seq) {
+		return c
 	}
-	if hb != nil && (b == nil || hb.Seq < b.Seq) {
-		return &ChainBreak{Seq: hb.Seq, Reason: "signed head " + hb.Status + ": " + hb.Reason}, nil
-	}
-	return b, nil
+	return h
 }

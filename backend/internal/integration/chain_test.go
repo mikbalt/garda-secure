@@ -15,6 +15,7 @@ import (
 	"github.com/securepatrol/backend/internal/db"
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // Hash-chained record log (TAQ-17): attendance, scans and incidents of a site
@@ -104,26 +105,26 @@ func chainLen(t *testing.T, pool *pgxpool.Pool, site string) int {
 
 func wantValid(t *testing.T, pool *pgxpool.Pool, site string) {
 	t.Helper()
-	b, err := repository.FirstChainBreak(context.Background(), pool, site)
-	if err != nil {
-		t.Fatal(err)
+	b := repository.FirstChainBreak(context.Background(), pool, site)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b != nil {
-		t.Fatalf("chain should be valid, first break: seq %d (%s)", b.Seq, b.Reason)
+	if b.Outcome() != verdict.Valid {
+		t.Fatalf("chain should be valid, first break: seq %d (%s)", b.Seq, b.Detail)
 	}
 }
 
 func wantBreakAt(t *testing.T, pool *pgxpool.Pool, site string, seq int64) {
 	t.Helper()
-	b, err := repository.FirstChainBreak(context.Background(), pool, site)
-	if err != nil {
-		t.Fatal(err)
+	b := repository.FirstChainBreak(context.Background(), pool, site)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b == nil {
+	if b.Outcome() != verdict.Broken {
 		t.Fatalf("tampering not detected, want break at seq %d", seq)
 	}
 	if b.Seq != seq {
-		t.Fatalf("first break at seq %d (%s), want %d", b.Seq, b.Reason, seq)
+		t.Fatalf("first break at seq %d (%s), want %d", b.Seq, b.Detail, seq)
 	}
 }
 
@@ -328,11 +329,11 @@ func TestChainTableIsAppendOnly(t *testing.T) {
 
 func wantBreakReason(t *testing.T, pool *pgxpool.Pool, site, reason string) {
 	t.Helper()
-	b, err := repository.FirstChainBreak(context.Background(), pool, site)
-	if err != nil {
-		t.Fatal(err)
+	b := repository.FirstChainBreak(context.Background(), pool, site)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b == nil || b.Reason != reason {
+	if b.Outcome() != verdict.Broken || b.Detail != reason {
 		t.Fatalf("break = %+v, want reason %q", b, reason)
 	}
 }
@@ -684,9 +685,8 @@ func TestChainMigrationBackfillsExistingRows(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE incidents SET description = 'edited' WHERE site_id = $1`, sites[0]); err != nil {
 		t.Fatal(err)
 	}
-	b, err := repository.FirstChainBreak(ctx, pool, sites[0])
-	if err != nil || b == nil {
-		t.Fatalf("edit of a backfilled record not detected: %v %v", b, err)
+	if b := repository.FirstChainBreak(ctx, pool, sites[0]); b.Outcome() != verdict.Broken {
+		t.Fatalf("edit of a backfilled record not detected: %+v", b)
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/payroll"
 	"github.com/securepatrol/backend/internal/repository"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // TestPayrollReplayReproducesTotalsHash reruns a past month after inserting a
@@ -108,12 +109,12 @@ func TestPayrollReplayReproducesTotalsHash(t *testing.T) {
 	}
 
 	// And the chain is intact under FirstChainBreak.
-	b, err := repository.FirstChainBreak(ctx, pool, siteID)
-	if err != nil {
-		t.Fatal(err)
+	b := repository.FirstChainBreak(ctx, pool, siteID)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b != nil {
-		t.Fatalf("chain broke after payroll_close seal: seq %d (%s)", b.Seq, b.Reason)
+	if b.Outcome() != verdict.Valid {
+		t.Fatalf("chain broke after payroll_close seal: seq %d (%s)", b.Seq, b.Detail)
 	}
 }
 

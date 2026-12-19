@@ -2,8 +2,13 @@ package jobs
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -14,6 +19,7 @@ import (
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 func TestVerifyChainsSetsChainMetrics(t *testing.T) {
@@ -28,16 +34,16 @@ func TestVerifyChainsSetsChainMetrics(t *testing.T) {
 	}
 	orig := verifyChain
 	t.Cleanup(func() { verifyChain = orig })
-	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) (*repository.ChainBreak, error) {
+	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) verdict.Verdict {
 		switch site {
 		case tamperedID:
-			return &repository.ChainBreak{Seq: 4242, Reason: "entry_hash mismatch deadbeef"}, nil
+			return verdict.Verdict{Reason: verdict.Chain, Seq: 4242, Detail: "entry_hash mismatch deadbeef"}
 		case unsignedID:
-			return &repository.ChainBreak{Seq: 1, Reason: "signed head " + signer.StatusUnsigned + ": no signed head", Unproven: true}, nil
+			return verdict.Verdict{Reason: verdict.Unsigned, Seq: 1, Detail: "chain has 3 entries and no signed head"}
 		case downID:
-			return nil, errors.New("db down")
+			return verdict.Verdict{Reason: verdict.Check, Err: errors.New("db down")}
 		}
-		return nil, nil
+		return verdict.Verdict{}
 	}
 	metrics.ChainVerifyRuns.Reset()
 	metrics.ChainBreakDetected.Reset()
@@ -124,7 +130,12 @@ type fakeHeads struct {
 	err   error
 }
 
-func (f fakeHeads) LatestHeads(context.Context) ([]signer.SignedHead, error) { return f.heads, f.err }
+func (f fakeHeads) LatestHeads(context.Context) ([]signer.SignedHead, verdict.Verdict) {
+	if f.err != nil {
+		return nil, verdict.Verdict{Reason: verdict.HeadSource, Err: f.err}
+	}
+	return f.heads, verdict.Verdict{}
+}
 
 // TAQ-118: the signer's record reaches Verify as opts.Local.
 func TestVerifyChainsPassesSignerRecord(t *testing.T) {
@@ -132,9 +143,9 @@ func TestVerifyChainsPassesSignerRecord(t *testing.T) {
 	t.Cleanup(func() { verifyChain = orig })
 	record := []signer.SignedHead{{SiteID: "s1", Seq: 7}, {SiteID: "s2", Seq: 3}}
 	var got []signer.SignedHead
-	verifyChain = func(_ context.Context, _ repository.DBTX, _ string, _ []string, opts signer.VerifyOptions) (*repository.ChainBreak, error) {
+	verifyChain = func(_ context.Context, _ repository.DBTX, _ string, _ []string, opts signer.VerifyOptions) verdict.Verdict {
 		got = opts.Local
-		return nil, nil
+		return verdict.Verdict{}
 	}
 	s := &Scheduler{log: zerolog.Nop(), heads: fakeHeads{heads: record}}
 	if err := s.verifySites(context.Background(), []model.Site{{ID: "s1"}}); err != nil {
@@ -156,14 +167,14 @@ func TestVerifyChainsSignerRecordUnavailable(t *testing.T) {
 	}
 	orig := verifyChain
 	t.Cleanup(func() { verifyChain = orig })
-	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) (*repository.ChainBreak, error) {
+	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) verdict.Verdict {
 		switch site {
 		case "hard":
-			return &repository.ChainBreak{Seq: 4, Reason: "entry_hash mismatch"}, nil
+			return verdict.Verdict{Reason: verdict.Chain, Seq: 4, Detail: "entry_hash mismatch"}
 		case "unsigned":
-			return &repository.ChainBreak{Seq: 1, Reason: "no signed head", Unproven: true}, nil
+			return verdict.Verdict{Reason: verdict.Unsigned, Seq: 1, Detail: "no signed head"}
 		}
-		return nil, nil
+		return verdict.Verdict{}
 	}
 	metrics.ChainVerifyRuns.Reset()
 	metrics.ChainBreakDetected.Reset()
@@ -208,4 +219,121 @@ func TestVerifyChainsSignerRecordUnavailable(t *testing.T) {
 			t.Errorf("%s = %v (present %v), want %v", k, g, ok, v)
 		}
 	}
+}
+
+// TAQ-72: every verdict maps to fixed metric values. The reasons are read from
+// the verdict package's source, so a new reason without a row here fails.
+func TestChainVerdictMetricLabels(t *testing.T) {
+	const absent = -1 // the job does not write the gauge: the realm keeps its previous value
+	rows := map[verdict.Reason]struct {
+		result       string  // sp_chain_verify_runs_total{result}
+		breakGauge   float64 // sp_chain_break_detected
+		lastVerified bool    // sp_chain_last_verified_timestamp_seconds is set
+	}{
+		"":                 {"valid", 0, true},
+		verdict.Chain:      {"broken", 1, false},
+		verdict.Head:       {"broken", 1, false},
+		verdict.Stale:      {"broken", 1, false},
+		verdict.Unsigned:   {"unproven", 0, false},
+		verdict.Check:      {"error", absent, false},
+		verdict.HeadSource: {"error", absent, false},
+	}
+
+	f, err := parser.ParseFile(token.NewFileSet(), "../verdict/verdict.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	declared := map[verdict.Reason]bool{"": true}
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range g.Specs {
+			vs := spec.(*ast.ValueSpec)
+			if id, ok := vs.Type.(*ast.Ident); !ok || id.Name != "Reason" {
+				continue
+			}
+			for _, v := range vs.Values {
+				r, err := strconv.Unquote(v.(*ast.BasicLit).Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				declared[verdict.Reason(r)] = true
+			}
+		}
+	}
+	for r := range declared {
+		if _, ok := rows[r]; !ok {
+			t.Errorf("reason %q has no metric mapping in this test", r)
+		}
+	}
+	for r := range rows {
+		if !declared[r] {
+			t.Errorf("row %q is not a reason of the verdict package", r)
+		}
+	}
+
+	realmOf := func(r verdict.Reason) string { return "r-" + cmp.Or(string(r), "valid") }
+	var sites []model.Site
+	for r := range rows {
+		realm := realmOf(r)
+		sites = append(sites, model.Site{ID: string(r), KeycloakRealm: &realm})
+	}
+	orig := verifyChain
+	t.Cleanup(func() { verifyChain = orig })
+	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) verdict.Verdict {
+		v := verdict.Verdict{Reason: verdict.Reason(site), Detail: "secret detail"}
+		if v.Outcome() == verdict.Error {
+			v.Err = errors.New("cannot check")
+		}
+		return v
+	}
+	metrics.ChainVerifyRuns.Reset()
+	metrics.ChainBreakDetected.Reset()
+	metrics.ChainLastVerified.Reset()
+	_ = (&Scheduler{log: zerolog.Nop()}).verifySites(context.Background(), sites)
+
+	runs := series(t, metrics.ChainVerifyRuns)
+	breaks := series(t, metrics.ChainBreakDetected)
+	verified := series(t, metrics.ChainLastVerified)
+	for r, want := range rows {
+		realm := realmOf(r)
+		for _, result := range []string{"valid", "broken", "unproven", "error"} {
+			// Label values in name order: realm, result, source.
+			n := runs[realm+","+result+",scheduled"]
+			if exp := map[bool]float64{true: 1}[result == want.result]; n != exp {
+				t.Errorf("reason %q: sp_chain_verify_runs_total{result=%q} = %v, want %v", r, result, n, exp)
+			}
+		}
+		g, ok := breaks[realm]
+		if want.breakGauge == absent && ok || want.breakGauge != absent && (!ok || g != want.breakGauge) {
+			t.Errorf("reason %q: sp_chain_break_detected = %v (written %v), want %v", r, g, ok, want.breakGauge)
+		}
+		if _, ok := verified[realm]; ok != want.lastVerified {
+			t.Errorf("reason %q: last verified written = %v, want %v", r, ok, want.lastVerified)
+		}
+	}
+}
+
+// series gathers c: label values joined by "," -> value.
+func series(t *testing.T, c prometheus.Collector) map[string]float64 {
+	t.Helper()
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(c)
+	families, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]float64{}
+	for _, f := range families {
+		for _, m := range f.GetMetric() {
+			var values []string
+			for _, l := range m.GetLabel() {
+				values = append(values, l.GetValue())
+			}
+			got[strings.Join(values, ",")] = m.GetGauge().GetValue() + m.GetCounter().GetValue()
+		}
+	}
+	return got
 }

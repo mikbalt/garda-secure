@@ -9,6 +9,7 @@ import (
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // verifyChain is the app's chain check (hash links + signed heads); tests swap it.
@@ -34,12 +35,9 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 	// The signer's own record makes a deleted signed_heads row read as broken
 	// (TAQ-118). Its error never names a site or seq.
 	var opts signer.VerifyOptions
-	var localErr error
+	var record verdict.Verdict
 	if s.heads != nil {
-		opts.Local, localErr = s.heads.LatestHeads(ctx)
-		if localErr != nil {
-			localErr = fmt.Errorf("signer record: %w", localErr)
-		}
+		opts.Local, record = s.heads.LatestHeads(ctx)
 	}
 	for i := range sites {
 		realm := "none"
@@ -51,30 +49,26 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 			t = &tally{}
 			realms[realm] = t
 		}
-		b, err := verifyChain(ctx, s.pool, sites[i].ID, nil, opts)
-		result := "valid"
-		switch {
-		case err != nil:
-			t.failed, result = true, "error"
-			if failed++; firstErr == nil {
-				firstErr = err
-			}
-		case b != nil && !b.Unproven:
-			// A proven break does not need the signer's record.
-			t.broken, result = true, "broken"
-		case localErr != nil:
-			// Without the signer's record a deleted head cannot be ruled out.
-			t.failed, result = true, "error"
-			if failed++; firstErr == nil {
-				firstErr = localErr
-			}
-		case b == nil:
-		default:
+		v := verifyChain(ctx, s.pool, sites[i].ID, nil, opts)
+		if o := v.Outcome(); record.Outcome() == verdict.Error && (o == verdict.Valid || o == verdict.Unproven) {
+			// Without the signer's record a deleted head cannot be ruled out; a
+			// proven break does not need it.
+			v = record
+		}
+		switch v.Outcome() {
+		case verdict.Broken:
+			t.broken = true
+		case verdict.Unproven:
 			// Entries and no signed head in the database or in the signer's record
 			// (new site, signer not running): not proven, not broken.
-			t.unproven, result = true, "unproven"
+			t.unproven = true
+		case verdict.Error:
+			t.failed = true
+			if failed++; firstErr == nil {
+				firstErr = v.Err
+			}
 		}
-		metrics.ChainVerifyRuns.WithLabelValues(realm, "scheduled", result).Inc()
+		metrics.ChainVerifyRuns.WithLabelValues(realm, "scheduled", string(v.Outcome())).Inc()
 	}
 	now := float64(service.Now().Unix())
 	for realm, t := range realms {

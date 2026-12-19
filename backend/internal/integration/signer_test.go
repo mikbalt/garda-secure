@@ -23,6 +23,7 @@ import (
 	"github.com/securepatrol/backend/internal/db"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // Signed chain heads (TAQ-56, D-071): the signer anchors each site's head
@@ -93,12 +94,12 @@ func seedChain(t *testing.T, pool *pgxpool.Pool, name string) (chainSite, string
 
 func wantHeadsOK(t *testing.T, pool *pgxpool.Pool, site string, pins ...string) {
 	t.Helper()
-	b, err := signer.VerifyHeads(context.Background(), pool, site, pins)
-	if err != nil {
-		t.Fatal(err)
+	b := signer.VerifyHeads(context.Background(), pool, site, pins)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b != nil {
-		t.Fatalf("signed heads should verify, got break at seq %d: %s", b.Seq, b.Reason)
+	if b.Outcome() != verdict.Valid {
+		t.Fatalf("signed heads should verify, got break at seq %d: %s", b.Seq, b.Detail)
 	}
 }
 
@@ -233,16 +234,16 @@ func TestSignedHeadsDetectRewrittenPast(t *testing.T) {
 	site.scan(t, pool) // life goes on, the chain is longer than the signed head
 	wantValid(t, pool, site.site)
 
-	b, err := signer.VerifyHeads(ctx, pool, site.site, nil)
-	if err != nil {
-		t.Fatal(err)
+	b := signer.VerifyHeads(ctx, pool, site.site, nil)
+	if b.Err != nil {
+		t.Fatal(b.Err)
 	}
-	if b == nil || b.Seq != 3 {
+	if b.Outcome() != verdict.Broken || b.Seq != 3 {
 		t.Fatalf("rewritten past not detected at the signed seq: %+v", b)
 	}
 	// The chain verify of the app includes the signature check.
-	if cb, err := repository.VerifyChain(ctx, pool, site.site, nil, signer.VerifyOptions{}); err != nil || cb == nil || cb.Seq != 3 {
-		t.Fatalf("VerifyChain after a re-chained rewrite: %+v %v, want a break at seq 3", cb, err)
+	if cb := repository.VerifyChain(ctx, pool, site.site, nil, signer.VerifyOptions{}); cb.Outcome() != verdict.Broken || cb.Seq != 3 {
+		t.Fatalf("VerifyChain after a re-chained rewrite: %+v, want a break at seq 3", cb)
 	}
 	// The signer refuses to anchor the rewritten chain as well.
 	if _, err := s.SignSite(ctx, site.site, "hourly"); !errors.Is(err, signer.ErrPastRewritten) {
@@ -334,9 +335,8 @@ func TestSignerCompromisedKeyStartsNewEpoch(t *testing.T) {
 		t.Fatalf("new key epoch = %d (%v), want 2", epoch, err)
 	}
 	// A new epoch is not vouched for by the old key: until the client re-pins it, its heads are untrusted.
-	b, err := signer.VerifyHeads(ctx, pool, site.site, []string{pubID(keyA)})
-	if err != nil || b == nil || b.Seq != 4 {
-		t.Fatalf("epoch 2 head without re-pin: %+v %v, want a break at seq 4", b, err)
+	if b := signer.VerifyHeads(ctx, pool, site.site, []string{pubID(keyA)}); b.Outcome() != verdict.Broken || b.Seq != 4 {
+		t.Fatalf("epoch 2 head without re-pin: %+v, want a break at seq 4", b)
 	}
 	wantHeadsOK(t, pool, site.site, pubID(keyA), pubID(keyC))
 	// Whoever has the leaked key cannot add a key of epoch 1 afterwards.
@@ -462,9 +462,8 @@ func TestSignerRemembersWhenTheOwnerWipesSignedHeads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()})
-	if err != nil || b == nil || b.Seq != 3 {
-		t.Fatalf("verify with the signer's record: %+v %v, want a break at seq 3", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Broken || b.Seq != 3 {
+		t.Fatalf("verify with the signer's record: %+v, want a break at seq 3", b)
 	}
 	// 3. Even once the lost heads are restored, the rewritten past is not anchored.
 	if n, err := s.RestoreHeads(ctx); err != nil || n != 1 {
@@ -602,14 +601,13 @@ func TestVerifyRejectsAForkedHandover(t *testing.T) {
 	wantHeadsOK(t, pool, site.site, pubID(keyA))
 	// The old key (leaked) vouches for a second successor; the owner inserts it into the keyring.
 	insertForkedRotation(t, pool, keyA, keyC)
-	b, err := signer.VerifyHeads(ctx, pool, site.site, []string{pubID(keyA)})
-	if err != nil || b == nil || !strings.Contains(b.Reason, "fork") {
-		t.Fatalf("forked handover: %+v %v, want a break mentioning the fork", b, err)
+	b := signer.VerifyHeads(ctx, pool, site.site, []string{pubID(keyA)})
+	if b.Outcome() != verdict.Broken || !strings.Contains(b.Detail, "fork") {
+		t.Fatalf("forked handover: %+v, want a break mentioning the fork", b)
 	}
 	// A key reachable from nothing pinned is refused even when it has a valid self-signature.
-	b, err = signer.VerifyHeads(ctx, pool, site.site, []string{pubID(newKey(t))})
-	if err != nil || b == nil {
-		t.Fatalf("unpinned root: %+v %v, want a break", b, err)
+	if b := signer.VerifyHeads(ctx, pool, site.site, []string{pubID(newKey(t))}); b.Outcome() != verdict.Broken {
+		t.Fatalf("unpinned root: %+v, want a break", b)
 	}
 }
 
@@ -664,14 +662,13 @@ func TestVerifyReportsUnsignedAndStale(t *testing.T) {
 	site, _ := seedChain(t, pool, "sig unsigned")
 
 	// A chain with entries and no signed head is not "fine".
-	b, err := signer.VerifyHeads(ctx, pool, site.site, nil)
-	if err != nil || b == nil || b.Status != signer.StatusUnsigned {
-		t.Fatalf("unsigned chain: %+v %v, want status UNSIGNED", b, err)
+	if b := signer.VerifyHeads(ctx, pool, site.site, nil); b.Reason != verdict.Unsigned || b.Outcome() != verdict.Unproven {
+		t.Fatalf("unsigned chain: %+v, want reason unsigned", b)
 	}
 	// An empty chain has nothing to sign.
 	empty := chainSeed(t, pool, "sig empty")
-	if b, err := signer.VerifyHeads(ctx, pool, empty.site, nil); err != nil || b != nil {
-		t.Fatalf("empty chain: %+v %v, want ok", b, err)
+	if b := signer.VerifyHeads(ctx, pool, empty.site, nil); b.Outcome() != verdict.Valid {
+		t.Fatalf("empty chain: %+v, want ok", b)
 	}
 
 	if _, err := s.SignSite(ctx, site.site, "hourly"); err != nil {
@@ -680,17 +677,16 @@ func TestVerifyReportsUnsignedAndStale(t *testing.T) {
 	later := time.Now().Add(3 * time.Hour)
 	opts := signer.VerifyOptions{MaxAge: 2 * time.Hour, Now: later}
 	// Quiet site: the newest head still covers the whole chain, however old it is.
-	if b, err := signer.Verify(ctx, pool, site.site, nil, opts); err != nil || b != nil {
-		t.Fatalf("quiet site: %+v %v, want ok", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, opts); b.Outcome() != verdict.Valid {
+		t.Fatalf("quiet site: %+v, want ok", b)
 	}
 	// Entries after the newest head, and that head older than the limit: stale.
 	site.scan(t, pool)
-	b, err = signer.Verify(ctx, pool, site.site, nil, opts)
-	if err != nil || b == nil || b.Status != signer.StatusStale {
-		t.Fatalf("stale: %+v %v, want status STALE", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, opts); b.Reason != verdict.Stale || b.Outcome() != verdict.Broken {
+		t.Fatalf("stale: %+v, want reason stale", b)
 	}
-	if b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{MaxAge: 2 * time.Hour}); err != nil || b != nil {
-		t.Fatalf("fresh head within the limit: %+v %v, want ok", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{MaxAge: 2 * time.Hour}); b.Outcome() != verdict.Valid {
+		t.Fatalf("fresh head within the limit: %+v, want ok", b)
 	}
 }
 
@@ -716,8 +712,8 @@ func TestSignerRepairsAQuietSiteAfterACrash(t *testing.T) {
 		t.Fatalf("heads in the database after the repair = %d, want 1 (the repair was rolled back)", n)
 	}
 	local, _ := signer.LoadHighWater(state)
-	if b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); err != nil || b != nil {
-		t.Fatalf("verify after the repair: %+v %v", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Valid {
+		t.Fatalf("verify after the repair: %+v", b)
 	}
 
 	// Same through the periodic tick, for a second site.
@@ -834,8 +830,8 @@ func TestSignerKeepsGoingOnAVolumeRestoredFromAnOlderSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); err != nil || b != nil {
-		t.Fatalf("verify: %+v %v", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Valid {
+		t.Fatalf("verify: %+v", b)
 	}
 }
 
