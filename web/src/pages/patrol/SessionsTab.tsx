@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { ChevronRight, Flag, History } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { patrolSessions } from '../../api/resources/patrol'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { StatusBadge } from '../../components/ui/Badge'
 import { EmptyState, ErrorState, Notice, Toolbar } from '../../components/ui/States'
@@ -31,8 +31,7 @@ export function SessionsTab({ site }: { site: Site }) {
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['patrol-sessions', site.id, from, to],
-    queryFn: () => apiGet<SessionSummary[]>('/patrol/sessions', { site_id: site.id, from, to }),
+    ...patrolSessions.range(site.id, from, to),
     enabled: valid,
   })
 

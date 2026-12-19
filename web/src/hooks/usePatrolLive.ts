@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import apiClient from '../api/client'
+import { patrolLive } from '../api/resources/patrol'
 import { config } from '../config'
 
 /** Poll interval of the live view while the socket is up (safety net). */
@@ -22,7 +22,7 @@ export function wsUrl(apiBase: string, loc: Pick<Location, 'protocol' | 'host'>,
 
 /**
  * Live patrol nudges (issue #38): keeps a WebSocket to the site's patrol
- * channel and refetches `['patrol-live', siteId]` whenever the server says
+ * channel and refetches `patrolLive.site(siteId)` whenever the server says
  * something changed. The socket carries no data; REST stays the source of
  * truth. `connected` lets the caller poll slowly while it is up and fall back
  * to fast polling while it is down. Reconnects with backoff.
@@ -49,8 +49,7 @@ export function usePatrolLive(siteId: string): { connected: boolean } {
     async function connect() {
       let ticket: string
       try {
-        const { data } = await apiClient.post<{ ticket: string }>('/ws/ticket', { site_id: siteId })
-        ticket = data.ticket
+        ticket = (await patrolLive.ticket(siteId)).ticket
       } catch {
         retry()
         return
@@ -65,7 +64,7 @@ export function usePatrolLive(siteId: string): { connected: boolean } {
       sock.onmessage = (e) => {
         try {
           const m = JSON.parse(String(e.data)) as { type?: string; site_id?: string }
-          if (m.type === 'patrol_changed' && m.site_id === siteId) void qc.invalidateQueries({ queryKey: ['patrol-live', siteId] })
+          if (m.type === 'patrol_changed' && m.site_id === siteId) void qc.invalidateQueries({ queryKey: patrolLive.site(siteId) })
         } catch {
           /* ignore malformed frames */
         }
@@ -75,7 +74,7 @@ export function usePatrolLive(siteId: string): { connected: boolean } {
         if (cancelled) return
         setConnected(false)
         // Catch up on anything missed while the socket was down.
-        void qc.invalidateQueries({ queryKey: ['patrol-live', siteId] })
+        void qc.invalidateQueries({ queryKey: patrolLive.site(siteId) })
         retry()
       }
     }

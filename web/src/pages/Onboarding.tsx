@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, KeyRound, ListChecks, Plus, Printer } from 'lucide-react'
-import { apiErrorCode, apiGet } from '../api/client'
+import { apiErrorCode } from '../api/client'
 import { clients as clientsApi } from '../api/resources/clients'
 import { devices as devicesApi } from '../api/resources/devices'
 import { sites as sitesApi } from '../api/resources/org'
 import { guards as guardsApi } from '../api/resources/people'
+import { patrolRoutes, patrolSessions } from '../api/resources/patrol'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
 import { Field, FormError, Input, Select } from '../components/ui/Form'
@@ -17,7 +18,6 @@ import { useAuth } from '../hooks/useAuth'
 import { useI18n, type Key } from '../i18n/context'
 import { errorText } from '../i18n/errors'
 import { newSiteState, onboardingSteps, readSaved, usableRoutes, writeSaved, type SavedOnboarding, type StepKey } from '../lib/onboarding'
-import { addDays, todayIn } from '../lib/time'
 import { GuardModal } from './guards/GuardModal'
 import { PinModal } from './guards/PinModal'
 import { QrSheet } from './patrol/QrSheet'
@@ -25,7 +25,7 @@ import { RouteEditor } from './patrol/RouteEditor'
 import { DeviceAccounts } from './settings/DeviceAccounts'
 import { PendingRow } from './settings/DevicesTab'
 import { SiteModal } from './settings/SiteModal'
-import type { ClientOrg, Guard, PatrolRoute, SessionSummary } from '../types'
+import type { ClientOrg, Guard, PatrolRoute } from '../types'
 
 /** The tablet and the test patrol happen elsewhere, so look again often. */
 const POLL_MS = 5_000
@@ -157,19 +157,10 @@ export default function Onboarding() {
   const on = { enabled: !!site }
 
   const clientsQ = useQuery({ ...clientsApi.list(), retry: false })
-  const routesQ = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...on })
+  const routesQ = useQuery({ ...patrolRoutes.list(siteId), ...on })
   const guardsQ = useQuery({ ...guardsApi.list(siteId), ...on })
   const devicesQ = useQuery({ ...devicesApi.list(), refetchInterval: POLL_MS, ...on })
-  const sessionsQ = useQuery({
-    queryKey: ['patrol-sessions', siteId, 'onboarding'],
-    queryFn: () => {
-      const to = todayIn(site!.timezone)
-      // The API serves at most 62 days; a test patrol is recent.
-      return apiGet<SessionSummary[]>('/patrol/sessions', { site_id: siteId, from: addDays(to, -60), to })
-    },
-    refetchInterval: POLL_MS,
-    ...on,
-  })
+  const sessionsQ = useQuery({ ...patrolSessions.recent(siteId, site?.timezone ?? ''), refetchInterval: POLL_MS, ...on })
 
   const queries = [routesQ, guardsQ, devicesQ, sessionsQ]
   if (sitesError && !selected) return <ErrorState error={sitesError} onRetry={retry} />

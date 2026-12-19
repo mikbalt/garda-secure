@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Camera, ImageOff, ExternalLink } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { media } from '../api/resources/media'
 import { useAuth } from '../hooks/useAuth'
 import { useT } from '../i18n/context'
 import { canOpenInTab, mediaUrl } from '../lib/media'
@@ -9,19 +9,10 @@ import { mediaKindOf } from '../lib/roles'
 import { Button } from './ui/Button'
 import { Modal } from './ui/Modal'
 import { ErrorState } from './ui/States'
-import type { Photo } from '../types'
-
-/** Pre-signed URLs are valid for 15 minutes; refetch well before that. */
-const URL_STALE_MS = 10 * 60 * 1000
 
 function PhotoViewer({ objectKey, title }: { objectKey: string; title: string }) {
   const t = useT()
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['media-url', objectKey],
-    queryFn: () => apiGet<Photo>('/media/url', { key: objectKey }),
-    staleTime: URL_STALE_MS,
-    gcTime: URL_STALE_MS,
-  })
+  const { data, isLoading, error, refetch } = useQuery(media.url(objectKey))
   if (isLoading) return <div className="aspect-square w-full animate-pulse rounded-lg bg-gray-100" role="status" aria-label={t('app.loading')} />
   if (error) return <ErrorState error={error} onRetry={() => refetch()} />
   // Only https:/blob:/same-origin URLs are rendered (WEB-9).

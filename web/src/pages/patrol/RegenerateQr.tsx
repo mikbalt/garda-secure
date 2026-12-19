@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
-import apiClient from '../../api/client'
+import { patrolRoutes } from '../../api/resources/patrol'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, FormError } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -22,10 +22,10 @@ export function RegenerateQrDialog({ route, onClose, onDone }: { route: PatrolRo
   const [ack, setAck] = useState(false)
   const n = route.checkpoints.length
   const regen = useMutation({
-    mutationFn: async () => (await apiClient.post<PatrolRoute>(`/patrol/routes/${route.id}/regenerate-qr`)).data,
+    mutationFn: () => patrolRoutes.regenerateQr(route.id),
     onSuccess: (r) => {
       toast.success(t('p2.qr.done'))
-      void qc.invalidateQueries({ queryKey: ['patrol-routes', route.site_id] })
+      void qc.invalidateQueries({ queryKey: patrolRoutes.site(route.site_id) })
       onDone(r && Array.isArray(r.checkpoints) ? r : route)
     },
   })

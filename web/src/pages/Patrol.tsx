@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Route as RouteIcon } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { patrolLive } from '../api/resources/patrol'
 import { RequireSite } from '../components/RequireSite'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/States'
@@ -13,7 +13,6 @@ import { useT } from '../i18n/context'
 import { LiveTab } from './patrol/LiveTab'
 import { SessionsTab } from './patrol/SessionsTab'
 import { RoutesTab } from './patrol/RoutesTab'
-import type { LivePatrol } from '../types'
 
 type TabKey = 'live' | 'sessions' | 'routes'
 
@@ -28,8 +27,7 @@ export default function Patrol() {
 
   // Shares the cache entry polled by the live tab and the dashboard.
   const live = useQuery({
-    queryKey: ['patrol-live', siteId],
-    queryFn: () => apiGet<LivePatrol[]>('/patrol/live', { site_id: siteId }),
+    ...patrolLive.list(siteId),
     enabled: !!siteId,
     refetchInterval: 10_000,
   })

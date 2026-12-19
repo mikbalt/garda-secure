@@ -1,26 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../../../api/client'
-import type { Checkpoint, Floorplan } from '../../../types'
+import { floorplans } from '../../../api/resources/patrol'
+import type { Checkpoint } from '../../../types'
 
 /** Upload limits of POST /sites/:id/floorplans (docs/api.md). */
 export const FLOORPLAN_MAX_BYTES = 10 * 1024 * 1024
 export const FLOORPLAN_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export const FLOORPLAN_MAX_PER_SITE = 20
 
-export const floorplansKey = (siteId: string) => ['floorplans', siteId] as const
-
-/**
- * Floor plans of a site. Image URLs are pre-signed for ~15 min, so the list
- * is refreshed every 10 min (and on demand when an image fails to load).
- */
+/** Floor plans of a site (refresh policy: floorplans.list). */
 export function useFloorplans(siteId: string, enabled = true) {
-  return useQuery({
-    queryKey: floorplansKey(siteId),
-    queryFn: () => apiGet<Floorplan[]>(`/sites/${siteId}/floorplans`),
-    enabled: enabled && !!siteId,
-    staleTime: 5 * 60_000,
-    refetchInterval: 10 * 60_000,
-  })
+  return useQuery({ ...floorplans.list(siteId), enabled: enabled && !!siteId })
 }
 
 /** Why a file cannot be uploaded as a floor plan (client-side check), or null. */

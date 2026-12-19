@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { I18nProvider } from '../../../i18n/I18nProvider'
-import { floorplansKey } from './floorplans'
+import { floorplans } from '../../../api/resources/patrol'
 import { LivePlan } from './LivePlan'
 import { PlanPlacement } from './PlanPlacement'
 import type { CheckpointProgress, Floorplan, SessionProgress, Site } from '../../../types'
@@ -24,7 +24,7 @@ const plan: Floorplan = {
 
 function wrap(ui: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-  qc.setQueryData(floorplansKey('s1'), [plan])
+  qc.setQueryData(floorplans.list('s1').queryKey, [plan])
   return render(
     <QueryClientProvider client={qc}>
       <I18nProvider>{ui}</I18nProvider>

@@ -4,7 +4,7 @@ date: 2026-12-20
 supersedes: []
 superseded_by: []
 amends: [D-158]
-amended_by: []
+amended_by: [D-160]
 ---
 # D-159 - Web API resources: the lint as built, resource tests and key rule K4 (amends D-158)
 - **Status.** accepted (2026-12-20).

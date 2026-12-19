@@ -89,7 +89,7 @@ describe('people requests', () => {
     {
       name: 'attendanceHistory.of(record)',
       query: () => attendanceHistory.of({ attendance_id: 'a1', shift_id: 'sh1' }),
-      key: ['attendance-history', 'a1'],
+      key: ['attendance-history', 'attendance', 'a1'],
       method: 'GET',
       url: '/attendance/a1/history',
       params: {},
@@ -97,7 +97,15 @@ describe('people requests', () => {
     {
       name: 'attendanceHistory.of(shift without record)',
       query: () => attendanceHistory.of({ shift_id: 'sh1' }),
-      key: ['attendance-history', 'sh1'],
+      key: ['attendance-history', 'shift', 'sh1'],
+      method: 'GET',
+      url: '/attendance/shifts/sh1/history',
+      params: {},
+    },
+    {
+      name: "attendanceHistory.of(attendance_id '')",
+      query: () => attendanceHistory.of({ attendance_id: '', shift_id: 'sh1' }),
+      key: ['attendance-history', 'shift', 'sh1'],
       method: 'GET',
       url: '/attendance/shifts/sh1/history',
       params: {},

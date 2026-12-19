@@ -25,11 +25,12 @@ import { apiGet } from '../api/client'
 import { devices as devicesApi } from '../api/resources/devices'
 import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
+import { patrolLive } from '../api/resources/patrol'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
-import type { ComplianceReport, Incident, LivePatrol, Site } from '../types'
+import type { ComplianceReport, Incident, Site } from '../types'
 
 // recharts is ~100 KB gzip: keep it out of the landing chunk (WEB-9).
 const WeeklyChart = lazy(() => import('./dashboard/WeeklyChart'))
@@ -145,8 +146,7 @@ function Today({ site }: { site: Site }) {
     refetchInterval: 60_000,
   })
   const live = useQuery({
-    queryKey: ['patrol-live', site.id],
-    queryFn: () => apiGet<LivePatrol[]>('/patrol/live', { site_id: site.id }),
+    ...patrolLive.list(site.id),
     enabled: can('viewPatrol'),
     refetchInterval: 10_000,
   })

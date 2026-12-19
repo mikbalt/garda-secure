@@ -3,10 +3,11 @@ import { Building2, CalendarClock, BellRing, QrCode, Tablet, UserPlus, type Luci
 import { apiGet } from '../api/client'
 import { deviceAccounts, devices as devicesApi } from '../api/resources/devices'
 import { guards as guardsApi, shiftTemplates } from '../api/resources/people'
+import { patrolRoutes } from '../api/resources/patrol'
 import { useSite } from '../context/site'
 import { useAuth } from './useAuth'
 import type { Key, Vars } from '../i18n/context'
-import type { NotificationRule, PatrolRoute } from '../types'
+import type { NotificationRule } from '../types'
 
 export type StepState = 'done' | 'partial' | 'todo'
 
@@ -34,7 +35,7 @@ export function useSetupProgress() {
 
   const guards = useQuery({ ...guardsApi.list(siteId), ...opts })
   const templates = useQuery({ ...shiftTemplates.list(siteId), ...opts })
-  const routes = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...opts })
+  const routes = useQuery({ ...patrolRoutes.list(siteId), ...opts })
   const devices = useQuery({ ...devicesApi.list(), ...opts })
   const accounts = useQuery({ ...deviceAccounts.list(), ...opts })
   const rules = useQuery({ queryKey: ['rules', siteId], queryFn: () => apiGet<NotificationRule[]>('/notifications/rules', { site_id: siteId }), ...opts })

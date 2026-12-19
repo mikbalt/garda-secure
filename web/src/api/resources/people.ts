@@ -80,10 +80,12 @@ export const attendanceReview = {
 /** Override history (F6), by record or, before one exists, by shift. */
 export const attendanceHistory = {
   key: ['attendance-history'] as const,
-  of: (row: Pick<DailyAttendanceRow, 'attendance_id' | 'shift_id'>) =>
-    queryOptions({
-      queryKey: [...attendanceHistory.key, row.attendance_id ?? row.shift_id] as const,
-      queryFn: () =>
-        apiGet<AttendanceHistory>(row.attendance_id ? `/attendance/${row.attendance_id}/history` : `/attendance/shifts/${row.shift_id}/history`),
-    }),
+  of: (row: Pick<DailyAttendanceRow, 'attendance_id' | 'shift_id'>) => {
+    // One predicate picks both the key and the URL, so an empty attendance_id never shares a record's entry.
+    const [kind, id] = row.attendance_id ? (['attendance', row.attendance_id] as const) : (['shift', row.shift_id] as const)
+    return queryOptions({
+      queryKey: [...attendanceHistory.key, kind, id] as const,
+      queryFn: () => apiGet<AttendanceHistory>(kind === 'attendance' ? `/attendance/${id}/history` : `/attendance/shifts/${id}/history`),
+    })
+  },
 }

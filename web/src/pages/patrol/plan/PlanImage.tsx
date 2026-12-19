@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '../../../components/ui/Button'
 import { useT } from '../../../i18n/context'
 import { mediaUrl } from '../../../lib/media'
-import { floorplansKey } from './floorplans'
+import { floorplans } from '../../../api/resources/patrol'
 import type { Floorplan } from '../../../types'
 
 interface Props {
@@ -51,7 +51,7 @@ export const PlanImage = forwardRef<HTMLDivElement, Props>(function PlanImage({ 
               onClick={(e) => {
                 e.stopPropagation()
                 setFailed(false)
-                void qc.invalidateQueries({ queryKey: floorplansKey(plan.site_id) })
+                void qc.invalidateQueries({ queryKey: floorplans.site(plan.site_id) })
               }}
               onPointerDown={(e) => e.stopPropagation()}
             >
