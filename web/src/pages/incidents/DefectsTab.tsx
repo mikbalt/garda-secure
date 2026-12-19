@@ -17,7 +17,6 @@ import type { DefectReport, Site, WorkflowStatus } from '../../types'
 
 const colTone: Record<WorkflowStatus, Tone> = { open: 'orange', in_progress: 'blue', resolved: 'green' }
 const RESOLVED_PREVIEW = 6
-/** The API maximum per request; more is unusual for one site's board. */
 
 interface Move {
   to: WorkflowStatus
