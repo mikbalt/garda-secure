@@ -52,6 +52,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      # TAQ-104: generated API types are re-exported, never redeclared by hand.
+      - run: node scripts/check-generated-types.mjs
 
   unit:
     name: Unit tests (Vitest)
