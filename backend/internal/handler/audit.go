@@ -19,7 +19,7 @@ import (
 func (h *Handler) listAudit(c *fiber.Ctx) error {
 	scope := scopeOf(c)
 	if scope.Limited {
-		return h.fail(c, service.Forbidden("audit_site_limited", "the audit log needs access to every site of the organisation"))
+		return service.Forbidden("audit_site_limited", "the audit log needs access to every site of the organisation")
 	}
 	f := repository.AuditFilter{
 		Realm: scope.Realm, AllRealms: scope.AllRealms, Actor: c.Query("actor"),
@@ -27,10 +27,10 @@ func (h *Handler) listAudit(c *fiber.Ctx) error {
 	}
 	var err error
 	if f.From, err = auditTime(c.Query("from"), false); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if f.To, err = auditTime(c.Query("to"), true); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	f.Limit, _ = strconv.Atoi(c.Query("limit", "100"))
 	if f.Limit <= 0 || f.Limit > 500 {
@@ -38,13 +38,13 @@ func (h *Handler) listAudit(c *fiber.Ctx) error {
 	}
 	f.Offset, _ = strconv.Atoi(c.Query("offset", "0"))
 	if f.Offset < 0 || f.Offset > 100_000 {
-		return h.fail(c, service.BadRequest("invalid_offset", "offset must be between 0 and 100000"))
+		return service.BadRequest("invalid_offset", "offset must be between 0 and 100000")
 	}
 	want := f.Limit
 	f.Limit++ // one extra row tells whether there is a next page
 	rows, err := repository.ListAudit(c.Context(), h.DB, f)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	more := len(rows) > want
 	if more {
@@ -60,12 +60,12 @@ func (h *Handler) listAudit(c *fiber.Ctx) error {
 func (h *Handler) getAnchorAudit(c *fiber.Ctx) error {
 	site, err := repository.GetSite(c.Context(), h.DB, c.Params("site"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	date := c.Params("date")
 	head, err := repository.AnchorForDate(c.Context(), h.DB, site.ID, date, site.Location())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{
 		"site":            site.ID,

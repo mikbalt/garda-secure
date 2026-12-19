@@ -29,7 +29,7 @@ type recordChainView struct {
 func (h *Handler) attendanceChain(c *fiber.Ctx) error {
 	rec, err := repository.GetAttendance(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return h.recordChain(c, rec.SiteID, repository.ChainAttendance, rec.ID, nil)
 }
@@ -38,7 +38,7 @@ func (h *Handler) attendanceChain(c *fiber.Ctx) error {
 func (h *Handler) scanChain(c *fiber.Ctx) error {
 	id, siteID, err := repository.ScanSite(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return h.recordChain(c, siteID, repository.ChainScan, id, nil)
 }
@@ -47,11 +47,11 @@ func (h *Handler) scanChain(c *fiber.Ctx) error {
 func (h *Handler) incidentChain(c *fiber.Ctx) error {
 	inc, err := repository.GetIncident(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	amendments, err := repository.ListAmendments(c.Context(), h.DB, inc.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ids := make([]string, len(amendments))
 	for i, a := range amendments {
@@ -66,11 +66,11 @@ func (h *Handler) incidentChain(c *fiber.Ctx) error {
 func (h *Handler) recordChain(c *fiber.Ctx, siteID, kind, id string, amendmentIDs []string) error {
 	site, err := h.siteFor(c, siteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	release, err := h.chainGate(c, "record", recordSlots, ChainLimits.RecordPerUserPerMinute)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	defer release()
 	refs := []chainproof.RecordRef{{Kind: kind, ID: id}}
@@ -83,7 +83,7 @@ func (h *Handler) recordChain(c *fiber.Ctx, siteID, kind, id string, amendmentID
 		err = service.BadRequest("verify_too_large", "the check took too long: export the bundle and check it offline with garda-verify")
 	}
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	view := recordChainView{State: chainproof.WorstState(checks...), Trust: "unverified_trust", CheckedAt: now, Record: checks[0], Amendments: checks[1:]}
 	if len(h.Cfg.ChainKeyPins) > 0 {

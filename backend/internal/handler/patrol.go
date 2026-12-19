@@ -24,11 +24,11 @@ type routeBody struct {
 func (h *Handler) listRoutes(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	routes, err := repository.ListRoutes(c.Context(), h.DB, site.ID, c.Query("active") == "true")
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for i := range routes {
 		service.DecorateQR(&routes[i], h.qr)
@@ -50,7 +50,7 @@ func (h *Handler) routeFor(c *fiber.Ctx) (*model.Route, error) {
 func (h *Handler) getRoute(c *fiber.Ctx) error {
 	r, err := h.routeFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	service.DecorateQR(r, h.qr)
 	return c.JSON(r)
@@ -59,22 +59,22 @@ func (h *Handler) getRoute(c *fiber.Ctx) error {
 func (h *Handler) createRoute(c *fiber.Ctx) error {
 	var b routeBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	r := model.Route{SiteID: site.ID, Name: b.Name, Checkpoints: b.Checkpoints, Active: b.Active == nil || *b.Active}
 	if err := service.NormalizeRoute(&r, nil, h.qr); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.checkRoutePlans(c, &r); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	out, err := repository.CreateRoute(c.Context(), h.DB, r)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.SiteID)
 	service.DecorateQR(out, h.qr)
@@ -84,12 +84,12 @@ func (h *Handler) createRoute(c *fiber.Ctx) error {
 func (h *Handler) updateRoute(c *fiber.Ctx) error {
 	r, err := h.routeFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, r)
 	var b routeBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	prev := *r
 	prev.Checkpoints = append([]model.Checkpoint(nil), r.Checkpoints...)
@@ -98,10 +98,10 @@ func (h *Handler) updateRoute(c *fiber.Ctx) error {
 		r.Active = *b.Active
 	}
 	if err := service.NormalizeRoute(r, &prev, h.qr); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.checkRoutePlans(c, r); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var out *model.Route
 	err = pgx.BeginFunc(c.Context(), h.DB, func(tx pgx.Tx) error {
@@ -121,7 +121,7 @@ func (h *Handler) updateRoute(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.SiteID)
 	service.DecorateQR(out, h.qr)
@@ -137,15 +137,15 @@ func (h *Handler) updateRoute(c *fiber.Ctx) error {
 func (h *Handler) livePatrols(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	sessions, err := repository.ListActiveSessions(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	progress, err := service.LoadProgressBatch(c.Context(), h.DB, sessions)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guardIDs := make([]string, 0, len(sessions))
 	for _, s := range sessions {
@@ -153,7 +153,7 @@ func (h *Handler) livePatrols(c *fiber.Ctx) error {
 	}
 	names, err := repository.GuardNames(c.Context(), h.DB, guardIDs)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(progress, clientProgress)
@@ -176,15 +176,15 @@ func (h *Handler) livePatrols(c *fiber.Ctx) error {
 func (h *Handler) listSessions(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), site.Location(), 62)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.SessionSummaries(c.Context(), h.DB, site.ID, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(rows, clientSessionRow)
@@ -196,14 +196,14 @@ func (h *Handler) listSessions(c *fiber.Ctx) error {
 func (h *Handler) getSession(c *fiber.Ctx) error {
 	s, err := repository.GetSession(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, s.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	p, err := service.LoadProgress(c.Context(), h.DB, *s)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if middleware.GetDevice(c) != nil {
 		service.HideSignedQR(p)
@@ -224,21 +224,21 @@ func (h *Handler) startSession(c *fiber.Ctx) error {
 		StartedAt *time.Time `json:"started_at"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	s, isNew, err := service.StartSession(c.Context(), h.DB, service.StartSessionInput{
 		ID: nilIfEmpty(b.ID), RouteID: b.RouteID, At: b.StartedAt,
 		Guard: middleware.GetGuard(c), Auth: middleware.GetGuardAuth(c), Site: site, DeviceID: deviceID(c),
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if isNew {
 		h.publishPatrol(site.ID)
@@ -265,21 +265,21 @@ func (h *Handler) recordScan(c *fiber.Ctx) error {
 		GPSLng         *float64   `json:"gps_lng"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.CheckpointID == "" && b.QRCode == "" && b.QRPayload == "" {
-		return h.fail(c, service.BadRequest("checkpoint_required", "checkpoint_id, qr_code or qr_payload is required"))
+		return service.BadRequest("checkpoint_required", "checkpoint_id, qr_code or qr_payload is required")
 	}
 	if err := service.CheckLengths(service.S("checkpoint_id", b.CheckpointID, service.MaxIdentifier),
 		service.S("qr_code", b.QRCode, service.MaxName), service.S("qr_payload", b.QRPayload, service.MaxName)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	scan, isNew, err := service.RecordScan(c.Context(), h.DB, service.ScanInput{
 		ID: nilIfEmpty(b.ID), SessionID: c.Params("id"), CheckpointID: b.CheckpointID, QRCode: b.QRCode,
@@ -288,7 +288,7 @@ func (h *Handler) recordScan(c *fiber.Ctx) error {
 		Site: site, DeviceID: deviceID(c), QR: h.qr,
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if isNew {
 		h.publishPatrol(site.ID)
@@ -304,16 +304,16 @@ func (h *Handler) endSession(c *fiber.Ctx) error {
 	}
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	s, err := service.EndSession(c.Context(), h.DB, c.Params("id"), site, b.EndedAt, b.Abandoned)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.publishPatrol(site.ID)
 	return c.JSON(s)

@@ -49,7 +49,7 @@ func parsePayrollTemplate(c *fiber.Ctx) (b payrollTemplateBody, err error) {
 func (h *Handler) getPayrollExportTemplate(c *fiber.Ctx) error {
 	t, err := h.payrollTemplateFor(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(t)
 }
@@ -59,23 +59,23 @@ func (h *Handler) getPayrollExportTemplate(c *fiber.Ctx) error {
 func (h *Handler) createPayrollExportTemplate(c *fiber.Ctx) error {
 	b, err := parsePayrollTemplate(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.Format != export.FormatCSV && b.Format != export.FormatXLSX {
-		return h.fail(c, service.BadRequest("invalid_format", "format must be csv or xlsx").WithField("format"))
+		return service.BadRequest("invalid_format", "format must be csv or xlsx").WithField("format")
 	}
 	clients, err := h.visibleClientIDs(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !slices.Contains(clients, b.ClientID) {
-		return h.fail(c, repository.ErrNotFound)
+		return repository.ErrNotFound
 	}
 	t, err := repository.InsertPayrollExportTemplate(c.Context(), h.DB, model.PayrollExportTemplate{
 		ID: uuid.NewString(), ClientID: &b.ClientID, Name: b.Name, Format: b.Format, ColumnMapping: b.ColumnMapping,
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(t)
 }
@@ -85,16 +85,16 @@ func (h *Handler) createPayrollExportTemplate(c *fiber.Ctx) error {
 func (h *Handler) updatePayrollExportTemplate(c *fiber.Ctx) error {
 	cur, err := h.editablePayrollTemplate(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b, err := parsePayrollTemplate(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, cur)
 	t, err := repository.UpdatePayrollExportTemplate(c.Context(), h.DB, cur.ID, b.Name, b.ColumnMapping)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(t)
 }
@@ -104,15 +104,15 @@ func (h *Handler) updatePayrollExportTemplate(c *fiber.Ctx) error {
 func (h *Handler) deletePayrollExportTemplate(c *fiber.Ctx) error {
 	cur, err := h.editablePayrollTemplate(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, cur)
 	err = repository.DeletePayrollExportTemplate(c.Context(), h.DB, cur.ID)
 	if repository.IsForeignKeyViolation(err) {
-		return h.fail(c, service.Conflict("template_in_use", "files were exported with this template, so the export audit still names it"))
+		return service.Conflict("template_in_use", "files were exported with this template, so the export audit still names it")
 	}
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }

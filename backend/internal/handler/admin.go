@@ -30,7 +30,7 @@ func (h *Handler) me(c *fiber.Ctx) error {
 	}
 	brand, err := h.callerBrand(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if brand != nil {
 		out["brand"] = brand
@@ -105,7 +105,7 @@ func (h *Handler) listSites(c *fiber.Ctx) error {
 	all := c.QueryBool("include_inactive") && middleware.GetPrincipal(c).HasRole(middleware.RoleAdmin)
 	sites, err := h.visibleSites(c, all)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(sites, clientSite)
@@ -116,7 +116,7 @@ func (h *Handler) listSites(c *fiber.Ctx) error {
 func (h *Handler) getSite(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		*site = clientSite(*site)
@@ -132,14 +132,14 @@ func (h *Handler) createSite(c *fiber.Ctx) error {
 		ClientOrgID *string `json:"client_org_id"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := b.validate(); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	realm, client, err := h.clientForNewSite(c, middleware.GetPrincipal(c).Realm, b.ClientOrgID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var site *model.Site
 	err = h.withOpenClient(c, client, func(tx pgx.Tx) error {
@@ -150,7 +150,7 @@ func (h *Handler) createSite(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(site)
 }
@@ -158,23 +158,23 @@ func (h *Handler) createSite(c *fiber.Ctx) error {
 func (h *Handler) updateSite(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !site.Active {
-		return h.fail(c, service.Conflict("site_inactive", "this location is deactivated; activate it first"))
+		return service.Conflict("site_inactive", "this location is deactivated; activate it first")
 	}
 	middleware.SetAuditBefore(c, site)
 	var b siteBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := b.validate(); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site.Name, site.ClientID, site.Address, site.Timezone, site.ConfigJSON = b.Name, b.ClientID, b.Address, b.Timezone, b.Config
 	out, err := repository.UpdateSite(c.Context(), h.DB, *site)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.ID) // site config (language, grace minutes ...) lives on the tablets
 	return c.JSON(out)
@@ -185,28 +185,28 @@ func (h *Handler) updateSite(c *fiber.Ctx) error {
 func (h *Handler) deactivateSite(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if site.Active {
 		shifts, err := repository.CountFutureShifts(c.Context(), h.DB, site.ID)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if shifts > 0 {
-			return h.fail(c, service.Conflict("site_has_future_shifts", "%d upcoming shift(s) exist at this location", shifts))
+			return service.Conflict("site_has_future_shifts", "%d upcoming shift(s) exist at this location", shifts)
 		}
 		devices, err := repository.CountActiveDevices(c.Context(), h.DB, site.ID)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if devices > 0 {
-			return h.fail(c, service.Conflict("site_has_active_devices", "%d active tablet(s) are still assigned to this location", devices))
+			return service.Conflict("site_has_active_devices", "%d active tablet(s) are still assigned to this location", devices)
 		}
 	}
 	middleware.SetAuditBefore(c, site)
 	out, err := repository.SetSiteActive(c.Context(), h.DB, site.ID, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.ID)
 	return c.JSON(out)
@@ -215,7 +215,7 @@ func (h *Handler) deactivateSite(c *fiber.Ctx) error {
 func (h *Handler) activateSite(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, site)
 	var out *model.Site
@@ -224,7 +224,7 @@ func (h *Handler) activateSite(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	markSync(c, &out.ID)
 	return c.JSON(out)
@@ -294,16 +294,16 @@ func (h *Handler) validateGuard(c *fiber.Ctx, b *guardBody, guardID string) erro
 func (h *Handler) createGuard(c *fiber.Ctx) error {
 	var b guardBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.validateGuard(c, &b, ""); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var p *placements
 	if b.SiteIDs != nil {
 		var err error
 		if p, err = h.placementsFor(c, b.SiteIDs); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	ctx := c.Context()
@@ -324,7 +324,7 @@ func (h *Handler) createGuard(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	syncSites(c, g.SiteIDs) // roster changed
 	return c.Status(fiber.StatusCreated).JSON(g)
@@ -333,20 +333,20 @@ func (h *Handler) createGuard(c *fiber.Ctx) error {
 func (h *Handler) updateGuard(c *fiber.Ctx) error {
 	g, err := h.guardFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, g)
 	var b guardBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.validateGuard(c, &b, g.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var p *placements // nil leaves the extra sites as they are
 	if b.SiteIDs != nil {
 		if p, err = h.placementsFor(c, b.SiteIDs); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	g.Name, g.EmployeeID, g.SiteID, g.Role, g.Status, g.KeycloakUserID =
@@ -377,7 +377,7 @@ func (h *Handler) updateGuard(c *fiber.Ctx) error {
 		return leaveSites(ctx, tx, before, out)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	syncSites(c, append(before.SiteIDs, out.SiteIDs...)) // roster of every site
 	return h.sendGuard(c, out)
@@ -394,27 +394,27 @@ var weakPins = map[string]bool{
 func (h *Handler) setGuardPin(c *fiber.Ctx) error {
 	g, err := h.guardFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, fiber.Map{"guard_id": g.ID, "has_pin": g.HasPin})
 	var b struct {
 		Pin string `json:"pin"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !pinRe.MatchString(b.Pin) {
-		return h.fail(c, service.BadRequest("invalid_pin", "PIN must be 4–6 digits"))
+		return service.BadRequest("invalid_pin", "PIN must be 4–6 digits")
 	}
 	if weakPins[b.Pin] {
-		return h.fail(c, service.BadRequest("weak_pin", "PIN is too easy to guess"))
+		return service.BadRequest("weak_pin", "PIN is too easy to guess")
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(b.Pin), 12)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := repository.SetGuardPinHash(c.Context(), h.DB, g.ID, string(hash)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	syncSites(c, g.SiteIDs) // every roster carries the PIN hash
 	return c.JSON(fiber.Map{"has_pin": true})
@@ -425,10 +425,10 @@ func (h *Handler) setGuardPin(c *fiber.Ctx) error {
 func (h *Handler) listDevices(c *fiber.Ctx) error {
 	devices, err := repository.ListDevices(c.Context(), h.DB, scopeOf(c))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.withHealth(c, devices); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(devices)
 }
@@ -436,10 +436,10 @@ func (h *Handler) listDevices(c *fiber.Ctx) error {
 func (h *Handler) updateDevice(c *fiber.Ctx) error {
 	d, err := repository.GetDevice(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !scopeOf(c).AllowsDevice(d) {
-		return h.fail(c, repository.ErrNotFound)
+		return repository.ErrNotFound
 	}
 	middleware.SetAuditBefore(c, d)
 	var b struct {
@@ -448,36 +448,36 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		Status string  `json:"status"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Name = strings.TrimSpace(b.Name)
 	if b.Name == "" {
 		b.Name = d.Name
 	}
 	if err := service.CheckLengths(service.S("name", b.Name, service.MaxShortText)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	switch b.Status {
 	case "pending", "active", "revoked":
 	default:
-		return h.fail(c, service.BadRequest("invalid_status", "status must be pending, active or revoked"))
+		return service.BadRequest("invalid_status", "status must be pending, active or revoked")
 	}
 	b.SiteID = nilIfEmpty(b.SiteID)
 	if b.SiteID != nil {
 		site, err := h.siteFor(c, *b.SiteID)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		// A tablet downloads its site's roster and PIN hashes, and vendor staff
 		// see sites of every realm: never across realms. Revoking stays possible
 		// where the tablet is, but cannot write another realm's site (I3).
 		revokedInPlace := b.Status == "revoked" && site.ID == deref(d.SiteID)
 		if realmOf(site) != d.KeycloakRealm && !revokedInPlace {
-			return h.fail(c, service.Conflict("device_realm_mismatch", "this tablet belongs to another organisation (realm) than the location"))
+			return service.Conflict("device_realm_mismatch", "this tablet belongs to another organisation (realm) than the location")
 		}
 	}
 	if b.Status == "active" && b.SiteID == nil {
-		return h.fail(c, service.BadRequest("site_required", "assign a site before activating the device"))
+		return service.BadRequest("site_required", "assign a site before activating the device")
 	}
 	ctx := c.Context()
 	var out *model.Device
@@ -505,7 +505,7 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		return nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.Notifier.Wake(ctx, staged)
 	return c.JSON(out)
@@ -516,15 +516,15 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 func (h *Handler) resetDevice(c *fiber.Ctx) error {
 	d, err := repository.GetDevice(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !scopeOf(c).AllowsDevice(d) {
-		return h.fail(c, repository.ErrNotFound)
+		return repository.ErrNotFound
 	}
 	middleware.SetAuditBefore(c, d)
 	out, err := repository.ResetDevice(c.Context(), h.DB, d.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -536,11 +536,11 @@ func (h *Handler) registerDevice(c *fiber.Ctx) error {
 		Name string `json:"name"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Name = strings.TrimSpace(b.Name)
 	if b.Name == "" || len(b.Name) > 100 {
-		return h.fail(c, service.BadRequest("invalid_name", "name is required (max 100 characters)"))
+		return service.BadRequest("invalid_name", "name is required (max 100 characters)")
 	}
 	p := middleware.GetPrincipal(c)
 	var d *model.Device
@@ -557,7 +557,7 @@ func (h *Handler) registerDevice(c *fiber.Ctx) error {
 		}}, nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(d)
 }
@@ -565,13 +565,13 @@ func (h *Handler) registerDevice(c *fiber.Ctx) error {
 func (h *Handler) deviceMe(c *fiber.Ctx) error {
 	d := middleware.GetDevice(c)
 	if d == nil {
-		return h.fail(c, service.NotFound("device_unregistered", "device is not registered"))
+		return service.NotFound("device_unregistered", "device is not registered")
 	}
 	out := fiber.Map{"device": d}
 	if d.Status == "active" && d.SiteID != nil {
 		site, err := repository.GetSite(c.Context(), h.DB, *d.SiteID)
 		if err != nil && !errors.Is(err, repository.ErrNotFound) {
-			return h.fail(c, err)
+			return err
 		}
 		if site != nil {
 			out["site"] = site
@@ -584,12 +584,12 @@ func (h *Handler) deviceMe(c *fiber.Ctx) error {
 func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	roster, err := repository.ListRoster(c.Context(), h.DB, site.ID, time.Now(),
 		time.Duration(site.Config().ClockWindowMinutes)*time.Minute)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"site_id": site.ID, "guards": roster, "generated_at": time.Now().UTC()})
@@ -598,11 +598,11 @@ func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 func (h *Handler) deviceRoutes(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	routes, err := repository.ListRoutes(c.Context(), h.DB, site.ID, true)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(deviceRoutesView(routes))
 }
@@ -611,13 +611,13 @@ func (h *Handler) deviceRoutes(c *fiber.Ctx) error {
 func (h *Handler) deviceShifts(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	g := middleware.GetGuard(c)
 	now := service.Now()
 	shifts, err := repository.ListShifts(c.Context(), h.DB, site.ID, g.ID, now.Add(-24*time.Hour), now.Add(7*24*time.Hour))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(shifts)
 }
@@ -628,7 +628,7 @@ func (h *Handler) deviceShifts(c *fiber.Ctx) error {
 func (h *Handler) deviceStatus(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	g := middleware.GetGuard(c)
 	ctx := c.Context()
@@ -647,36 +647,36 @@ func (h *Handler) deviceStatus(c *fiber.Ctx) error {
 	}
 	shift, err := repository.CurrentOrNextShift(ctx, h.DB, g.ID, site.ID, now)
 	if v, err := opt(shift, err); err != nil {
-		return h.fail(c, err)
+		return err
 	} else if v != nil {
 		out["shift"] = shift
 		rec, err := repository.GetAttendanceByShift(ctx, h.DB, shift.ID)
 		if v, err := opt(rec, err); err != nil {
-			return h.fail(c, err)
+			return err
 		} else if v != nil {
 			out["shift_attendance"] = rec
 		}
 	}
 	open, err := repository.GetOpenAttendance(ctx, h.DB, g.ID, site.ID)
 	if v, err := opt(open, err); err != nil {
-		return h.fail(c, err)
+		return err
 	} else if v != nil {
 		out["open_attendance"] = open
 	}
 	sess, err := repository.GetActiveSessionForGuard(ctx, h.DB, g.ID, site.ID)
 	if v, err := opt(sess, err); err != nil {
-		return h.fail(c, err)
+		return err
 	} else if v != nil {
 		p, err := service.LoadProgress(ctx, h.DB, *sess)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		service.HideSignedQR(p)
 		out["session"] = p
 	}
 	due, err := h.patrolsDue(ctx, site.ID, now)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	out["patrols_due"] = due
 	return c.JSON(out)
@@ -687,11 +687,11 @@ func (h *Handler) deviceStatus(c *fiber.Ctx) error {
 func (h *Handler) deviceSos(c *fiber.Ctx) error {
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	alerts, err := repository.ListSosForTablets(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(alerts)
 }

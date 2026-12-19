@@ -139,7 +139,7 @@ var errPushDisabled = service.Conflict("push_disabled", "web push is not configu
 func (h *Handler) createPushSubscription(c *fiber.Ctx) error {
 	ps := h.Notifier.Push()
 	if !ps.WebEnabled() {
-		return h.fail(c, errPushDisabled)
+		return errPushDisabled
 	}
 	var b struct {
 		Kind     string `json:"kind"`
@@ -151,21 +151,21 @@ func (h *Handler) createPushSubscription(c *fiber.Ctx) error {
 		Label string `json:"label"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.Kind != "" && b.Kind != "webpush" {
-		return h.fail(c, service.BadRequest("invalid_kind", "kind must be webpush").WithField("kind"))
+		return service.BadRequest("invalid_kind", "kind must be webpush").WithField("kind")
 	}
 	endpoint, err := push.ValidateEndpoint(strings.TrimSpace(b.Endpoint), ps.Web.Hosts())
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_endpoint", "%s", err.Error()).WithField("endpoint"))
+		return service.BadRequest("invalid_endpoint", "%s", err.Error()).WithField("endpoint")
 	}
 	if err := push.ValidateKeys(b.Keys.P256dh, b.Keys.Auth); err != nil {
-		return h.fail(c, service.BadRequest("invalid_keys", "%s", err.Error()).WithField("keys"))
+		return service.BadRequest("invalid_keys", "%s", err.Error()).WithField("keys")
 	}
 	label := strings.TrimSpace(strings.Map(dropControl, b.Label))
 	if err := service.CheckLengths(service.S("label", label, maxPushLabel)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	u := audienceOf(c)
 	var id string
@@ -191,7 +191,7 @@ func (h *Handler) createPushSubscription(c *fiber.Ctx) error {
 		return nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return created(c, res != repository.SubExisting, fiber.Map{"id": id})
 }
@@ -208,7 +208,7 @@ func (h *Handler) listPushSubscriptions(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	subs, err := repository.ListPushSubscriptions(c.Context(), h.DB, p.Realm, p.Subject)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(subs)
 }
@@ -217,7 +217,7 @@ func (h *Handler) listPushSubscriptions(c *fiber.Ctx) error {
 func (h *Handler) deletePushSubscription(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	if err := repository.DeleteOwnPushSubscription(c.Context(), h.DB, c.Params("id"), p.Realm, p.Subject); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }
@@ -235,7 +235,7 @@ func (h *Handler) getPushPreferences(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	prefs, err := repository.GetPushPrefs(c.Context(), h.DB, p.Realm, p.Subject)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(pushPrefsView(p.Roles, prefs))
 }
@@ -247,12 +247,12 @@ func (h *Handler) putPushPreferences(c *fiber.Ctx) error {
 		Events map[string]bool `json:"events"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	available := notification.AvailablePushEvents(p.Roles)
 	for ev := range b.Events {
 		if !slices.Contains(available, ev) {
-			return h.fail(c, service.BadRequest("invalid_event", "%q is not a push event for your roles", ev).WithField("events"))
+			return service.BadRequest("invalid_event", "%q is not a push event for your roles", ev).WithField("events")
 		}
 	}
 	var prefs map[string]bool
@@ -265,7 +265,7 @@ func (h *Handler) putPushPreferences(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(pushPrefsView(p.Roles, prefs))
 }
@@ -275,7 +275,7 @@ func (h *Handler) putPushPreferences(c *fiber.Ctx) error {
 func (h *Handler) testPush(c *fiber.Ctx) error {
 	ps := h.Notifier.Push()
 	if !ps.WebEnabled() {
-		return h.fail(c, errPushDisabled)
+		return errPushDisabled
 	}
 	p := middleware.GetPrincipal(c)
 	if ok, retry := h.limiter.Allow(c.Context(), "pushtest:"+p.Realm+"/"+p.Subject, pushTestPerMinute); !ok {
@@ -286,7 +286,7 @@ func (h *Handler) testPush(c *fiber.Ctx) error {
 	}
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	if b.Lang != "en" {
@@ -294,12 +294,12 @@ func (h *Handler) testPush(c *fiber.Ctx) error {
 	}
 	subs, err := repository.ListPushSubscriptions(c.Context(), h.DB, p.Realm, p.Subject)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	title, body := notification.Render(notification.EventPushTest, b.Lang, nil)
 	payload, err := notification.WebPayloadFor(notification.EventPushTest, "", "", title, body).Marshal()
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), pushTestTimeout)
 	defer cancel()
@@ -341,26 +341,26 @@ func (h *Handler) testPush(c *fiber.Ctx) error {
 func (h *Handler) putDevicePushToken(c *fiber.Ctx) error {
 	d, err := tokenDevice(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Token    string `json:"token"`
 		Platform string `json:"platform"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Token = strings.TrimSpace(b.Token)
 	if b.Token == "" || len(b.Token) > maxFCMToken || strings.IndexFunc(b.Token, func(r rune) bool {
 		return r <= ' ' || r > '~'
 	}) >= 0 {
-		return h.fail(c, service.BadRequest("invalid_token", "token must be an FCM registration token").WithField("token"))
+		return service.BadRequest("invalid_token", "token must be an FCM registration token").WithField("token")
 	}
 	if b.Platform != "android" && b.Platform != "ios" {
-		return h.fail(c, service.BadRequest("invalid_platform", "platform must be android or ios").WithField("platform"))
+		return service.BadRequest("invalid_platform", "platform must be android or ios").WithField("platform")
 	}
 	if err := repository.SetDevicePushToken(c.Context(), h.DB, d.ID, b.Token, b.Platform); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }
@@ -369,10 +369,10 @@ func (h *Handler) putDevicePushToken(c *fiber.Ctx) error {
 func (h *Handler) deleteDevicePushToken(c *fiber.Ctx) error {
 	d, err := tokenDevice(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := repository.ClearDevicePushToken(c.Context(), h.DB, d.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }

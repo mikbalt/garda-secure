@@ -223,23 +223,23 @@ func (h *Handler) signNow(ctx context.Context, siteID string) signer.Outcome {
 func (h *Handler) verifyChain(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := chainRange(c, site)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var pins []string
 	for _, p := range c.Context().QueryArgs().PeekMulti("pin") {
 		pin := strings.ToLower(string(p))
 		if !pinRE.MatchString(pin) {
-			return h.fail(c, service.BadRequest("invalid_pin", "pin must be a 64 character hex key fingerprint"))
+			return service.BadRequest("invalid_pin", "pin must be a 64 character hex key fingerprint")
 		}
 		pins = append(pins, pin)
 	}
 	b, err := h.exportChain(c, "verify", verifySlots, site, from, to, ChainLimits.VerifyMaxEntries, ChainLimits.VerifyTimeout, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	res := chainproof.Verify(b, chainproof.Options{Pins: pins, MaxAge: verifyMaxAge, NoRangeCheck: true /* the range is this request, read by the server itself */})
 	// Without a pin the keyring that vouches for the heads comes from the same
@@ -275,11 +275,11 @@ func (h *Handler) verifyChain(c *fiber.Ctx) error {
 func (h *Handler) exportChainBundle(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := chainRange(c, site)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	audit := func(result string, bytes int64, signing, detail string) error {
 		return h.auditExport(c, site, repository.ExportBundle, from, to, bytes, result, signing, detail)
@@ -287,7 +287,7 @@ func (h *Handler) exportChainBundle(c *fiber.Ctx) error {
 	b, err := h.exportChain(c, "export", exportSlots, site, from, to, ChainLimits.ExportMaxEntries, ChainLimits.ExportTimeout, true)
 	if err != nil {
 		h.auditFailure(c, site, repository.ExportBundle, from, to, err)
-		return h.fail(c, err)
+		return err
 	}
 	buf := &capWriter{max: ChainLimits.ExportMaxBytes}
 	if err := b.Write(buf); err != nil {
@@ -295,11 +295,11 @@ func (h *Handler) exportChainBundle(c *fiber.Ctx) error {
 			err = service.BadRequest("verify_too_large", "the bundle would be larger than %d MB: use a shorter range", ChainLimits.ExportMaxBytes>>20)
 		}
 		h.auditFailure(c, site, repository.ExportBundle, from, to, err)
-		return h.fail(c, err)
+		return err
 	}
 	// The export is recorded before it leaves: no row, no download.
 	if err := audit(repository.ExportOK, int64(buf.buf.Len()), b.Manifest.Signing, b.Manifest.SigningReason); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	name := fmt.Sprintf("garda-chain-%s-%s_%s.zip", strings.SplitN(site.ID, "-", 2)[0], c.Query("from"), c.Query("to"))
 	c.Set(fiber.HeaderContentType, "application/zip")
@@ -355,7 +355,7 @@ func (h *Handler) auditFailure(c *fiber.Ctx, site *model.Site, kind string, from
 func (h *Handler) listExports(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	limit, _ := strconv.Atoi(c.Query("limit", "100"))
 	if limit <= 0 || limit > 500 {
@@ -363,19 +363,19 @@ func (h *Handler) listExports(c *fiber.Ctx) error {
 	}
 	offset, _ := strconv.Atoi(c.Query("offset", "0"))
 	if offset < 0 || offset > 100_000 {
-		return h.fail(c, service.BadRequest("invalid_offset", "offset must be between 0 and 100000"))
+		return service.BadRequest("invalid_offset", "offset must be between 0 and 100000")
 	}
 	kind := c.Query("kind")
 	switch kind {
 	case "", repository.ExportBundle, repository.ExportProofPack, repository.ExportScheduled, repository.ExportPayroll, repository.ExportShareWhatsApp:
 	default:
-		return h.fail(c, service.BadRequest("invalid_kind", "kind must be bundle, proof_pack, scheduled, payroll or share_whatsapp"))
+		return service.BadRequest("invalid_kind", "kind must be bundle, proof_pack, scheduled, payroll or share_whatsapp")
 	}
 	rows, err := repository.ListExportAudit(c.Context(), h.DB, repository.ExportAuditFilter{
 		SiteID: site.ID, Actor: c.Query("actor"), Kind: kind,
 		IncludeSystem: c.Query("include_system") == "true", Limit: limit + 1, Offset: offset})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	more := len(rows) > limit
 	if more {

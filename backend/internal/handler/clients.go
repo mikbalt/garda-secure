@@ -90,19 +90,19 @@ func (h *Handler) clientForNewSite(c *fiber.Ctx, callerRealm string, named *stri
 func (h *Handler) setSiteClient(c *fiber.Ctx) error {
 	vendor, err := h.vendorAdmin(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b map[string]*string
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	named, ok := b["client_org_id"]
 	if !ok { // an empty body must not clear the client
-		return h.fail(c, service.BadRequest("client_org_id_required", "client_org_id is required (null clears it)"))
+		return service.BadRequest("client_org_id_required", "client_org_id is required (null clears it)")
 	}
 	middleware.SetAuditBefore(c, site)
 	ctx := c.Context()
@@ -146,18 +146,18 @@ func (h *Handler) setSiteClient(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
 
 func (h *Handler) listClients(c *fiber.Ctx) error {
 	if _, err := h.vendorAdmin(c); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	clients, err := repository.ListClients(c.Context(), h.DB)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for i := range clients {
 		h.withLogoURL(c, &clients[i])
@@ -181,15 +181,15 @@ func (h *Handler) homeRealm(realm, vendor string) error {
 func (h *Handler) previewClientRealm(c *fiber.Ctx) error {
 	vendor, err := h.vendorAdmin(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	realm := c.Query("home_realm")
 	if err := h.homeRealm(realm, vendor); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	g, err := freeRealm(c.Context(), h.DB, realm)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(g)
 }
@@ -242,19 +242,19 @@ func (h *Handler) clientName(c *fiber.Ctx, name *string, exceptID string) error 
 func (h *Handler) createClient(c *fiber.Ctx) error {
 	vendor, err := h.vendorAdmin(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b clientBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.clientName(c, &b.Name, ""); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.HomeRealm = nilIfEmpty(b.HomeRealm)
 	if b.HomeRealm != nil {
 		if err := h.homeRealm(*b.HomeRealm, vendor); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	ctx := c.Context()
@@ -272,34 +272,34 @@ func (h *Handler) createClient(c *fiber.Ctx) error {
 		return repository.AssignRealmSites(ctx, tx, id, *b.HomeRealm)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	client, err := repository.GetClient(ctx, h.DB, id)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(client)
 }
 
 func (h *Handler) renameClient(c *fiber.Ctx) error {
 	if _, err := h.vendorAdmin(c); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
 	client, err := repository.GetClient(ctx, h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, client)
 	var b clientBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.clientName(c, &b.Name, client.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := repository.RenameClient(ctx, h.DB, client.ID, b.Name); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	client.Name = b.Name
 	return c.JSON(client)
@@ -347,16 +347,16 @@ func (h *Handler) activateClient(c *fiber.Ctx) error { return h.setClientActive(
 func (h *Handler) setClientActive(c *fiber.Ctx, active bool) error {
 	vendor, err := h.vendorAdmin(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
 	client, err := repository.GetClient(ctx, h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if active && client.HomeRealm != nil {
 		if err := h.homeRealm(*client.HomeRealm, vendor); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	middleware.SetAuditBefore(c, client)
@@ -386,7 +386,7 @@ func (h *Handler) setClientActive(c *fiber.Ctx, active bool) error {
 		return repository.SetClientActive(ctx, tx, client.ID, active)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	client.Active = active
 	return c.JSON(client)

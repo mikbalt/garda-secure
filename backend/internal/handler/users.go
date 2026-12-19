@@ -64,7 +64,7 @@ func (h *Handler) kcError(c *fiber.Ctx, err error) error {
 	return err
 }
 
-func (h *Handler) failKC(c *fiber.Ctx, err error) error { return h.fail(c, h.kcError(c, err)) }
+func (h *Handler) failKC(c *fiber.Ctx, err error) error { return h.kcError(c, err) }
 
 // canGrantPlatform reports whether the caller may grant/revoke platform-admin.
 func (h *Handler) canGrantPlatform(p *middleware.Principal) bool {
@@ -256,17 +256,17 @@ func (h *Handler) listUsers(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	first, err := strconv.Atoi(c.Query("first", "0"))
 	if err != nil || first < 0 {
-		return h.fail(c, service.BadRequest("invalid_first", "first must be a non-negative number"))
+		return service.BadRequest("invalid_first", "first must be a non-negative number")
 	}
 	max, err := strconv.Atoi(c.Query("max", "100"))
 	if err != nil || max < 1 || max > 500 {
-		return h.fail(c, service.BadRequest("invalid_max", "max must be between 1 and 500"))
+		return service.BadRequest("invalid_max", "max must be between 1 and 500")
 	}
 	var enabled *bool
 	if v := c.Query("enabled"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {
-			return h.fail(c, service.BadRequest("invalid_enabled", "enabled must be true or false"))
+			return service.BadRequest("invalid_enabled", "enabled must be true or false")
 		}
 		enabled = &b
 	}
@@ -305,7 +305,7 @@ func (h *Handler) listUsers(c *fiber.Ctx) error {
 func (h *Handler) getUser(c *fiber.Ctx) error {
 	_, v, err := h.userFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(v)
 }
@@ -346,32 +346,32 @@ func (h *Handler) createUser(c *fiber.Ctx) error {
 		TemporaryPassword string   `json:"temporary_password"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Username = strings.ToLower(strings.TrimSpace(b.Username))
 	if !usernameRe.MatchString(b.Username) || strings.HasPrefix(b.Username, "device-") || strings.HasPrefix(b.Username, "service-account-") {
-		return h.fail(c, service.BadRequest("invalid_username",
-			"username: 3-64 characters a-z, 0-9 and . _ @ -, not starting with device- or service-account-").WithField("username"))
+		return service.BadRequest("invalid_username",
+			"username: 3-64 characters a-z, 0-9 and . _ @ -, not starting with device- or service-account-").WithField("username")
 	}
 	email, err := checkEmail(b.Email, b.SendInvite)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.FirstName, b.LastName = strings.TrimSpace(b.FirstName), strings.TrimSpace(b.LastName)
 	if err := service.CheckLengths(service.S("first_name", b.FirstName, service.MaxName),
 		service.S("last_name", b.LastName, service.MaxName), service.S("temporary_password", b.TemporaryPassword, 128)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	roles, err := h.checkRoles(p, b.Roles)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if len(roles) == 0 {
-		return h.fail(c, service.BadRequest("roles_required", "choose at least one role").WithField("roles"))
+		return service.BadRequest("roles_required", "choose at least one role").WithField("roles")
 	}
 	sites, err := h.checkSites(c, b.Sites)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, nil)
 
@@ -381,7 +381,7 @@ func (h *Handler) createUser(c *fiber.Ctx) error {
 		RequiredActions: requiredActionsFor(roles, true),
 	}
 	if err := h.bindClient(c, &u, roles, b.ClientOrg, sites); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	id, err := h.kc().CreateUser(ctx, p.Realm, u)
 	if err != nil {
@@ -433,7 +433,7 @@ func (h *Handler) updateUser(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, before, err := h.userFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		FirstName *string   `json:"first_name"`
@@ -445,49 +445,49 @@ func (h *Handler) updateUser(c *fiber.Ctx) error {
 		ClientOrg *string   `json:"client_org"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, before)
 	self := u.ID == p.Subject
 	roles := before.Roles
 	if b.Roles != nil {
 		if roles, err = h.checkRoles(p, *b.Roles); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if len(roles) == 0 {
-			return h.fail(c, service.BadRequest("roles_required", "choose at least one role").WithField("roles"))
+			return service.BadRequest("roles_required", "choose at least one role").WithField("roles")
 		}
 		if self && (!slices.Contains(roles, middleware.RoleAdmin) ||
 			slices.Contains(before.Roles, middleware.RolePlatformAdmin) && !slices.Contains(roles, middleware.RolePlatformAdmin)) {
-			return h.fail(c, service.Forbidden("cannot_modify_self", "you cannot remove your own admin roles"))
+			return service.Forbidden("cannot_modify_self", "you cannot remove your own admin roles")
 		}
 	}
 	if b.Enabled != nil {
 		if self && !*b.Enabled {
-			return h.fail(c, service.Forbidden("cannot_modify_self", "you cannot disable your own account"))
+			return service.Forbidden("cannot_modify_self", "you cannot disable your own account")
 		}
 		u.Enabled = *b.Enabled
 	}
 	var sites []string // nil = keep
 	if b.Sites != nil {
 		if sites, err = h.checkSites(c, *b.Sites); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if self && !slices.Equal(sites, before.Sites) {
-			return h.fail(c, service.Forbidden("cannot_modify_self", "you cannot change your own sites"))
+			return service.Forbidden("cannot_modify_self", "you cannot change your own sites")
 		}
 	}
 	// Disabling is always possible, whatever state the account is in.
 	disabling := b.Enabled != nil && !*b.Enabled && b.Roles == nil && b.Sites == nil && b.ClientOrg == nil
 	if !disabling {
 		if err := h.bindClient(c, u, roles, b.ClientOrg, sites); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	if b.Email != nil {
 		email, err := checkEmail(*b.Email, false)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if email != u.Email {
 			u.EmailVerified = false
@@ -502,7 +502,7 @@ func (h *Handler) updateUser(c *fiber.Ctx) error {
 		if f.v != nil {
 			v := strings.TrimSpace(*f.v)
 			if err := service.CheckLengths(service.S(f.n, v, service.MaxName)); err != nil {
-				return h.fail(c, err)
+				return err
 			}
 			*f.dst = v
 		}
@@ -570,10 +570,10 @@ func (h *Handler) resetUserPassword(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, v, err := h.userFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if u.ID == p.Subject {
-		return h.fail(c, service.Forbidden("cannot_modify_self", "change your own password in your Keycloak account"))
+		return service.Forbidden("cannot_modify_self", "change your own password in your Keycloak account")
 	}
 	var b struct {
 		SendEmail         bool   `json:"send_email"`
@@ -581,16 +581,16 @@ func (h *Handler) resetUserPassword(c *fiber.Ctx) error {
 	}
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	if err := service.CheckLengths(service.S("temporary_password", b.TemporaryPassword, 128)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, fiber.Map{"user_id": u.ID, "username": v.Username})
 	if b.SendEmail {
 		if u.Email == "" {
-			return h.fail(c, service.BadRequest("email_required", "the user has no e-mail address"))
+			return service.BadRequest("email_required", "the user has no e-mail address")
 		}
 		if err := h.kc().ExecuteActionsEmail(c.Context(), p.Realm, u.ID, []string{"UPDATE_PASSWORD"}, inviteLifespan); err != nil {
 			return h.failKC(c, err)
@@ -616,10 +616,10 @@ func (h *Handler) resetUserOTP(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, v, err := h.userFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if u.ID == p.Subject {
-		return h.fail(c, service.Forbidden("cannot_modify_self", "reset your own authenticator in your Keycloak account"))
+		return service.Forbidden("cannot_modify_self", "reset your own authenticator in your Keycloak account")
 	}
 	middleware.SetAuditBefore(c, fiber.Map{"user_id": u.ID, "otp_configured": v.OTPConfigured})
 	ctx := c.Context()
@@ -646,7 +646,7 @@ func (h *Handler) logoutUser(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, _, err := h.userFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, fiber.Map{"user_id": u.ID})
 	if err := h.kc().Logout(c.Context(), p.Realm, u.ID); err != nil {
@@ -707,7 +707,7 @@ func (h *Handler) listDeviceAccounts(c *fiber.Ctx) error {
 	}
 	idx, err := h.deviceIndex(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	out := []DeviceAccount{}
 	for i := range users {
@@ -764,12 +764,12 @@ func (h *Handler) createDeviceAccount(c *fiber.Ctx) error {
 		Name string `json:"name"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Name = strings.TrimSpace(b.Name)
 	slug := kcadmin.Slug(b.Name)
 	if slug == "" || len(b.Name) > 100 {
-		return h.fail(c, service.BadRequest("invalid_name", "name is required (max 100 characters, letters or digits)").WithField("name"))
+		return service.BadRequest("invalid_name", "name is required (max 100 characters, letters or digits)").WithField("name")
 	}
 	middleware.SetAuditBefore(c, nil)
 	ctx := c.Context()
@@ -812,7 +812,7 @@ func (h *Handler) resetDevicePassword(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, acc, err := h.deviceAccountFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, acc)
 	pw := kcadmin.GeneratePassword(devicePasswordLen)
@@ -832,16 +832,16 @@ func (h *Handler) updateDeviceAccount(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	u, acc, err := h.deviceAccountFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Enabled *bool `json:"enabled"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.Enabled == nil {
-		return h.fail(c, service.BadRequest("enabled_required", "enabled is required"))
+		return service.BadRequest("enabled_required", "enabled is required")
 	}
 	middleware.SetAuditBefore(c, acc)
 	u.Enabled = *b.Enabled
