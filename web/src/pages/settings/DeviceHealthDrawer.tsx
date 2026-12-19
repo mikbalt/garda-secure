@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { useI18n, type Key } from '../../i18n/context'
 import { formatDateTime } from '../../lib/time'
-import type { Device, DeviceAccount } from '../../types'
+import type { Device, DeviceAccount, DeviceHealth } from '../../types'
 import { CLOCK_SKEW_MS, deviceHealth, formatOffset, type HealthLevel } from './deviceHealth'
 import { relativeTime } from './format'
 
@@ -69,7 +69,7 @@ export function DeviceHealthDrawer({
     }
   }
   const report = deviceHealth(device, now)
-  const h = device.health
+  const h = device.health as DeviceHealth | undefined // raw beacon JSON on the wire
   const when = (iso?: string | null) => (iso ? `${relativeTime(iso, lang, now)} · ${formatDateTime(iso, tz, lang)}` : '—')
   const off = h ? formatOffset(h.clock_offset_ms ?? 0) : null
   const yes = (b?: boolean) => (b ? t('common.yes') : t('common.no'))

@@ -63,7 +63,7 @@ export function LivePlan({ site, progress, lastScanAt }: { site: Site; progress:
   const tz = site.timezone
   const { data: plans = [], isLoading } = useFloorplans(site.id)
   const items = useMemo(
-    () => progress.checkpoints.map((cp, i) => ({ cp, i, pos: planPos(cp), state: planState(cp, i, progress.next_index) })),
+    () => (progress.checkpoints ?? []).map((cp, i) => ({ cp, i, pos: planPos(cp), state: planState(cp, i, progress.next_index) })),
     [progress]
   )
   const planIds = useMemo(() => Array.from(new Set(items.map((x) => x.pos?.floorplan_id).filter((v): v is string => !!v))), [items])
@@ -72,7 +72,7 @@ export function LivePlan({ site, progress, lastScanAt }: { site: Site; progress:
   const [choice, setChoice] = useState<string | null>(null)
   const planId = choice && shown.some((p) => p.id === choice) ? choice : (shown.find((p) => p.id === nextPlan)?.id ?? shown[0]?.id)
   const plan = shown.find((p) => p.id === planId)
-  const last = lastScanAt ?? progress.checkpoints.map((c) => c.scanned_at).filter((v): v is string => !!v).sort().pop()
+  const last = lastScanAt ?? (progress.checkpoints ?? []).map((c) => c.scanned_at).filter((v): v is string => !!v).sort().pop()
 
   const onPlan = items.filter((x) => x.pos?.floorplan_id === planId)
   let walked = -1

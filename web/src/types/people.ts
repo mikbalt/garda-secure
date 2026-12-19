@@ -2,7 +2,10 @@
 // override history and visitor details — mirror docs/api.md (F1, F4, F6,
 // D-046, D-049). Re-exported from ./index.
 
-import type { AttendanceRecord, AttendanceStatus, Device, Photo, VisitorLog } from './index'
+import type { AttendanceOverride, DeviceAccount } from './generated'
+import type { AttendanceRecord, Photo, VisitorLog } from './index'
+
+export type { AttendanceOverride, DeviceAccount } from './generated'
 
 // ── Users (GET/POST/PUT /users) ──────────────────────────────────────────────
 
@@ -66,17 +69,6 @@ export type PasswordResetResult = { temporary_password: string; email_sent?: und
 
 // ── Tablet accounts (GET/POST/PUT /device-accounts) ──────────────────────────
 
-export interface DeviceAccount {
-  id: string
-  /** `device-<slug>` */
-  username: string
-  name: string
-  enabled: boolean
-  created_at: string
-  /** The registered tablet using this account (see /devices). */
-  device?: Device
-}
-
 export interface DeviceAccountSecret {
   account: DeviceAccount
   /** Random 24-character password, shown once. */
@@ -107,24 +99,6 @@ export interface DeviceHealth {
 }
 
 // ── Attendance override history (F6) ─────────────────────────────────────────
-
-export interface AttendanceOverride {
-  id: string
-  attendance_id: string
-  shift_id?: string
-  site_id: string
-  /** null/absent = there was no record before the override. */
-  before_status?: AttendanceStatus | null
-  before_clock_in_at?: string | null
-  before_clock_out_at?: string | null
-  before_reason?: string | null
-  after_status: AttendanceStatus
-  after_clock_in_at?: string | null
-  after_clock_out_at?: string | null
-  reason: string
-  actor: string
-  created_at: string
-}
 
 export interface AttendanceHistory {
   attendance: AttendanceRecord | null

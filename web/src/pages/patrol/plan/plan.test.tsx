@@ -67,13 +67,15 @@ describe('LivePlan', () => {
     id: `c${i}`,
     name: `Titik ${i + 1}`,
     qr_code: '',
+    qr_signed: false,
+    qr_version: 0,
     order_index: i,
     status,
     ...(placed ? { floorplan_id: 'f1', plan_x: 0.1 * (i + 1), plan_y: 0.5 } : {}),
     ...(status === 'on_time' ? { scanned_at: '2026-10-12T03:05:00Z' } : {}),
   })
   const progress: SessionProgress = {
-    session: { id: 's', route_id: 'r', site_id: 's1', guard_id: 'g', started_at: '2026-10-12T03:00:00Z', status: 'in_progress', created_at: '' },
+    session: { id: 's', route_id: 'r', site_id: 's1', guard_id: 'g', started_at: '2026-10-12T03:00:00Z', status: 'in_progress', created_at: '', flags: [] },
     route_name: 'Keliling',
     checkpoints: [cp(0, 'on_time'), cp(1, 'overdue'), cp(2, 'pending'), cp(3, 'pending', false)],
     total: 4,

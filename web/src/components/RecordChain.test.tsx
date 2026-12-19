@@ -5,7 +5,7 @@ import { apiGet } from '../api/client'
 import { en } from '../i18n/en'
 import { id } from '../i18n/id'
 import { I18nProvider } from '../i18n/I18nProvider'
-import type { RecordCheck, RecordChainView } from '../types'
+import type { ChainState, RecordCheck, RecordChainView } from '../types'
 import { RecordChain } from './RecordChain'
 
 vi.mock('../api/client', () => ({ apiGet: vi.fn() }))
@@ -16,7 +16,7 @@ const check = (over: Partial<RecordCheck> = {}): RecordCheck => ({
   kind: 'incident', record_id: 'r1', state: 'signed', seq: 7, entry_hash: HASH,
   chained_at: '2026-12-01T01:00:00Z', origin: 'live', entries: 1, signed_seq: 9, signed_at: '2026-12-01T02:00:00Z', ...over,
 })
-const view = (record: RecordCheck, amendments: RecordCheck[] = [], state = record.state, trust: RecordChainView['trust'] = 'pinned'): RecordChainView => ({
+const view = (record: RecordCheck, amendments: RecordCheck[] = [], state = record.state as ChainState, trust: RecordChainView['trust'] = 'pinned'): RecordChainView => ({
   state, trust, checked_at: '2026-12-01T03:00:00Z', record, amendments,
 })
 

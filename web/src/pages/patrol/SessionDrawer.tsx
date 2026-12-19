@@ -61,12 +61,12 @@ function ScanEvidence({ cp, scanId, tz }: { cp: CheckpointProgress; scanId: stri
 
 function CheckpointRow({ cp, tz, last }: { cp: CheckpointProgress; tz: string; last: boolean }) {
   const { t } = useI18n()
-  const tone = cpTone[cp.status] ?? cpTone.pending
+  const tone = cpTone[cp.status as CheckpointStatus] ?? cpTone.pending
   const lateMs = cp.scanned_at && cp.due_at ? Date.parse(cp.scanned_at) - Date.parse(cp.due_at) : 0
   return (
     <li className="relative pb-5 pl-12">
       {!last && <span className="absolute bottom-0 left-4 top-8 w-px bg-gray-200" aria-hidden="true" />}
-      <Node icon={cpIcon[cp.status] ?? Circle} cls={tone.ring} />
+      <Node icon={cpIcon[cp.status as CheckpointStatus] ?? Circle} cls={tone.ring} />
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
         <span className="text-xs font-semibold tabular-nums text-gray-500">{String(cp.order_index + 1).padStart(2, '0')}</span>
         <span className="text-sm font-semibold text-gray-900">{cp.name}</span>
@@ -102,8 +102,8 @@ export function SessionTimeline({ progress, tz }: { progress: SessionProgress; t
         <Node icon={Play} cls="bg-primary-50 text-primary-600 ring-primary-200" />
         <p className="pt-1.5 text-sm font-medium text-gray-900">{t('ops.pat.startedNode', { time: formatTime(s.started_at, tz) })}</p>
       </li>
-      {progress.checkpoints.map((cp, i) => (
-        <CheckpointRow key={cp.id} cp={cp} tz={tz} last={!ended && i === progress.checkpoints.length - 1} />
+      {(progress.checkpoints ?? []).map((cp, i) => (
+        <CheckpointRow key={cp.id} cp={cp} tz={tz} last={!ended && i === (progress.checkpoints ?? []).length - 1} />
       ))}
       {ended && (
         <li className="relative pl-12">
@@ -140,7 +140,7 @@ export function SessionDrawer({ site, sessionId, guardName, onClose }: { site: S
   })
 
   const s = data?.session
-  const breaches = data?.checkpoints.filter((c) => c.status === 'late' || c.status === 'overdue' || c.status === 'missed').length ?? 0
+  const breaches = data?.checkpoints?.filter((c) => c.status === 'late' || c.status === 'overdue' || c.status === 'missed').length ?? 0
   const endMs = s?.ended_at ? Date.parse(s.ended_at) : now
 
   return (
@@ -173,7 +173,7 @@ export function SessionDrawer({ site, sessionId, guardName, onClose }: { site: S
           </dl>
 
           <div className="space-y-2">
-            <SegmentedBar checkpoints={data.checkpoints} label={t('ops.pat.cpOf', { a: data.scanned, n: data.total })} thick />
+            <SegmentedBar checkpoints={data.checkpoints ?? []} label={t('ops.pat.cpOf', { a: data.scanned, n: data.total })} thick />
             <CheckpointLegend />
           </div>
 

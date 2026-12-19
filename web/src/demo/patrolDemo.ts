@@ -158,7 +158,7 @@ export function seedPatrolDemo(w: PatrolWorld): void {
     const t = at(minAgo)
     w.incidents.push({
       id: pid(), site_id: siteA.id, guard_id: g.id, guard_name: g.name, type, severity, description, location, status: 'resolved',
-      photo_object_keys: n % 3 === 0 ? [`sites/${siteA.id}/incident/${pid()}.jpg`] : [], occurred_at: t, created_at: t, updated_at: t, received_at: t, flags: [],
+      photo_object_keys: n % 3 === 0 ? [`sites/${siteA.id}/incident/${pid()}.jpg`] : [], occurred_at: t, created_at: t, updated_at: t, received_at: t, flags: [], amended: false,
     })
   }
 }

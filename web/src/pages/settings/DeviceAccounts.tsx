@@ -13,7 +13,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useNewParam } from '../../hooks/useNewParam'
 import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
-import type { DeviceAccount, DeviceAccountSecret } from '../../types'
+import type { DeviceAccount, DeviceAccountSecret, DeviceStatus } from '../../types'
 import { ConfirmDialog, Switch } from './kit'
 import { relativeTime } from './format'
 import { deviceUsername } from './accountUtil'
@@ -196,7 +196,7 @@ export function DeviceAccounts() {
                       className="inline-flex items-center gap-1 text-primary-700 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                       <Tablet className="h-3 w-3" aria-hidden="true" />
-                      {t('acc.dev.usedBy', { name: a.device.name, status: t(`acc.dev.status.${a.device.status}`) })}
+                      {t('acc.dev.usedBy', { name: a.device.name, status: t(`acc.dev.status.${a.device.status as DeviceStatus}`) })}
                     </a>
                   ) : (
                     <span>{t('acc.dev.notUsed')}</span>

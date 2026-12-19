@@ -30,8 +30,8 @@ export function TemplateEditor({ clientId, draft, onClose }: { clientId: string;
   const [format, setFormat] = useState(draft.format)
   // The template's columns in their order, then the fields it leaves out.
   const [columns, setColumns] = useState(() => [
-    ...draft.column_mapping,
-    ...FIELDS.filter((f) => !draft.column_mapping.some((c) => c.our_field === f.key)).map((f) => ({ our_field: f.key, their_column: '' })),
+    ...(draft.column_mapping ?? []),
+    ...FIELDS.filter((f) => !(draft.column_mapping ?? []).some((c) => c.our_field === f.key)).map((f) => ({ our_field: f.key, their_column: '' })),
   ])
   const used = columns.filter((c) => c.their_column.trim())
 

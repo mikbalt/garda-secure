@@ -278,7 +278,7 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
         <div className="space-y-7">
           {/* Header */}
           <div className="relative overflow-hidden rounded-2xl border border-gray-200/80 bg-surface p-4 pl-5 shadow-card">
-            <span className={`absolute inset-y-0 left-0 w-1.5 ${sevBar[inc.severity] ?? sevBar.low}`} aria-hidden="true" />
+            <span className={`absolute inset-y-0 left-0 w-1.5 ${sevBar[inc.severity as Severity] ?? sevBar.low}`} aria-hidden="true" />
             <div className="flex flex-wrap items-center gap-2">
               <SeverityBadge severity={inc.severity} />
               <StatusBadge status={inc.status} />
@@ -306,7 +306,7 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
             <section aria-labelledby="inc-status">
               <Segmented
                 label={t('ops.inc.statusLabel')}
-                value={inc.status}
+                value={inc.status as WorkflowStatus}
                 disabled={status.isPending}
                 onChange={(s) => s !== inc.status && status.mutate(s)}
                 options={WORKFLOW.map((s) => ({ value: s, label: t(`status.${s}`), tone: ({ open: 'orange', in_progress: 'blue', resolved: 'green' } as const)[s] }))}

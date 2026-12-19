@@ -61,7 +61,7 @@ function DefectCard({ d, now, busy, onMove }: { d: DefectReport; now: number; bu
         {d.guard_name || '—'} · {relTime(d.created_at, lang, now)}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-gray-100 pt-3">
-        {moves[d.status].map((m) => (
+        {moves[d.status as WorkflowStatus].map((m) => (
           <Button
             key={m.to}
             size="sm"

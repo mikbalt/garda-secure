@@ -171,9 +171,9 @@ export function seedWorld(): World {
 
   // Devices: one active per site, one waiting for approval.
   w.devices.push(
-    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-1', name: 'Tablet Pos Utama Cikarang', site_id: siteA.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -2)), created_at: created, updated_at: created },
-    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-sdm-1', name: 'Tablet Lobby Sudirman', site_id: siteB.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -6)), created_at: created, updated_at: created },
-    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-2', name: 'Tablet Pos Belakang', status: 'pending', created_at: iso(minutes(now, -50)), updated_at: iso(minutes(now, -50)) },
+    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-1', name: 'Tablet Pos Utama Cikarang', site_id: siteA.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -2)), created_at: created, updated_at: created, push_enabled: false },
+    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-sdm-1', name: 'Tablet Lobby Sudirman', site_id: siteB.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -6)), created_at: created, updated_at: created, push_enabled: false },
+    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-2', name: 'Tablet Pos Belakang', status: 'pending', created_at: iso(minutes(now, -50)), updated_at: iso(minutes(now, -50)), push_enabled: false },
   )
 
   // Shift templates: morning / afternoon / night rotations.
@@ -197,7 +197,7 @@ export function seedWorld(): World {
     for (let day = -7; day <= 7; day++) {
       const start = wib(day, sh)
       const wd = ((start.getUTCDay() + 6) % 7) + 1
-      if (!t.weekdays.includes(wd)) continue
+      if (!(t.weekdays ?? []).includes(wd)) continue
       const end = eh <= sh ? wib(day + 1, eh) : wib(day, eh)
       const shift: Shift = { id: uid(), guard_id: t.guard_id, site_id: t.site_id, template_id: t.id, start_time: iso(start), end_time: iso(end), created_at: created }
       w.shifts.push(shift)
@@ -250,8 +250,8 @@ export function seedWorld(): World {
 
   // Patrol routes.
   // Demo: the first checkpoints already have a GPS position learned from scans (D-059).
-  const cp = (name: string, i: number, sla: number | null) => ({
-    id: uid(), name, qr_code: `SP-${name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6)}-${i + 1}`, sla_minutes: sla, order_index: i,
+  const cp = (name: string, i: number, sla: number) => ({
+    id: uid(), name, qr_code: `SP-${name.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 6)}-${i + 1}`, qr_signed: false, qr_version: 0, sla_minutes: sla, order_index: i,
     ...(i < 3 ? { lat: -6.2944 + i * 0.0004, lng: 107.1531 + i * 0.0003 } : {}),
   })
   const routeA: PatrolRoute = {
@@ -273,7 +273,7 @@ export function seedWorld(): World {
     const s: PatrolSession = {
       id: uid(), route_id: route.id, site_id: route.site_id, guard_id: guard.id, started_at: iso(start),
       status: ended ? 'completed' : 'in_progress', ended_at: ended ? iso(minutes(start, scanned[scanned.length - 1] + 3)) : undefined,
-      created_at: iso(start),
+      created_at: iso(start), flags: [],
     }
     w.sessions.push(s)
     scanned.forEach((m, i) => {
@@ -292,7 +292,7 @@ export function seedWorld(): World {
     const i: Incident = {
       id: uid(), site_id: site.id, guard_id: g.id, guard_name: g.name, type, severity, description, location, status,
       photo_object_keys: Array.from({ length: photos }, () => `sites/${site.id}/incident/${uid()}.jpg`),
-      occurred_at: at, created_at: at, updated_at: at, received_at: at, flags: [],
+      occurred_at: at, created_at: at, updated_at: at, received_at: at, flags: [], amended: false,
     }
     w.incidents.push(i)
     return i
@@ -312,12 +312,12 @@ export function seedWorld(): World {
 
   // Defects and visitors.
   w.defects.push(
-    { id: uid(), site_id: siteA.id, guard_id: A[4].id, guard_name: A[4].name, defect_type: 'CCTV', location: 'Parkir Truk', description: 'Kamera CCTV #7 tidak menampilkan gambar.', status: 'open', photo_object_key: `sites/${siteA.id}/defect/${uid()}.jpg`, created_at: iso(minutes(now, -300)), updated_at: iso(minutes(now, -300)) },
-    { id: uid(), site_id: siteA.id, guard_id: A[0].id, guard_name: A[0].name, defect_type: 'Lampu', location: 'Pagar Belakang', description: 'Lampu sorot padam di sisi timur.', status: 'in_progress', created_at: iso(minutes(now, -1600)), updated_at: iso(minutes(now, -900)) },
-    { id: uid(), site_id: siteB.id, guard_id: B[1].id, guard_name: B[1].name, defect_type: 'Pintu', location: 'Basement Parkir', description: 'Pintu akses kartu tidak mengunci.', status: 'open', created_at: iso(minutes(now, -200)), updated_at: iso(minutes(now, -200)) },
+    { id: uid(), site_id: siteA.id, guard_id: A[4].id, guard_name: A[4].name, defect_type: 'CCTV', location: 'Parkir Truk', description: 'Kamera CCTV #7 tidak menampilkan gambar.', status: 'open', photo_object_key: `sites/${siteA.id}/defect/${uid()}.jpg`, created_at: iso(minutes(now, -300)), updated_at: iso(minutes(now, -300)), flags: [] },
+    { id: uid(), site_id: siteA.id, guard_id: A[0].id, guard_name: A[0].name, defect_type: 'Lampu', location: 'Pagar Belakang', description: 'Lampu sorot padam di sisi timur.', status: 'in_progress', created_at: iso(minutes(now, -1600)), updated_at: iso(minutes(now, -900)), flags: [] },
+    { id: uid(), site_id: siteB.id, guard_id: B[1].id, guard_name: B[1].name, defect_type: 'Pintu', location: 'Basement Parkir', description: 'Pintu akses kartu tidak mengunci.', status: 'open', created_at: iso(minutes(now, -200)), updated_at: iso(minutes(now, -200)), flags: [] },
   )
   const vis = (site: Site, g: Guard, name: string, purpose: string, host: string, plate: string | undefined, inMin: number, outMin?: number) =>
-    w.visitors.push({ id: uid(), site_id: site.id, guard_id: g.id, guard_name: g.name, visitor_name: name, id_type: 'KTP', id_number: `32${Math.floor(rand() * 1e14)}`, plate, host_name: host, purpose, entry_at: iso(minutes(now, -inMin)), exit_at: outMin !== undefined ? iso(minutes(now, -outMin)) : undefined, photo_object_key: `sites/${site.id}/visitor/${uid()}.jpg`, created_at: iso(minutes(now, -inMin)) })
+    w.visitors.push({ id: uid(), site_id: site.id, guard_id: g.id, guard_name: g.name, visitor_name: name, id_type: 'KTP', id_number: `32${Math.floor(rand() * 1e14)}`, plate, host_name: host, purpose, entry_at: iso(minutes(now, -inMin)), exit_at: outMin !== undefined ? iso(minutes(now, -outMin)) : undefined, photo_object_key: `sites/${site.id}/visitor/${uid()}.jpg`, created_at: iso(minutes(now, -inMin)), flags: [] })
   vis(siteA, A[1], 'Hasan Basri', 'Pengiriman bahan baku', 'Pak Rudi (Gudang)', 'B 9123 KXA', 95)
   vis(siteA, A[1], 'Lina Marlina', 'Audit stok bulanan', 'Bu Sari (Finance)', undefined, 240, 60)
   vis(siteA, A[0], 'Teknisi PLN', 'Pemeriksaan gardu', 'Pak Rudi (Gudang)', 'B 1772 PLN', 30)

@@ -1,7 +1,7 @@
 import { translate, type Key } from '../i18n/context'
 import { en } from '../i18n/en'
 import { localDateOf, type Lang } from './time'
-import type { FlagRow } from '../types'
+import type { FlagKind, FlagRow } from '../types'
 
 /** Flags the API sets today or announced (D-033, D-035). */
 export const KNOWN_FLAGS = [
@@ -32,7 +32,7 @@ export function flagText(flag: string, lang: Lang): { label: string; desc: strin
 export function flagRecordLink(row: Pick<FlagRow, 'kind' | 'event_at' | 'site_id'>, tz: string): string {
   const site = `site=${encodeURIComponent(row.site_id)}`
   const date = `date=${localDateOf(row.event_at, tz)}`
-  switch (row.kind) {
+  switch (row.kind as FlagKind) {
     case 'attendance':
       return `/attendance?${site}&${date}`
     case 'incident':

@@ -161,9 +161,9 @@ export function TemplatesTab({ site, canEdit, onNew, onEdit }: Props) {
                       {t('ppl.sch.endsTomorrow')}
                     </span>
                   )}
-                  <span>· {t('ppl.sch.perWeek', { n: tpl.weekdays.length })}</span>
+                  <span>· {t('ppl.sch.perWeek', { n: (tpl.weekdays ?? []).length })}</span>
                 </p>
-                <WeekdayDots weekdays={tpl.weekdays} />
+                <WeekdayDots weekdays={tpl.weekdays ?? []} />
                 {!!tpl.skipped_days?.length && (
                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     {t('ppl.sch.skippedDays', {

@@ -52,8 +52,9 @@ function paramsPayload(kind: PayrollRuleKind, d: DraftParams): Record<string, nu
 }
 
 function describeParams(rule: PayrollRule): string {
-  const p = rule.params
-  switch (rule.rule_kind) {
+  // params is raw JSON on the wire; its shape follows rule_kind (migration 028 CHECK).
+  const p = rule.params as Record<string, number | string>
+  switch (rule.rule_kind as PayrollRuleKind) {
     case 'overtime_daily':
       return `${p.threshold_hours} h, ${p.multiplier}x`
     case 'night_diff':
@@ -268,7 +269,7 @@ function PayrollForSite({ site }: { site: Site }) {
             <tbody className="divide-y divide-gray-200">
               {rules.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-4 py-2 font-medium text-gray-900">{t(`adm.pay.kind.${r.rule_kind}` as const)}</td>
+                  <td className="px-4 py-2 font-medium text-gray-900">{t(`adm.pay.kind.${r.rule_kind as PayrollRuleKind}` as const)}</td>
                   <td className="px-4 py-2 text-gray-700">{t(`adm.pay.scope.${scopeOf(r)}` as const)}</td>
                   <td className="px-4 py-2 text-gray-700 tabular-nums">{describeParams(r)}</td>
                   <td className="px-4 py-2 text-gray-700 tabular-nums">
@@ -290,7 +291,7 @@ function PayrollForSite({ site }: { site: Site }) {
       <ConfirmDialog
         open={!!removing}
         title={t('adm.pay.removeTitle')}
-        message={removing ? t('adm.pay.removeBody', { kind: t(`adm.pay.kind.${removing.rule_kind}` as const) }) : ''}
+        message={removing ? t('adm.pay.removeBody', { kind: t(`adm.pay.kind.${removing.rule_kind as PayrollRuleKind}` as const) }) : ''}
         confirmLabel={t('adm.pay.remove')}
         loading={del.isPending}
         onConfirm={() => removing && del.mutate(removing.id)}
