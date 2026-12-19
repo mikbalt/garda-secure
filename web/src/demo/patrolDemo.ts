@@ -1,12 +1,12 @@
 /**
  * Demo data and logic for floor plans, patrol schedules + compliance,
  * signed QR codes and amended incidents (D-037, D-038, D-043, D-048).
- * Pure functions over the demo World; used by mockApi.ts.
+ * Pure functions over the demo world; used by mockApi/.
  */
 import { clock, dueOffsets, validateSchedule } from '../lib/patrolSchedule'
 import { addDays, isoWeekday, localDateOf, todayIn, zonedToUtcIso } from '../lib/time'
 import type { Floorplan, Incident, PatrolRoute, RouteSchedule } from '../types'
-import { iso, type World } from './world'
+import { iso, type DemoSchedule, type DemoWorld } from './world'
 
 /** Ids of seeded demo records (own namespace: a reloaded world must not collide with world.ts ids). */
 let pseq = 0
@@ -14,15 +14,6 @@ const pid = () => `00000000-0000-4000-9000-${(++pseq).toString(16).padStart(12, 
 
 /** Random id for records created while using the demo. */
 export const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : pid())
-
-export type DemoSchedule = RouteSchedule & { id: string; route_id: string }
-
-/** Extra collections kept on the demo world (persisted with it). */
-export type PatrolWorld = World & {
-  floorplans?: Floorplan[]
-  route_schedules?: Record<string, DemoSchedule[]>
-  p2_seeded?: boolean
-}
 
 // ── floor plan pictures (inline SVG; CSP allows data: images) ────────────────
 
@@ -88,7 +79,7 @@ export function hash01(s: string): number {
   return ((h >>> 0) % 10_000) / 10_000
 }
 
-export function seedPatrolDemo(w: PatrolWorld): void {
+export function seedPatrolDemo(w: DemoWorld): void {
   if (w.p2_seeded || w.sites.length < 2 || w.routes.length < 3) return
   w.p2_seeded = true
   const [siteA, siteB] = w.sites
@@ -168,7 +159,7 @@ export function seedPatrolDemo(w: PatrolWorld): void {
 type CpBody = { name?: string; floorplan_id?: string | null; plan_x?: number | null; plan_y?: number | null }
 
 /** Error code of a route body's plan positions, like the API, or null. */
-export function planPositionError(w: PatrolWorld, siteId: string, cps: CpBody[]): { code: string; msg: string } | null {
+export function planPositionError(w: DemoWorld, siteId: string, cps: CpBody[]): { code: string; msg: string } | null {
   for (const c of cps) {
     const set = [c.floorplan_id, c.plan_x, c.plan_y].filter((v) => v !== undefined && v !== null).length
     if (set === 0) continue
@@ -206,7 +197,7 @@ export interface Expectation {
 const HORIZON = 48 * 3600_000
 
 /** Scheduled patrols of a site due in [from, to) (materialised 48 h ahead), with their outcome. */
-export function expectations(w: PatrolWorld, siteId: string, from: number, to: number): Expectation[] {
+export function expectations(w: DemoWorld, siteId: string, from: number, to: number): Expectation[] {
   const site = w.sites.find((s) => s.id === siteId)
   if (!site) return []
   const tz = site.timezone || 'Asia/Jakarta'
@@ -280,7 +271,7 @@ function add(c: Counts, e: Expectation) {
 const zero = (): Counts => ({ expected: 0, started_on_time: 0, late: 0, missed: 0, pending: 0, compliance_pct: null })
 
 /** GET /reports/patrol-compliance rows + totals. */
-export function compliance(w: PatrolWorld, siteId: string, from: number, to: number) {
+export function compliance(w: DemoWorld, siteId: string, from: number, to: number) {
   const tz = w.sites.find((s) => s.id === siteId)?.timezone || 'Asia/Jakarta'
   const rows = new Map<string, Counts & { date: string; route_id: string; route_name: string }>()
   const totals = zero()
@@ -299,14 +290,14 @@ export function compliance(w: PatrolWorld, siteId: string, from: number, to: num
 }
 
 /** The scheduled patrol a session satisfied (summary fields). */
-export function sessionSchedule(w: PatrolWorld, s: { id: string; site_id: string; started_at: string }) {
+export function sessionSchedule(w: DemoWorld, s: { id: string; site_id: string; started_at: string }) {
   const at = Date.parse(s.started_at)
   const e = expectations(w, s.site_id, at - 14 * 3600_000, at + 3600_000).find((x) => x.session_id === s.id)
   return e ? { expectation_id: e.id, due_at: new Date(e.due).toISOString(), late_start: e.late_start } : { expectation_id: null, due_at: null, late_start: false }
 }
 
 /** KPI columns per guard: scheduled patrols satisfied and the on-time share. */
-export function guardSchedule(w: PatrolWorld, siteId: string, from: number, to: number, guardId: string) {
+export function guardSchedule(w: DemoWorld, siteId: string, from: number, to: number, guardId: string) {
   const mine = expectations(w, siteId, from, to).filter((e) => e.status === 'started' && e.guard_id === guardId)
   const onTime = mine.filter((e) => !e.late_start).length
   return { scheduled_patrols: mine.length, schedule_compliance_pct: mine.length ? Math.round((onTime / mine.length) * 1000) / 10 : null }
