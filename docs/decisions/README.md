@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-155. Numbers never used for a decision: D-054, D-055, D-056, D-057, D-111, D-123, D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-156. Numbers never used for a decision: D-054, D-055, D-056, D-057, D-111, D-123, D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -161,3 +161,4 @@ The next free number is D-155. Numbers never used for a decision: D-054, D-055, 
 | [D-152](D-152-the-backend-owns-tunable-defaults-compose-and-env-example.md) | The backend owns tunable defaults; compose and .env.example do not repeat them (TAQ-106) | Accepted | 2026-12-19 |  |
 | [D-153](D-153-the-tablet-sends-the-documented-health-beacon-taq-94-pr-5.md) | The tablet sends the documented health beacon (TAQ-94 PR 5) | Accepted | 2026-12-19 |  |
 | [D-154](D-154-every-prometheus-alert-has-a-catalogue-section-and-a.md) | Every Prometheus alert has a catalogue section and a runbook_url to it (TAQ-115) | Accepted | 2026-12-19 |  |
+| [D-155](D-155-per-kind-outbox-rules-live-in-an-outboxpolicy-registered-by.md) | Per-kind outbox rules live in an OutboxPolicy registered by the feature layer (TAQ-95) | Accepted | 2026-12-19 |  |

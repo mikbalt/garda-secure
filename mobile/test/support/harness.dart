@@ -17,6 +17,7 @@ import 'package:securepatrol/core/services/photo_service.dart';
 import 'package:securepatrol/core/services/push_service.dart';
 import 'package:securepatrol/core/storage/secure_store.dart';
 import 'package:securepatrol/features/field_actions.dart';
+import 'package:securepatrol/features/outbox_policies.dart';
 import 'package:securepatrol/shared/models/models.dart';
 import 'package:securepatrol/theme/app_theme.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -50,6 +51,7 @@ class Harness {
     final outbox = Outbox(
       db,
       fake,
+      policies: fieldOutboxPolicies,
       connectivity: const Stream<List<ConnectivityResult>>.empty(),
       onDeviceDenied: session.onDeviceDenied,
       onGuardTokenInvalid: session.onGuardTokenInvalid,
