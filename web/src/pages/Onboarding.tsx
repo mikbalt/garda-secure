@@ -2,9 +2,10 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, KeyRound, ListChecks, Plus, Printer } from 'lucide-react'
-import apiClient, { apiErrorCode, apiGet } from '../api/client'
+import { apiErrorCode, apiGet } from '../api/client'
 import { clients as clientsApi } from '../api/resources/clients'
 import { devices as devicesApi } from '../api/resources/devices'
+import { sites as sitesApi } from '../api/resources/org'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
 import { Field, FormError, Input, Select } from '../components/ui/Form'
@@ -23,7 +24,7 @@ import { RouteEditor } from './patrol/RouteEditor'
 import { DeviceAccounts } from './settings/DeviceAccounts'
 import { PendingRow } from './settings/DevicesTab'
 import { SiteModal } from './settings/SiteModal'
-import type { ClientOrg, Guard, PatrolRoute, SessionSummary, Site } from '../types'
+import type { ClientOrg, Guard, PatrolRoute, SessionSummary } from '../types'
 
 /** The tablet and the test patrol happen elsewhere, so look again often. */
 const POLL_MS = 5_000
@@ -140,15 +141,15 @@ export default function Onboarding() {
 
   // The list may be old (another admin, a lost response): look before creating.
   const createSite = async () => {
-    await qc.refetchQueries({ queryKey: ['sites'] })
-    const now = qc.getQueryData<Site[]>(['sites']) ?? []
+    await qc.refetchQueries({ queryKey: sitesApi.key })
+    const now = qc.getQueryData(sitesApi.list().queryKey) ?? []
     if (now.every((s) => sites.some((x) => x.id === s.id))) setModal('site')
   }
   const assign = useMutation({
-    mutationFn: (clientId: string) => apiClient.put<Site>(`/sites/${selected!.id}/client`, { client_org_id: clientId }).then((r) => r.data),
+    mutationFn: (clientId: string) => sitesApi.setClient(selected!.id, clientId),
     onSuccess: (updated) => {
-      qc.setQueryData<Site[]>(['sites'], (list) => list?.map((s) => (s.id === updated.id ? updated : s)))
-      return qc.invalidateQueries({ queryKey: ['sites'] })
+      qc.setQueryData(sitesApi.list().queryKey, (list) => list?.map((s) => (s.id === updated.id ? updated : s)))
+      return qc.invalidateQueries({ queryKey: sitesApi.key })
     },
   })
   const siteId = site?.id ?? ''
@@ -442,7 +443,7 @@ export default function Onboarding() {
           onClose={() => setModal(null)}
           onSaved={(s) => {
             // Select the new location now: until the list reloads, the old one would show.
-            qc.setQueryData<Site[]>(['sites'], (list = []) => (list.some((x) => x.id === s.id) ? list : [...list, s]))
+            qc.setQueryData(sitesApi.list().queryKey, (list = []) => (list.some((x) => x.id === s.id) ? list : [...list, s]))
             save({ newSite: undefined, client: undefined })
             setPicked(null)
           }}

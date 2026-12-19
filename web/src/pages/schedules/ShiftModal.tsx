@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ClipboardCheck, Trash2 } from 'lucide-react'
 import apiClient, { apiErrorCode } from '../../api/client'
+import { dashboard } from '../../api/resources/org'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -44,7 +45,7 @@ export function ShiftModal({ site, shift, defaultDate, defaultGuardId, onClose }
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ['shifts', site.id] })
     qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
-    qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+    qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
   }
 
   const save = useMutation({

@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { CheckCircle2, MapPin, Siren } from 'lucide-react'
 import apiClient from '../../api/client'
 import { apiGetPage, flattenPages, nextOffset } from '../../api/paging'
+import { dashboard } from '../../api/resources/org'
 import { FlagBadges } from '../../components/FlagBadges'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Button } from '../../components/ui/Button'
@@ -45,7 +46,7 @@ export function SosTab({ site }: { site: Site }) {
     onSuccess: () => {
       toast.success(t('sos.ackDone'))
       qc.invalidateQueries({ queryKey: ['sos'] })
-      qc.invalidateQueries({ queryKey: ['dashboard', site.id] })
+      qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,
   })

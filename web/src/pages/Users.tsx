@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, Search, ShieldCheck, Smartphone, UserCog, UserPlus, X } from 'lucide-react'
-import apiClient from '../api/client'
+import { users, type UserFilter } from '../api/resources/org'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -23,7 +23,7 @@ import { REALM_ROLES, displayName, otpMissing, pendingActions, requiredActionLab
 import type { ManagedUser } from '../types'
 
 const PAGE = 25
-type Status = 'all' | 'enabled' | 'disabled'
+type Status = UserFilter['status']
 
 /** Debounced value (server-side search). */
 function useDebounced<T>(value: T, ms = 300): T {
@@ -84,28 +84,21 @@ export default function Users() {
   useEffect(() => setFirst(0), [q, role, status])
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['users', { q, role, status, first }],
-    queryFn: async () => {
-      const res = await apiClient.get<ManagedUser[]>('/users', {
-        params: { search: q || undefined, role: role || undefined, enabled: status === 'all' ? undefined : String(status === 'enabled'), first, max: PAGE },
-      })
-      const total = Number(res.headers['x-total-count'])
-      return { rows: res.data ?? [], total: Number.isFinite(total) ? total : (res.data ?? []).length }
-    },
+    ...users.list({ q, role, status, first }, PAGE),
     placeholderData: keepPreviousData,
   })
 
   const resetOtp = useMutation({
-    mutationFn: (u: ManagedUser) => apiClient.post(`/users/${u.id}/reset-otp`),
+    mutationFn: (u: ManagedUser) => users.resetOtp(u.id),
     onSuccess: (_r, u) => {
       toast.success(t('acc.usr.otpResetDone', { name: displayName(u) }))
-      qc.invalidateQueries({ queryKey: ['users'] })
+      qc.invalidateQueries({ queryKey: users.key })
       setAction(null)
     },
     onError,
   })
   const logout = useMutation({
-    mutationFn: (u: ManagedUser) => apiClient.post(`/users/${u.id}/logout`),
+    mutationFn: (u: ManagedUser) => users.logout(u.id),
     onSuccess: (_r, u) => {
       toast.success(t('acc.usr.logoutDone', { name: displayName(u) }))
       setAction(null)

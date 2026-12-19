@@ -7,10 +7,10 @@ const post = vi.fn()
 const openStream = vi.fn()
 const close = vi.fn()
 
-vi.mock('../../api/client', async () => ({
+// Real error helpers (apiErrorStatus/apiErrorCode); only the HTTP client is faked.
+vi.mock('../../api/client', async (orig) => ({
+  ...(await orig<typeof import('../../api/client')>()),
   default: { post: (...a: unknown[]) => post(...a) },
-  apiErrorStatus: (err: unknown) => (err as { response?: { status?: number } }).response?.status,
-  apiErrorCode: (err: unknown) => (err as { response?: { data?: { code?: string } } }).response?.data?.code,
 }))
 vi.mock('../../api/updateStream', () => ({
   openUpdateStream: (...a: unknown[]) => openStream(...a),
@@ -77,6 +77,12 @@ describe('SystemUpdatePanel', () => {
     post.mockRejectedValueOnce({ isAxiosError: true, response: { status: 403, data: { code: 'fresh_otp_required' } } })
     show()
     expect(await screen.findByText(/OTP sign-in is older than 10 minutes/i)).toBeInTheDocument()
+  })
+
+  it('falls back to the generic message for an error that is not from axios', async () => {
+    post.mockRejectedValueOnce({ response: { status: 403, data: { code: 'platform_admin_required' } } })
+    show()
+    expect(await screen.findByText('Could not reach the update server.')).toBeInTheDocument()
   })
 
   it('closes the SSE subscriber on unmount (clean termination)', async () => {

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, Mail, TriangleAlert, UserPlus } from 'lucide-react'
-import apiClient, { apiErrorField } from '../../api/client'
+import { apiErrorField } from '../../api/client'
+import { users } from '../../api/resources/org'
 import { SecretOnce } from '../../components/SecretOnce'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input } from '../../components/ui/Form'
@@ -10,7 +11,7 @@ import { useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useI18n } from '../../i18n/context'
 import { ERROR_CODES, errorText } from '../../i18n/errors'
-import type { ClientOrg, ManagedUser, PasswordResetResult, UserCreateInput, UserCreateResult } from '../../types'
+import type { ClientOrg, ManagedUser, UserCreateInput } from '../../types'
 import { ClientOrgPicker, RolePicker, SiteScopePicker } from './UserFields'
 import { BY_CLIENT, assignableRoles, displayName, emailError, isClientRole, normaliseUsername, sitesError, usernameError } from './userRules'
 import { useClients } from './useClients'
@@ -50,9 +51,9 @@ export function UserCreateModal({ callerRoles, callerRestricted, onClose }: Prop
   const msg = (code: string) => ERROR_CODES[code]?.[lang] ?? code
 
   const create = useMutation({
-    mutationFn: (body: UserCreateInput) => apiClient.post<UserCreateResult>('/users', body).then((r) => r.data),
+    mutationFn: (body: UserCreateInput) => users.create(body),
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['users'] })
+      qc.invalidateQueries({ queryKey: users.key })
       if (res.invite_sent) {
         toast.success(t('acc.usr.invited', { email: res.user.email }))
         onClose()
@@ -68,7 +69,7 @@ export function UserCreateModal({ callerRoles, callerRestricted, onClose }: Prop
 
   // Invitation failed: hand out a temporary password instead.
   const fallback = useMutation({
-    mutationFn: (id: string) => apiClient.post<PasswordResetResult>(`/users/${id}/reset-password`, {}).then((r) => r.data),
+    mutationFn: (id: string) => users.resetPassword(id, {}),
     onSuccess: (res) => done && setDone({ ...done, password: res.temporary_password, inviteFailed: false }),
   })
 
