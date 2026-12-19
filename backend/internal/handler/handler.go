@@ -334,8 +334,24 @@ func (h *Handler) Register(api fiber.Router) {
 // ── Error handling ───────────────────────────────────────────────────────────
 
 // fail converts an error into a JSON response.
-func (h *Handler) fail(c *fiber.Ctx, err error) error {
+func (h *Handler) fail(c *fiber.Ctx, err error) error { return renderError(c, h.Log, err) }
+
+// renderErrors renders an error returned by a route (handler or route
+// middleware) as the innermost /api/v1 middleware, so the outer ones (audit,
+// auth-failure limit, tablet sync) see the status the client gets.
+func (h *Handler) renderErrors(c *fiber.Ctx) error {
+	if err := c.Next(); err != nil {
+		return renderError(c, h.Log, err)
+	}
+	return nil
+}
+
+// renderError is the one error renderer of the API: business and repository
+// errors with their status and code, Fiber errors with a fixed text per
+// status, anything else as a logged 5xx whose body never holds err.Error().
+func renderError(c *fiber.Ctx, log zerolog.Logger, err error) error {
 	var se *service.Error
+	var fe *fiber.Error
 	switch {
 	case errors.As(err, &se):
 		body := fiber.Map{"error": se.Msg}
@@ -354,14 +370,21 @@ func (h *Handler) fail(c *fiber.Ctx, err error) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "referenced record does not exist", "code": "invalid_reference"})
 	case repository.IsCheckViolation(err):
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid value", "code": "invalid_value"})
+	case errors.As(err, &fe) && fe.Code < fiber.StatusInternalServerError:
+		msg, code := fiberErrorText(fe.Code)
+		return c.Status(fe.Code).JSON(fiber.Map{"error": msg, "code": code})
+	}
+	status := fiber.StatusInternalServerError
+	if fe != nil {
+		status = fe.Code
 	}
 	rid := requestID(c)
-	h.Log.Error().Err(err).Str("request_id", rid).Str("path", c.Path()).Str("method", c.Method()).Msg("request failed")
+	log.Error().Err(err).Str("request_id", rid).Str("path", c.Path()).Str("method", c.Method()).Msg("request failed")
 	body := fiber.Map{"error": "internal error", "code": "internal"}
 	if rid != "" {
 		body["request_id"] = rid
 	}
-	return c.Status(fiber.StatusInternalServerError).JSON(body)
+	return c.Status(status).JSON(body)
 }
 
 // parse decodes a JSON body.
