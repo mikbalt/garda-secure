@@ -99,6 +99,14 @@ var (
 		Help: "Pending outbox items last reported by each tablet (health beacon).",
 	}, []string{"device"})
 
+	// DeviceBeaconLegacyFields counts beacon fields received in the legacy
+	// app shape (D-144; field = sos_pending, outbox_paused, pin_failures,
+	// errors). Zero for a while = the fleet runs the fixed app.
+	DeviceBeaconLegacyFields = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_device_beacon_legacy_fields_total",
+		Help: "Tablet health beacon fields received in the legacy app shape, by field.",
+	}, []string{"field"})
+
 	// RetentionItems counts records/objects handled by the retention job
 	// (kind = visitor_log, visitor_photo, selfie, attendance_gps, scan_gps,
 	// notification_log, incident_photo, defect_photo, checkpoint_photo,
@@ -125,7 +133,7 @@ var TenancyErrors = prometheus.NewGauge(prometheus.GaugeOpts{
 
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPending, PushSent, TenancyErrors)
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPending, DeviceBeaconLegacyFields, PushSent, TenancyErrors)
 	registerRuntime(r)
 }
 

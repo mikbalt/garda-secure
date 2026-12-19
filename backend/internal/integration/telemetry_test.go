@@ -38,6 +38,33 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		t.Fatal("device health not exposed in GET /devices")
 	}
 
+	// D-144: the shape the current Flutter app sends (health.dart payload()).
+	e.mr.FlushAll()
+	flutter := map[string]any{
+		"app_version": "1.4.1", "app_build": "43", "platform": "android", "os_version": "14",
+		"outbox_pending": 2, "outbox_failed": 0, "outbox_paused": "device_inactive", "sos_pending": true,
+		"last_sync": nil, "roster_synced_at": nil, "clock_offset_ms": 0, "private_ca": false,
+		"pin_failures": map[string]int{"g1": 2, "g2": 1}, "push": "active",
+		"errors":  []map[string]any{{"at": rfc(time.Now()), "src": "zone", "error": "boom", "stack": "#0 main"}},
+		"sent_at": rfc(time.Now()),
+	}
+	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", flutter), 204, "flutter-shaped telemetry")
+	var stored map[string]any
+	for _, d := range e.expect(e.do("GET", "/api/v1/devices", admin, "", nil), 200, "devices").list() {
+		if m := d.(map[string]any); m["name"] == "Telemetry Site" {
+			stored, _ = m["health"].(map[string]any)
+		}
+	}
+	if stored["app_version"] != "1.4.1" || stored["outbox_paused"] != true || stored["sos_pending"] != float64(1) ||
+		stored["pin_failures"] != float64(3) || len(stored["errors"].([]any)) != 1 || stored["errors"].([]any)[0] != "boom" {
+		t.Fatalf("flutter beacon not stored canonically: %v", stored)
+	}
+	e.mr.FlushAll()
+	flutter["outbox_paused"] = "paused"
+	if r := e.do("POST", "/api/v1/device/telemetry", f.tablet, "", flutter); r.status != 400 || r.str("code") != "invalid_body" {
+		t.Fatalf("unknown pause code: %d %s", r.status, r.raw)
+	}
+
 	if r := e.do("POST", "/api/v1/incidents", f.tablet, f.guard, map[string]any{"type": "fire", "gps_lat": 95.0, "gps_lng": 106.8}); r.str("code") != "invalid_gps" {
 		t.Fatalf("bad gps: %d %s", r.status, r.raw)
 	}

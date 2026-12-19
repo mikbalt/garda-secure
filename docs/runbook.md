@@ -1594,7 +1594,9 @@ Metric contract with the backend (alert rules and dashboards depend on it):
 
 - API: `sp_http_requests_total{method,route,status}`,
   `sp_http_request_duration_seconds{method,route}` (route = route pattern),
-  `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2).
+  `sp_tenancy_errors` (client company data that does not fit the realm settings, Â§2),
+  `sp_device_outbox_pending{device}`,
+  `sp_device_beacon_legacy_fields_total{field=sos_pending|outbox_paused|pin_failures|errors}` (D-144).
 - Worker: `sp_notifications_total{channel,event,result=sent|retry|failed}`,
   `sp_notification_queue_depth{lane=sos|normal}`, `sp_notifications_failed_total{event}`,
   `sp_sos_unacknowledged`, `sp_worker_heartbeat_timestamp_seconds`,
@@ -1726,7 +1728,9 @@ stored before this change are encrypted by the retention job. **Changing
 Tablets send a health beacon (`POST /device/telemetry`, â‰¤ 1/min) â€” app version,
 outbox backlog, SOS pending, clock offset, recent errors. The web *Devices* page
 shows the latest one; Prometheus gets `sp_device_outbox_pending{device}` from the
-API. A tablet whose beacon is old or whose outbox keeps growing is offline or
+API. Each beacon logs one `device beacon` info line (counts only). Until the fleet runs an app
+that sends the documented shape (D-144), legacy fields are accepted and counted in
+`sp_device_beacon_legacy_fields_total{field}`; the API logs one WARN per field per process. A tablet whose beacon is old or whose outbox keeps growing is offline or
 stuck (see Â§3).
 
 ### Signer service (chain-head anchoring, TAQ-56, D-071)

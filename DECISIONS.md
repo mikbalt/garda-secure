@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-144). D-054 to D-057 were never used (numbers skipped when work was
+(currently D-145). D-054 to D-057 were never used (numbers skipped when work was
 renumbered); nothing in the repo refers to them.
 
 ---
@@ -1994,3 +1994,21 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   and it is recorded in `export_audit`. Staff packs do not change. The bundle that `garda-verify` needs still comes from staff.
   Amends D-074 (who, and the flag totals).
 - **References.** `handler/proofpack.go`, `Compose` in `proofpack/layout.go`, `ProofPackReport.tsx`. Links D-074, D-075, D-108, D-141.
+
+### D-144 - The tablet health beacon is accepted in both shapes for one release (observability PR 1)
+- **Status.** accepted. Owner decision 9 in `docs/observability.md`: no forced tablet update.
+- **Context.** The app sends `sos_pending` as a bool, `outbox_paused` as the device-denial code the outbox paused on,
+  `pin_failures` as `{guard_id: failures since last success}` and `errors` as ErrorLog objects `{at, src, error, stack?}`.
+  The backend expected int, bool, int and strings, so `POST /device/telemetry` answered 400 `invalid_body` to every
+  beacon from current builds, and the app drops a 400 silently. No beacon from the field was stored.
+- **Decision.** `deviceHealth` decodes both shapes into the documented one (`docs/api.md`): bool to 0/1; one of the four
+  pause codes the app knows (`device_pending`, `device_revoked`, `device_inactive`, `device_unregistered`) to `true`, any
+  other string is rejected; the per-guard map to the sum of its values, because the dashboard shows the total ("Wrong PINs
+  (recent)") and guard IDs do not belong in telemetry; an object to its `error` text (compact JSON if it has none).
+  Each legacy field adds to `sp_device_beacon_legacy_fields_total{field}` and logs a WARN once per field per process.
+  Each stored beacon logs one `device beacon` info line with counts only.
+- **Lost in the conversion.** Which pause code, which guards, and the entry's `at`, `src` and `stack`. The app's `push`
+  field is not part of the contract and is still dropped.
+- **Consequences.** Next the app sends the documented shape; once the counter stays at zero across the fleet, a later
+  release removes the legacy branches.
+- **References.** `handler/telemetry.go`, `mobile/lib/core/services/health.dart`, `docs/observability.md` section 6.1.
