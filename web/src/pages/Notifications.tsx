@@ -1,17 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bell, Send } from 'lucide-react'
-import apiClient from '../api/client'
 import { Button } from '../components/ui/Button'
 import { Notice, PageHeader } from '../components/ui/States'
 import { useErrorToast, useToast } from '../components/toast/context'
 import { config } from '../config'
-import { PUSH_KEYS, usePush } from '../hooks/usePush'
+import { pushApi } from '../api/resources/push'
+import { usePush } from '../hooks/usePush'
 import { useI18n } from '../i18n/context'
 import { showLocalTestNotification } from '../lib/push'
 import { DeviceList } from './notifications/DeviceList'
 import { Preferences } from './notifications/Preferences'
 import { ThisDevice } from './notifications/ThisDevice'
-import type { PushTestResult } from '../types/push'
 
 /**
  * The user's own push notifications (not site-scoped): this browser on/off,
@@ -25,7 +24,7 @@ export default function Notifications() {
   const push = usePush()
 
   const test = useMutation({
-    mutationFn: async () => (await apiClient.post<PushTestResult>('/push/test', { lang })).data,
+    mutationFn: () => pushApi.test(lang),
     onSuccess: (r) => {
       const sent = r?.sent ?? 0
       const failed = r?.failed ?? 0
@@ -36,7 +35,7 @@ export default function Notifications() {
       if (config.demo && sent > 0 && push.state === 'on') void showLocalTestNotification(t('push.test.title'), t('push.test.body'))
     },
     onError,
-    onSettled: () => qc.invalidateQueries({ queryKey: PUSH_KEYS.subscriptions }),
+    onSettled: () => qc.invalidateQueries({ queryKey: pushApi.subscriptions().queryKey }),
   })
 
   const sendTest = () => {

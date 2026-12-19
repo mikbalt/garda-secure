@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Monitor, Smartphone, TabletSmartphone, Trash2 } from 'lucide-react'
-import apiClient, { apiErrorStatus } from '../../api/client'
+import { apiErrorStatus } from '../../api/client'
+import { pushApi } from '../../api/resources/push'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card, EmptyState, ErrorState } from '../../components/ui/States'
 import { useToast } from '../../components/toast/context'
-import { PUSH_KEYS, type usePush } from '../../hooks/usePush'
+import { type usePush } from '../../hooks/usePush'
 import { useI18n } from '../../i18n/context'
 import { formatDateTime } from '../../lib/time'
 import { ConfirmDialog, IconTile } from '../settings/kit'
@@ -38,7 +39,7 @@ export function DeviceList({ push }: { push: Push }) {
       // This browser: also unsubscribe locally, otherwise only the server row goes.
       if (row.endpoint === push.endpoint) return push.disable.mutateAsync()
       try {
-        await apiClient.delete(`/push/subscriptions/${encodeURIComponent(row.id)}`)
+        await pushApi.remove(row.id)
       } catch (e) {
         if (apiErrorStatus(e) !== 404) throw e
       }
@@ -48,7 +49,7 @@ export function DeviceList({ push }: { push: Push }) {
       setRemoving(null)
     },
     onError: (e) => toast.error(pushErrorText(e, lang, t)),
-    onSettled: () => qc.invalidateQueries({ queryKey: PUSH_KEYS.subscriptions }),
+    onSettled: () => qc.invalidateQueries({ queryKey: pushApi.subscriptions().queryKey }),
   })
 
   const rows = [...push.rows].sort((a, b) => Number(b.endpoint === push.endpoint) - Number(a.endpoint === push.endpoint) || b.created_at.localeCompare(a.created_at))

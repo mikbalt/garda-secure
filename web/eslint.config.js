@@ -6,13 +6,7 @@ import tseslint from 'typescript-eslint'
 
 // Files that still call the API inline. Each TAQ-100 conversion PR deletes its lines; the last one deletes this list and its block.
 const UNCONVERTED = [
-  'src/hooks/useSetupProgress.ts',
-  'src/lib/push.ts',
   'src/pages/Dashboard.tsx',
-  'src/pages/Notifications.tsx',
-  'src/pages/Settings.tsx',
-  'src/pages/notifications/DeviceList.tsx',
-  'src/pages/notifications/Preferences.tsx',
   'src/pages/reports/ComplianceReport.tsx',
   'src/pages/reports/DailyReport.tsx',
   'src/pages/reports/ExportAuditReport.tsx',
@@ -24,10 +18,7 @@ const UNCONVERTED = [
   'src/pages/reports/ShareButton.tsx',
   'src/pages/reports/payroll/MonthlyPayrollReport.tsx',
   'src/pages/reports/payroll/OverrideModal.tsx',
-  'src/pages/settings/ChannelsTab.tsx',
-  'src/pages/settings/LogTab.tsx',
   'src/pages/settings/PayrollTab.tsx',
-  'src/pages/settings/RuleBoard.tsx',
   'src/pages/settings/payroll/TemplateEditor.tsx',
   'src/pages/settings/payroll/TemplatesList.tsx',
 ]

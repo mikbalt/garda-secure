@@ -7,21 +7,13 @@ import {
   detectEnv,
   disablePush,
   enablePush,
-  fetchPushConfig,
   keyMatches,
-  pushApi,
   safeAppPath,
   thisDeviceLabel,
   type PushEnv,
 } from '../lib/push'
 import { notificationPermission } from '../lib/alarm'
-
-export const PUSH_KEYS = {
-  config: ['push', 'config'] as const,
-  subscriptions: ['push', 'subscriptions'] as const,
-  browser: ['push', 'browser'] as const,
-  preferences: ['push', 'preferences'] as const,
-}
+import { pushApi } from '../api/resources/push'
 
 /** Notification permission, refreshed when it changes in the site settings or the tab regains focus. */
 function usePermission() {
@@ -62,9 +54,9 @@ export function usePush({ env: envOverride }: { env?: PushEnv } = {}) {
   const [permission, setPermission] = usePermission()
   const usable = env.supported && !(env.ios && !env.standalone)
 
-  const config = useQuery({ queryKey: PUSH_KEYS.config, queryFn: fetchPushConfig, enabled: usable, staleTime: 5 * 60_000 })
-  const rows = useQuery({ queryKey: PUSH_KEYS.subscriptions, queryFn: () => pushApi.list() })
-  const browser = useQuery({ queryKey: PUSH_KEYS.browser, queryFn: browserPushInfo, enabled: usable, staleTime: Infinity })
+  const config = useQuery({ ...pushApi.config(), enabled: usable, staleTime: 5 * 60_000 })
+  const rows = useQuery(pushApi.subscriptions())
+  const browser = useQuery({ queryKey: pushApi.browserKey, queryFn: browserPushInfo, enabled: usable, staleTime: Infinity })
 
   const vapidKey = config.data?.webpush?.vapid_public_key
   const matches = keyMatches(browser.data?.key, vapidKey)
@@ -80,7 +72,7 @@ export function usePush({ env: envOverride }: { env?: PushEnv } = {}) {
 
   const refresh = async () => {
     setPermission(notificationPermission())
-    await Promise.all([qc.invalidateQueries({ queryKey: PUSH_KEYS.browser }), qc.invalidateQueries({ queryKey: PUSH_KEYS.subscriptions })])
+    await Promise.all([qc.invalidateQueries({ queryKey: pushApi.browserKey }), qc.invalidateQueries({ queryKey: pushApi.subscriptions().queryKey })])
   }
 
   const enable = useMutation({

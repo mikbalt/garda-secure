@@ -26,5 +26,5 @@ export function RulesTab() {
       </>
     )
   }
-  return <RequireSite>{(site) => <RuleBoard key={site.id} endpoint="/notifications/rules" cacheKey={['rules', site.id]} site={site} emptyStateHint={sosHint} />}</RequireSite>
+  return <RequireSite>{(site) => <RuleBoard key={site.id} site={site} emptyStateHint={sosHint} />}</RequireSite>
 }

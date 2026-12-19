@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Building2, CalendarClock, BellRing, QrCode, Tablet, UserPlus, type LucideIcon } from 'lucide-react'
-import { apiGet } from '../api/client'
 import { deviceAccounts, devices as devicesApi } from '../api/resources/devices'
 import { guards as guardsApi, shiftTemplates } from '../api/resources/people'
+import { notifications } from '../api/resources/notifications'
 import { patrolRoutes } from '../api/resources/patrol'
 import { useSite } from '../context/site'
 import { useAuth } from './useAuth'
 import type { Key, Vars } from '../i18n/context'
-import type { NotificationRule } from '../types'
 
 export type StepState = 'done' | 'partial' | 'todo'
 
@@ -38,7 +37,7 @@ export function useSetupProgress() {
   const routes = useQuery({ ...patrolRoutes.list(siteId), ...opts })
   const devices = useQuery({ ...devicesApi.list(), ...opts })
   const accounts = useQuery({ ...deviceAccounts.list(), ...opts })
-  const rules = useQuery({ queryKey: ['rules', siteId], queryFn: () => apiGet<NotificationRule[]>('/notifications/rules', { site_id: siteId }), ...opts })
+  const rules = useQuery({ ...notifications.rules({ siteId }), ...opts })
 
   const activeGuards = (guards.data ?? []).filter((g) => g.status === 'active')
   const noPin = activeGuards.filter((g) => !g.has_pin).length

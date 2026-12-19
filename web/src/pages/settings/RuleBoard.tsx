@@ -1,8 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellOff, BellRing, CheckCircle2, Plus, X, XCircle } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { channelSettings, notifications, type NotificationScope, type RuleBody } from '../../api/resources/notifications'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Button } from '../../components/ui/Button'
 import { Field, FormError, Input, Select } from '../../components/ui/Form'
@@ -25,31 +25,28 @@ import {
   validRecipient,
 } from './channelMeta'
 import { ConfirmDialog, IconTile, SectionHeader, Switch } from './kit'
-import type { Channel, ChannelInfo, ChannelSettings, EventTypes, NotificationRule, OpsRule, Site } from '../../types'
+import type { Channel, NotificationRule, OpsRule, Site } from '../../types'
 
 const FALLBACK_OPS_EVENTS = ['ops_backup_failed', 'ops_backup_stale', 'ops_sos_undelivered', 'ops_job_failing', 'ops_tenancy_inconsistent']
 const FALLBACK_EVENTS = ['sos', 'sos_unacknowledged', 'incident_high', 'incident_filed', 'absent', 'late_clock_in', 'patrol_not_started', 'sla_missed', 'defect_opened', 'monthly_recap', 'chain_anchor']
 
 interface RuleBoardProps {
-  /** List and create path; `${endpoint}/:id` pauses, resumes and deletes. */
-  endpoint: '/notifications/rules' | '/notifications/ops-rules'
-  cacheKey: QueryKey
   /** The site the rules belong to. Absent: install-wide operations alerts (D-027, platform-admin only). */
   site?: Site
   /** Warning under an event nobody is told about, if that event needs one. */
   emptyStateHint: (eventType: string) => Key | undefined
 }
-type Scope = Pick<RuleBoardProps, 'endpoint' | 'cacheKey' | 'site'>
+type Scope = NotificationScope
 
-function useAddRule({ endpoint, cacheKey, site }: Scope, onDone: () => void) {
+function useAddRule(scope: Scope, onDone: () => void) {
   const { t } = useI18n()
   const qc = useQueryClient()
   const toast = useToast()
   return useMutation({
-    mutationFn: (b: { event_type: string; channel: string; recipient: string }) => apiClient.post(endpoint, site ? { site_id: site.id, ...b } : b),
+    mutationFn: (b: RuleBody) => notifications.addRule(scope, b),
     onSuccess: () => {
       toast.success(t('adm.rule.added'))
-      qc.invalidateQueries({ queryKey: cacheKey })
+      qc.invalidateQueries({ queryKey: notifications.rules(scope).queryKey })
       onDone()
     },
   })
@@ -251,8 +248,8 @@ export function RecipientChip({ rule, onToggle, onRemove, busy }: { rule: ChipRu
  * Serves the per-site rules and the install-wide operations alerts; the site
  * rules add the "add" dialog, the channel strip and the coverage summary.
  */
-export function RuleBoard({ endpoint, cacheKey, site, emptyStateHint }: RuleBoardProps) {
-  const scope = { endpoint, cacheKey, site }
+export function RuleBoard({ site, emptyStateHint }: RuleBoardProps) {
+  const scope: Scope = site ? { siteId: site.id } : { ops: true }
   const { t, lang } = useI18n()
   const qc = useQueryClient()
   const toast = useToast()
@@ -262,41 +259,29 @@ export function RuleBoard({ endpoint, cacheKey, site, emptyStateHint }: RuleBoar
   const [removing, setRemoving] = useState<NotificationRule | OpsRule | null>(null)
   useNewParam(() => setModal(true), !!site)
 
-  const types = useQuery({
-    queryKey: [site ? 'event-types' : 'ops-event-types'],
-    queryFn: () => apiGet<EventTypes>(site ? '/notifications/event-types' : '/notifications/ops-event-types'),
-    staleTime: Infinity,
-  })
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: cacheKey,
-    queryFn: () => apiGet<(NotificationRule | OpsRule)[]>(endpoint, site ? { site_id: site.id } : {}),
-  })
+  const types = useQuery(notifications.eventTypes(scope))
+  const { data, isLoading, error, refetch } = useQuery(notifications.rules(scope))
   const { can } = useAuth()
   // Channel set-up state: GET /notifications/channels (D-047) is admin-only,
   // so the platform-admin's ops alerts read the install-wide settings instead.
-  const registryQ = useQuery({
-    queryKey: ['notification-channels'],
-    queryFn: () => apiGet<ChannelInfo[]>('/notifications/channels'),
-    staleTime: 60_000,
-    enabled: !!site,
-  })
-  const settingsQ = useQuery({ queryKey: ['channels'], queryFn: () => apiGet<ChannelSettings>('/settings/channels'), enabled: !site })
+  const registryQ = useQuery({ ...notifications.channels(), staleTime: 60_000, enabled: !!site })
+  const settingsQ = useQuery({ ...channelSettings.get(), enabled: !site })
   const registry = site ? registryQ.data : undefined
   const settings = site ? undefined : settingsQ.data
 
   const toggle = useMutation({
-    mutationFn: (r: NotificationRule | OpsRule) => apiClient.put(`${endpoint}/${r.id}`, { enabled: !r.enabled }),
+    mutationFn: (r: NotificationRule | OpsRule) => notifications.setRuleEnabled(scope, r.id, !r.enabled),
     onSuccess: (_d, r) => {
       toast.success(r.enabled ? t('adm.rule.paused') : t('adm.rule.resumed'))
-      qc.invalidateQueries({ queryKey: cacheKey })
+      qc.invalidateQueries({ queryKey: notifications.rules(scope).queryKey })
     },
     onError,
   })
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`${endpoint}/${id}`),
+    mutationFn: (id: string) => notifications.deleteRule(scope, id),
     onSuccess: () => {
       toast.success(t('common.deleted'))
-      qc.invalidateQueries({ queryKey: cacheKey })
+      qc.invalidateQueries({ queryKey: notifications.rules(scope).queryKey })
       setRemoving(null)
     },
     onError,
