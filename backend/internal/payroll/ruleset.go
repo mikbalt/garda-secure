@@ -22,11 +22,9 @@ type RuleSet struct {
 	Rows []model.PayrollRule
 	// Resolved effective params per kind at (client, site); guard-group scope
 	// has no data in PR 2 (no guard_groups table) so the lookup stops at site.
-	overtimeDaily     Params
-	overtimeWeekly    Params
-	nightDiff         Params
-	holidayMultiplier Params
-	shiftAllowance    Params
+	overtimeDaily  Params
+	nightDiff      Params
+	shiftAllowance Params
 }
 
 // NewRuleSet filters rows active at asOf (valid_from <= asOf and valid_to is
@@ -46,18 +44,14 @@ func NewRuleSet(rows []model.PayrollRule, clientID, siteID string, asOf time.Tim
 	rs := RuleSet{ClientID: clientID, SiteID: siteID, Rows: active}
 	scope := Scope{ClientID: clientID, SiteID: siteID}
 	rs.overtimeDaily = ResolveEffective(active, scope, OvertimeDaily).Params
-	rs.overtimeWeekly = ResolveEffective(active, scope, OvertimeWeekly).Params
 	rs.nightDiff = ResolveEffective(active, scope, NightDiff).Params
-	rs.holidayMultiplier = ResolveEffective(active, scope, HolidayMultiplier).Params
 	rs.shiftAllowance = ResolveEffective(active, scope, ShiftAllowance).Params
 	return rs
 }
 
-func (r RuleSet) OvertimeDaily(_ string) Params     { return r.overtimeDaily }
-func (r RuleSet) OvertimeWeekly(_ string) Params    { return r.overtimeWeekly }
-func (r RuleSet) NightDiff(_ string) Params         { return r.nightDiff }
-func (r RuleSet) HolidayMultiplier(_ string) Params { return r.holidayMultiplier }
-func (r RuleSet) ShiftAllowance(_ string) Params    { return r.shiftAllowance }
+func (r RuleSet) OvertimeDaily(_ string) Params  { return r.overtimeDaily }
+func (r RuleSet) NightDiff(_ string) Params      { return r.nightDiff }
+func (r RuleSet) ShiftAllowance(_ string) Params { return r.shiftAllowance }
 
 // Hash is sha256 of the canonicalised rule rows (sorted; params re-parsed
 // through ParseParams so unknown keys and key order never leak in). A rule

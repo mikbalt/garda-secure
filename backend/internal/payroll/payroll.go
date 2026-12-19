@@ -10,19 +10,17 @@ import (
 	"github.com/securepatrol/backend/internal/model"
 )
 
-// RuleKind is one of the five kinds the migration 022 CHECK allows.
+// RuleKind is one of the three kinds the migration 028 CHECK allows.
 type RuleKind string
 
 const (
-	OvertimeDaily     RuleKind = "overtime_daily"
-	OvertimeWeekly    RuleKind = "overtime_weekly"
-	NightDiff         RuleKind = "night_diff"
-	HolidayMultiplier RuleKind = "holiday_multiplier"
-	ShiftAllowance    RuleKind = "shift_allowance"
+	OvertimeDaily  RuleKind = "overtime_daily"
+	NightDiff      RuleKind = "night_diff"
+	ShiftAllowance RuleKind = "shift_allowance"
 )
 
 // Kinds is every valid rule kind, in the order the UI lists them.
-var Kinds = []RuleKind{OvertimeDaily, OvertimeWeekly, NightDiff, HolidayMultiplier, ShiftAllowance}
+var Kinds = []RuleKind{OvertimeDaily, NightDiff, ShiftAllowance}
 
 // ValidKind reports whether s is a known rule kind.
 func ValidKind(s string) bool {
@@ -38,15 +36,13 @@ func ValidKind(s string) bool {
 // read; the others stay zero. Multipliers are hours->money ratios (float is
 // fine, the compute keeps money as int64 micros when it applies them).
 type Params struct {
-	// overtime_daily, overtime_weekly
+	// overtime_daily
 	ThresholdHours float64 `json:"threshold_hours,omitempty"`
-	// overtime_*, night_diff, holiday_multiplier
+	// overtime_daily, night_diff
 	Multiplier float64 `json:"multiplier,omitempty"`
 	// night_diff: site-local HH:MM window
 	WindowStart string `json:"window_start,omitempty"`
 	WindowEnd   string `json:"window_end,omitempty"`
-	// holiday_multiplier: "public" (bundled calendar) | "client" (per-client override)
-	Scope string `json:"scope,omitempty"`
 	// shift_allowance: flat rupiah per shift
 	AmountRupiah int64  `json:"amount_rupiah,omitempty"`
 	AppliesTo    string `json:"applies_to,omitempty"` // every_shift | night | holiday
@@ -63,7 +59,7 @@ func ParseParams(kind RuleKind, raw json.RawMessage) (Params, json.RawMessage, e
 		return p, nil, fmt.Errorf("params must be a JSON object: %w", err)
 	}
 	switch kind {
-	case OvertimeDaily, OvertimeWeekly:
+	case OvertimeDaily:
 		if p.ThresholdHours <= 0 || p.ThresholdHours > 168 {
 			return p, nil, fmt.Errorf("threshold_hours must be between 0 and 168")
 		}
@@ -79,14 +75,6 @@ func ParseParams(kind RuleKind, raw json.RawMessage) (Params, json.RawMessage, e
 			return p, nil, fmt.Errorf("multiplier must be between 0 and 10")
 		}
 		p = Params{WindowStart: p.WindowStart, WindowEnd: p.WindowEnd, Multiplier: p.Multiplier}
-	case HolidayMultiplier:
-		if p.Multiplier <= 0 || p.Multiplier > 10 {
-			return p, nil, fmt.Errorf("multiplier must be between 0 and 10")
-		}
-		if p.Scope != "public" && p.Scope != "client" {
-			return p, nil, fmt.Errorf("scope must be public or client")
-		}
-		p = Params{Multiplier: p.Multiplier, Scope: p.Scope}
 	case ShiftAllowance:
 		if p.AmountRupiah < 0 {
 			return p, nil, fmt.Errorf("amount_rupiah must be at or above 0")
@@ -119,11 +107,9 @@ func isHHMM(s string) bool {
 // SystemDefaults are the fallback params for when no rule row matches. They
 // keep the recap sensible on a fresh install (architect §2.3).
 var SystemDefaults = map[RuleKind]Params{
-	OvertimeDaily:     {ThresholdHours: 8, Multiplier: 1.5},
-	OvertimeWeekly:    {ThresholdHours: 40, Multiplier: 2.0},
-	NightDiff:         {WindowStart: "22:00", WindowEnd: "05:00", Multiplier: 1.25},
-	HolidayMultiplier: {Multiplier: 2.0, Scope: "public"},
-	ShiftAllowance:    {AmountRupiah: 0, AppliesTo: "every_shift"},
+	OvertimeDaily:  {ThresholdHours: 8, Multiplier: 1.5},
+	NightDiff:      {WindowStart: "22:00", WindowEnd: "05:00", Multiplier: 1.25},
+	ShiftAllowance: {AmountRupiah: 0, AppliesTo: "every_shift"},
 }
 
 // Scope is who a resolved rule is picked for. SiteID and GuardGroupID are
