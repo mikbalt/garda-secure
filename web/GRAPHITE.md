@@ -337,7 +337,7 @@ instead of an empty box (`today.allClear`).
 5. `npm run e2e` (axe in both themes, production CSP).
 6. Proof in the demo app with the verify skill (`.claude/skills/verify`): open
    the page as each role that can see it and take screenshots in light and dark.
-7. A `DECISIONS.md` entry when the page changes behaviour, not only looks.
+7. A decision in `docs/decisions/` when the page changes behaviour, not only looks.
 
 Tests that guard this style: `tokens.test.ts` (contrast, no gradient except the SOS
 block), `flat.test.tsx`, `surfaces.test.ts` (no hex, no `bg-white`),

@@ -13,7 +13,7 @@ scheme H(2), §4 access control, §5 migration 017, §6 API surface, §9 open
 items).
 
 Scope locked by: D-092, D-094, D-097, D-098, D-104, D-108, D-109. See
-[DECISIONS.md](../DECISIONS.md) for each.
+[docs/decisions/](decisions/README.md) for each.
 
 ## Prerequisites
 
