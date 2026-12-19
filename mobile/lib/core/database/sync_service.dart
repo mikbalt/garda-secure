@@ -229,8 +229,9 @@ class Outbox extends ChangeNotifier {
   int pending = 0;
   int failed = 0;
 
-  /// A never-park item (SOS) is queued.
-  bool sosPending = false;
+  /// Queued never-park items (SOS).
+  int sosPendingCount = 0;
+  bool get sosPending => sosPendingCount > 0;
 
   /// A never-park item (SOS) was rejected by the server and is parked in the
   /// outbox (only SOS queued by older app versions; new ones are never parked).
@@ -387,7 +388,7 @@ class Outbox extends ChangeNotifier {
     }
     pending = p;
     failed = f;
-    sosPending = sos > 0;
+    sosPendingCount = sos;
     sosFailed = sosF > 0;
     if (!_disposed) notifyListeners();
   }

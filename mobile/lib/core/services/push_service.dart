@@ -491,14 +491,6 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
   /// may slow down (DeviceSession.sosPollInterval).
   bool get healthy => state == PushState.active;
 
-  /// `push` of the health beacon.
-  String get beaconStatus => switch (state) {
-        PushState.active => 'active',
-        PushState.unconfigured => 'unconfigured',
-        PushState.denied => 'denied',
-        PushState.tokenPending || PushState.error => 'error',
-      };
-
   /// Connects the device session's hooks to this service.
   void attach() {
     session.pushHealthy = () => healthy;

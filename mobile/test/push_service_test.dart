@@ -157,7 +157,6 @@ void main() {
       expect(put.guardId, isNull, reason: 'no X-Guard-ID');
       expect(push.state, PushState.active);
       expect(push.healthy, isTrue);
-      expect(push.beaconStatus, 'active');
     });
 
     test('a refreshed token is sent again', () async {
@@ -198,7 +197,6 @@ void main() {
       };
       await push.start();
       expect(push.state, PushState.tokenPending);
-      expect(push.beaconStatus, 'error');
       expect(push.healthy, isFalse);
       fail = false;
       await Future<void>.delayed(const Duration(milliseconds: 80));
@@ -229,14 +227,12 @@ void main() {
       expect(fcm.inits, 0);
       expect(calls('PUT', '/device/push-token'), isEmpty);
       expect(push.state, PushState.unconfigured);
-      expect(push.beaconStatus, 'unconfigured');
     });
 
     test('permission denied: not healthy', () async {
       fcm.perm = PushPermission.denied;
       await push.start();
       expect(push.state, PushState.denied);
-      expect(push.beaconStatus, 'denied');
       expect(push.healthy, isFalse);
       fcm.afterRequest = PushPermission.granted;
       expect(await push.requestPermission(), PushPermission.granted);
@@ -407,15 +403,15 @@ void main() {
     });
   });
 
-  test('health beacon reports the push status', () async {
+  test('health beacon no longer sends the push status (not in the contract, D-144)', () async {
     await push.start();
     final beacon = HealthBeacon(
       api: h.api,
       errors: ErrorLog(h.db),
       active: () => true,
-      snapshot: () => HealthSnapshot(outboxPending: 0, outboxFailed: 0, push: push.beaconStatus),
+      snapshot: () => const HealthSnapshot(outboxPending: 0, outboxFailed: 0),
     );
-    expect(beacon.payload()['push'], 'active');
+    expect(beacon.payload().toJson().containsKey('push'), isFalse);
   });
 
   testWidgets('device info shows the push status and asks again', (tester) async {

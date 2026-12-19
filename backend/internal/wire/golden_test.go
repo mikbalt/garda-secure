@@ -136,6 +136,28 @@ var samples = map[string]struct{ full, min any }{
 		full: PushTokenBody{Token: "test-fcm-token-0000", Platform: "android"},
 		min:  PushTokenBody{Token: "test-fcm-token-0000", Platform: "android"},
 	},
+	"TelemetryBody": {
+		full: TelemetryBody{
+			AppVersion:     "0.0.0-test",
+			AppBuild:       "1",
+			Platform:       "android",
+			OSVersion:      "test-os",
+			OutboxPending:  4,
+			OutboxFailed:   1,
+			OutboxPaused:   ptr(true),
+			SOSPending:     2,
+			LastSync:       ptr(at),
+			RosterSyncedAt: ptr(at),
+			ClockOffsetMs:  -1200,
+			PrivateCA:      true,
+			PinFailures:    ptr(3),
+			DBKeyReset:     ptr(true),
+			Errors:         []string{"Test error one", "Test error two"},
+			SentAt:         ptr(at),
+		},
+		// The tablet always sends the list, empty when there are no errors.
+		min: TelemetryBody{AppVersion: "0.0.0-test", AppBuild: "1", Platform: "android", OSVersion: "test-os", Errors: []string{}},
+	},
 }
 
 func TestGoldenContracts(t *testing.T) {

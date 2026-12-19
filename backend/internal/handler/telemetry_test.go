@@ -2,6 +2,8 @@ package handler
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -9,11 +11,13 @@ import (
 	dto "github.com/prometheus/client_model/go"
 
 	"github.com/securepatrol/backend/internal/metrics"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // flutterBeacon is what HealthBeacon.payload() (mobile/lib/core/services/
-// health.dart) sends today: a paused outbox, a pending SOS, failed PINs for
-// two guards and one ErrorLog entry.
+// health.dart) sent before TAQ-94 typed it, and what those builds in the field
+// still send: a paused outbox, a pending SOS, failed PINs for two guards and
+// one ErrorLog entry.
 const flutterBeacon = `{
   "app_version": "1.4.0", "app_build": "42", "platform": "android", "os_version": "14",
   "outbox_pending": 3, "outbox_failed": 1,
@@ -84,6 +88,60 @@ func TestBeaconFlutterAndDocumentedShapesStoreTheSame(t *testing.T) {
 	if !strings.Contains(string(a), `"outbox_paused":true,"sos_pending":1`) || !strings.Contains(string(a), `"pin_failures":5`) ||
 		!strings.Contains(string(a), `"errors":["SocketException: timeout"]`) {
 		t.Fatalf("stored beacon not canonical: %s", a)
+	}
+}
+
+// deviceHealth duplicates wire.TelemetryBody while D-144 accepts the legacy
+// shapes: same JSON names and omitempty flags, plus the server's received_at.
+func TestBeaconFieldsMatchWireTelemetryBody(t *testing.T) {
+	tags := func(v any) []string {
+		var out []string
+		typ := reflect.TypeOf(v)
+		for i := range typ.NumField() {
+			if tag := typ.Field(i).Tag.Get("json"); tag != "received_at" {
+				out = append(out, tag)
+			}
+		}
+		return out
+	}
+	if got, want := tags(deviceHealth{}), tags(wire.TelemetryBody{}); !reflect.DeepEqual(got, want) {
+		t.Fatalf("deviceHealth json tags (minus received_at) %v, wire.TelemetryBody %v", got, want)
+	}
+}
+
+// The bytes the app sends (the TelemetryBody goldens, which the Dart contract
+// test round-trips) are stored as sent without touching a legacy branch.
+func TestBeaconTypedGoldenIsDocumentedShape(t *testing.T) {
+	fields := []string{"sos_pending", "outbox_paused", "pin_failures", "errors"}
+	for _, file := range []string{"TelemetryBody.json", "TelemetryBody.min.json"} {
+		golden, err := os.ReadFile(filepath.Join("../../../testdata/api_contracts", file)) //nolint:gosec // test fixture path
+		if err != nil {
+			t.Fatal(err)
+		}
+		before := map[string]float64{}
+		for _, f := range fields {
+			before[f] = legacyCount(f)
+		}
+		stored, err := json.Marshal(decodeBeacon(t, string(golden)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range fields {
+			if got := legacyCount(f) - before[f]; got != 0 {
+				t.Errorf("%s bumped legacy counter %s (+%v)", file, f, got)
+			}
+		}
+		var got, want map[string]any
+		if err := json.Unmarshal(stored, &got); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(golden, &want); err != nil {
+			t.Fatal(err)
+		}
+		delete(got, "received_at")
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s stored as %v, want the golden %v", file, got, want)
+		}
 	}
 }
 
