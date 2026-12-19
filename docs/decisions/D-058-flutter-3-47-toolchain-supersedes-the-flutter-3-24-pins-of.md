@@ -3,7 +3,7 @@ status: Accepted
 date: 2026-10-16
 supersedes: []
 superseded_by: []
-amends: [D-039]
+amends: [D-039, D-057]
 amended_by: []
 ---
 # D-058 — Flutter 3.47 toolchain (supersedes the Flutter 3.24 pins of D-039/D-057)

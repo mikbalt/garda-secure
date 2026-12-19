@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-156. Numbers never used for a decision: D-054, D-055, D-056, D-057, D-111, D-123, D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-157. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -67,7 +67,11 @@ The next free number is D-156. Numbers never used for a decision: D-054, D-055, 
 | [D-051](D-051-monthly-recap-counts-guard-days-f13-fr-rep-05.md) | Monthly recap counts guard-days (F13, FR-REP-05) | Accepted | 2026-10-13 |  |
 | [D-052](D-052-keycloak-26-supersedes-the-keycloak-24-parts-of-d-034-and.md) | Keycloak 26 (supersedes the Keycloak 24 parts of D-034 and the "Keycloak 24 profile" note in D-041) | Accepted | 2026-10-13 | amends [D-034](D-034-deployment-model.md), [D-041](D-041-user-and-device-account-management-via-keycloak-admin-rest.md) |
 | [D-053](D-053-product-name-garda-rebrand-from-securepatrol.md) | Product name GARDA (rebrand from SecurePatrol) | Accepted | 2026-10-14 |  |
-| [D-058](D-058-flutter-3-47-toolchain-supersedes-the-flutter-3-24-pins-of.md) | Flutter 3.47 toolchain (supersedes the Flutter 3.24 pins of D-039/D-057) | Accepted | 2026-10-16 | amends [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md) |
+| [D-054](D-054-push-notifications-part-1-of-4-backfilled-text-lost.md) | Push notifications, part 1 of 4 (backfilled, text lost) | Accepted | 2026-10-14 |  |
+| [D-055](D-055-push-notifications-part-2-of-4-backfilled-text-lost.md) | Push notifications, part 2 of 4 (backfilled, text lost) | Accepted | 2026-10-14 |  |
+| [D-056](D-056-push-notifications-part-3-of-4-backfilled-text-lost.md) | Push notifications, part 3 of 4 (backfilled, text lost) | Accepted | 2026-10-14 |  |
+| [D-057](D-057-push-notifications-web-push-for-the-dashboard-fcm-for.md) | Push notifications: Web Push for the dashboard, FCM for tablets (backfilled) | Accepted | 2026-10-14 | amended by [D-058](D-058-flutter-3-47-toolchain-supersedes-the-flutter-3-24-pins-of.md) |
+| [D-058](D-058-flutter-3-47-toolchain-supersedes-the-flutter-3-24-pins-of.md) | Flutter 3.47 toolchain (supersedes the Flutter 3.24 pins of D-039/D-057) | Accepted | 2026-10-16 | amends [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md), [D-057](D-057-push-notifications-web-push-for-the-dashboard-fcm-for.md) |
 | [D-059](D-059-checkpoint-gps-positions-are-learned-from-scans-supersedes.md) | Checkpoint GPS positions are learned from scans (supersedes the manual `lat/lng` of D-014/D-035) | Accepted | 2026-10-20 | supersedes [D-014](D-014-live-patrol-view-polling-first.md); amends [D-035](D-035-product-decisions-from-the-2026-10-audit-user-2026-10-12.md) |
 | [D-060](D-060-sites-are-deactivated-soft-delete-never-hard-deleted.md) | Sites are deactivated (soft delete), never hard-deleted | Accepted | 2026-11-17 |  |
 | [D-061](D-061-hr-no-longer-receives-attendance-review-pushes.md) | HR no longer receives `attendance_review` pushes | Accepted | 2026-11-18 |  |
@@ -120,7 +124,8 @@ The next free number is D-156. Numbers never used for a decision: D-054, D-055, 
 | [D-108](D-108-client-logins-taq-25-design-pr-5.md) | Client logins (TAQ-25, design PR 5) | Accepted | 2026-12-08 | amended by [D-109](D-109-no-employee-id-numbers-in-any-monthly-recap-taq-25.md), [D-113](D-113-client-companies-web-screens-and-the-login-page-realm-leak.md) |
 | [D-109](D-109-no-employee-id-numbers-in-any-monthly-recap-taq-25.md) | No employee ID numbers in any monthly recap (TAQ-25) | Accepted | 2026-12-08 | amends [D-108](D-108-client-logins-taq-25-design-pr-5.md) |
 | [D-110](D-110-a-deactivation-never-cuts-off-the-sos-of-a-running-shift.md) | A deactivation never cuts off the SOS of a running shift (TAQ-66) | Accepted | 2026-12-09 |  |
-| [D-112](D-112-owner-answers-on-taq-37-part-2-supersedes-d-111.md) | Owner answers on TAQ-37 part 2 (supersedes D-111) | Accepted | 2026-12-09 |  |
+| [D-111](D-111-no-web-trigger-for-update-or-restore-taq-37-part-2-never.md) | No web trigger for update or restore (TAQ-37 part 2; never merged, superseded by D-112) | Superseded | 2026-12-09 | superseded by [D-112](D-112-owner-answers-on-taq-37-part-2-supersedes-d-111.md) |
+| [D-112](D-112-owner-answers-on-taq-37-part-2-supersedes-d-111.md) | Owner answers on TAQ-37 part 2 (supersedes D-111) | Accepted | 2026-12-09 | supersedes [D-111](D-111-no-web-trigger-for-update-or-restore-taq-37-part-2-never.md) |
 | [D-113](D-113-client-companies-web-screens-and-the-login-page-realm-leak.md) | Client companies: web screens and the login-page realm leak fix (TAQ-25, design PR 6) | Accepted | 2026-12-09 | amends [D-108](D-108-client-logins-taq-25-design-pr-5.md) |
 | [D-114](D-114-host-agent-architecture-for-web-triggered-updates-taq-37.md) | Host-agent architecture for web-triggered updates (TAQ-37 Part 2) | Accepted | 2026-12-09 | amended by [D-118](D-118-system-update-api-with-platform-admin-fresh-otp-gate-file.md), [D-120](D-120-host-agent-ipc-uses-pinned-gid-10100-garda-api-shared.md) |
 | [D-115](D-115-release-images-cosign-keyless-signatures-fail-closed-verify.md) | Release images: cosign keyless signatures + fail-closed verify by the host-agent (TAQ-37 Part 2) | Accepted | 2026-12-09 |  |
@@ -131,6 +136,7 @@ The next free number is D-156. Numbers never used for a decision: D-054, D-055, 
 | [D-120](D-120-host-agent-ipc-uses-pinned-gid-10100-garda-api-shared.md) | Host-agent IPC uses pinned GID 10100 (`garda-api`) shared between the API container's `app` user and the `garda-host-agent` system user; `/srv/garda-agent/{requests,results}` are mode 2770 SGID (TAQ-37 Part 2) | Accepted | 2026-12-10 | amends [D-114](D-114-host-agent-architecture-for-web-triggered-updates-taq-37.md) |
 | [D-121](D-121-tablet-night-watch-graphite-brand-v1-1-as-an-example-on.md) | Tablet: Night Watch · Graphite brand (v1.1) as an example on lock, home, patrol and SOS | Accepted | 2026-12-08 |  |
 | [D-122](D-122-tablet-night-desk-layout-on-lock-pin-home-and-patrol-running.md) | Tablet: Night Desk layout on lock/PIN, home and patrol running | Accepted | 2026-12-10 |  |
+| [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) | Live SMTP and WhatsApp delivery smoke in CI, gated on secrets (TAQ-7) | Accepted | 2026-12-11 |  |
 | [D-124](D-124-go-toolchain-bumped-to-1-26-12-golang-org-x-net-to-v0-64-0.md) | Go toolchain bumped to 1.26.12, golang.org/x/net to v0.64.0 (stdlib CVE sweep) | Accepted | 2026-12-11 |  |
 | [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md) | Public cert path: private CA only, no public/ACME cert in the shipped product ([TAQ-67](https://linear.app/taqyudin/issue/TAQ-67)) | Accepted | 2026-12-11 |  |
 | [D-126](D-126-licence-enforcement-model-trust-based-license-only-taq-68.md) | Licence enforcement model: trust-based, LICENSE only ([TAQ-68](https://linear.app/taqyudin/issue/TAQ-68)) | Accepted | 2026-12-11 |  |
@@ -162,3 +168,4 @@ The next free number is D-156. Numbers never used for a decision: D-054, D-055, 
 | [D-153](D-153-the-tablet-sends-the-documented-health-beacon-taq-94-pr-5.md) | The tablet sends the documented health beacon (TAQ-94 PR 5) | Accepted | 2026-12-19 |  |
 | [D-154](D-154-every-prometheus-alert-has-a-catalogue-section-and-a.md) | Every Prometheus alert has a catalogue section and a runbook_url to it (TAQ-115) | Accepted | 2026-12-19 |  |
 | [D-155](D-155-per-kind-outbox-rules-live-in-an-outboxpolicy-registered-by.md) | Per-kind outbox rules live in an OutboxPolicy registered by the feature layer (TAQ-95) | Accepted | 2026-12-19 |  |
+| [D-156](D-156-chain-verification-runs-hourly-per-site-slos-are-api-99-5.md) | Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability) | Accepted | 2026-12-19 |  |
