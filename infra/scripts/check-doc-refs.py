@@ -2,8 +2,8 @@
 """Fail if tracked text cites a decision or a doc that does not exist (TAQ-114).
 
 Three checks over tracked md/go/ts/tsx/dart/yml files:
-- every D-NNN cited has a `### D-NNN` heading in DECISIONS.md;
-- every relative path to a .md file exists: markdown link targets resolve from
+- every D-NNN cited has a file docs/decisions/D-NNN-<slug>.md (TAQ-113);
+- every relative path to a .md file exists: markdown link targets (in .md files) resolve from
   the citing file's directory, bare paths such as docs/runbook.md from the repo
   root or the citing file's directory (bare paths need a `/` and an existing
   first directory; a lone README.md is ambiguous and skipped);
@@ -18,8 +18,9 @@ import sys
 from urllib.parse import unquote
 
 GLOBS = ["*.md", "*.go", "*.ts", "*.tsx", "*.dart", "*.yml", "*.yaml"]
-DECISIONS = "DECISIONS.md"
-DEFINED = re.compile(r"^#{2,4} D-(\d{3})\b", re.M)
+DECISIONS = "docs/decisions"
+INDEX = DECISIONS + "/README.md"  # generated; names the next free and unused numbers on purpose
+DEFINED = re.compile(r"^docs/decisions/D-(\d{3})-[^/]+\.md$")
 CITED = re.compile(r"(?<![\w-])D-(\d{3})(?!\d)")
 LINK = re.compile(r"\]\(<?([^()\s<>]+)>?(?:\s+\"[^\"]*\")?\)")
 BARE = re.compile(r"(?<![\w./#-])((?:\.\.?/)*[\w.-]+(?:/[\w.-]+)*/[\w.-]+\.md)(?![\w/])")
@@ -52,17 +53,18 @@ def slugs(path, cache={}):
 
 def check(name, text, defined, tracked, dirs):
     base = posixpath.dirname(name)
+    is_md = name.endswith(".md")  # in code, "[x](y.md)" is usually a string fixture, not a link
 
     def resolve(path):  # repo-relative, case-exact like the Linux CI checkout
         return posixpath.normpath(posixpath.join(base, path))
 
     errs = []
     for n, line in enumerate(text.splitlines(), 1):
-        for d in CITED.findall(line):
+        for d in CITED.findall(line) if name != INDEX else ():
             if d not in defined:
-                errs.append(f"{name}:{n}: D-{d} is cited but has no heading in {DECISIONS}")
+                errs.append(f"{name}:{n}: D-{d} is cited but has no file in {DECISIONS}/")
         link_targets = set()
-        for target in LINK.findall(line):
+        for target in LINK.findall(line) if is_md else ():
             if "://" in target or target.startswith("mailto:"):
                 continue
             path, _, anchor = unquote(target).partition("#")
@@ -92,9 +94,8 @@ def git_files(*globs):
 
 
 def main():
-    with open(DECISIONS, encoding="utf-8") as f:
-        defined = set(DEFINED.findall(f.read()))
     tracked = set(git_files())
+    defined = {m.group(1) for f in tracked if (m := DEFINED.match(f))}
     dirs = {posixpath.dirname(f) for f in tracked} | {"."}
     dirs |= {d.rsplit("/", i)[0] for d in list(dirs) for i in range(d.count("/") + 1)}
     errs = []

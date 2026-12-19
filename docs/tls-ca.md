@@ -3,7 +3,7 @@
 GARDA ships with a **private certificate authority**, not a public one from a CA
 like Let's Encrypt. The installer generates `ca.pem` on the server, signs the
 nginx server certificate from it, and expects every tablet and every operator
-PC to trust that one `ca.pem`. See [DECISIONS.md](../DECISIONS.md) → D-125 for
+PC to trust that one `ca.pem`. See [D-125](decisions/D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md) for
 why.
 
 For a public ACME certificate instead, see

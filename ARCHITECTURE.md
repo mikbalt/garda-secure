@@ -1,7 +1,7 @@
 # Architecture
 
 One page to orient a new developer. The reasons behind each choice are in
-[DECISIONS.md](DECISIONS.md); the HTTP contract is [docs/api.md](docs/api.md).
+[docs/decisions/](docs/decisions/README.md); the HTTP contract is [docs/api.md](docs/api.md).
 
 ## Parts
 
