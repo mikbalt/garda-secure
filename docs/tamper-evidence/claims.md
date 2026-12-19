@@ -1,7 +1,7 @@
 ﻿# Claims table for sales (TAQ-23)
 
 Each claim in [explainer.md](explainer.md) / [explainer.id.md](explainer.id.md) has an id here, with the evidence in the repo
-and the wording to use or avoid. Evidence = decision numbers in [DECISIONS.md](../../DECISIONS.md) and test names (Go, under
+and the wording to use or avoid. Evidence = decision numbers in [docs/decisions/](../decisions/README.md) and test names (Go, under
 `backend/`). A claim without evidence does not belong in the explainer; if a test is renamed, update this file.
 Short names: `fieldauth/`, `service/`, `proofpack/` = `backend/internal/<name>`; `cmd/garda-verify` = `backend/cmd/garda-verify`; `integration/` = `backend/internal/integration` (needs `-tags integration`), `chainproof/` = `backend/internal/chainproof`.
 
