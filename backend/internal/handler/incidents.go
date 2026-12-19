@@ -60,7 +60,7 @@ func (h *Handler) incidentFilter(c *fiber.Ctx) (*model.Site, repository.Incident
 func (h *Handler) listIncidents(c *fiber.Ctx) error {
 	_, f, err := h.incidentFilter(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return h.listIncidentsPage(c, f)
 }
@@ -70,15 +70,15 @@ func (h *Handler) listIncidents(c *fiber.Ctx) error {
 func (h *Handler) listIncidentsPage(c *fiber.Ctx, f repository.IncidentFilter) error {
 	page, err := pageParams(c, 1000, 1000)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	total, err := repository.CountIncidents(c.Context(), h.DB, f)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListIncidents(c.Context(), h.DB, f, page)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(rows, clientIncident)
@@ -91,14 +91,14 @@ func (h *Handler) listIncidentsPage(c *fiber.Ctx, f repository.IncidentFilter) e
 func (h *Handler) getIncident(c *fiber.Ctx) error {
 	inc, err := repository.GetIncident(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, inc.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	amendments, err := repository.ListAmendments(c.Context(), h.DB, inc.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guardName := ""
 	if g, err := repository.GetGuard(c.Context(), h.DB, inc.GuardID); err == nil {
@@ -128,45 +128,45 @@ func (h *Handler) createIncident(c *fiber.Ctx) error {
 		GPSLng          *float64   `json:"gps_lng"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckGPS(b.GPSLat, b.GPSLng); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Type = strings.TrimSpace(strings.ToLower(b.Type))
 	if b.Type == "" {
-		return h.fail(c, service.BadRequest("type_required", "type (category) is required"))
+		return service.BadRequest("type_required", "type (category) is required")
 	}
 	if err := service.CheckLengths(service.S("type", b.Type, service.MaxShortText),
 		service.F("description", b.Description, service.MaxDescription),
 		service.F("location", b.Location, service.MaxLocation)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.Severity == "" {
 		b.Severity = "low"
 	}
 	if !slices.Contains(severities, b.Severity) {
-		return h.fail(c, service.BadRequest("invalid_severity", "severity must be low, medium, high or critical"))
+		return service.BadRequest("invalid_severity", "severity must be low, medium, high or critical")
 	}
 	if b.PhotoObjectKeys == nil {
 		b.PhotoObjectKeys = []string{}
 	}
 	if len(b.PhotoObjectKeys) > service.MaxIncidentPhotos {
-		return h.fail(c, service.BadRequest("too_many_photos", "at most %d photos per incident", service.MaxIncidentPhotos))
+		return service.BadRequest("too_many_photos", "at most %d photos per incident", service.MaxIncidentPhotos)
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckIncidentKeys(b.PhotoObjectKeys, site.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	at, err := service.ClientTime(b.OccurredAt)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guard := middleware.GetGuard(c)
 	var inc *model.Incident
@@ -208,7 +208,7 @@ func (h *Handler) createIncident(c *fiber.Ctx) error {
 		return events, nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return created(c, isNew, inc)
 }
@@ -217,23 +217,23 @@ func (h *Handler) createIncident(c *fiber.Ctx) error {
 func (h *Handler) updateIncidentStatus(c *fiber.Ctx) error {
 	inc, err := repository.GetIncident(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, inc.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Status string `json:"status"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !slices.Contains(workflowState, b.Status) {
-		return h.fail(c, service.BadRequest("invalid_status", "status must be open, in_progress or resolved"))
+		return service.BadRequest("invalid_status", "status must be open, in_progress or resolved")
 	}
 	out, err := repository.UpdateIncidentStatus(c.Context(), h.DB, inc.ID, b.Status)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -243,48 +243,48 @@ func (h *Handler) updateIncidentStatus(c *fiber.Ctx) error {
 func (h *Handler) amendIncident(c *fiber.Ctx) error {
 	inc, err := repository.GetIncident(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, inc.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Changes map[string]string `json:"changes"`
 		Reason  string            `json:"reason"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if strings.TrimSpace(b.Reason) == "" {
-		return h.fail(c, service.BadRequest("reason_required", "a reason is required"))
+		return service.BadRequest("reason_required", "a reason is required")
 	}
 	if len(b.Changes) == 0 {
-		return h.fail(c, service.BadRequest("changes_required", "no changes given"))
+		return service.BadRequest("changes_required", "no changes given")
 	}
 	if err := service.CheckLengths(service.S("reason", b.Reason, service.MaxReason)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	amendMax := map[string]int{"type": service.MaxShortText, "description": service.MaxDescription, "location": service.MaxLocation}
 	for k, v := range b.Changes {
 		if max, ok := amendMax[k]; ok {
 			if err := service.CheckLengths(service.S("changes."+k, v, max)); err != nil {
-				return h.fail(c, err)
+				return err
 			}
 		}
 		switch k {
 		case "type", "description", "location":
 		case "severity":
 			if !slices.Contains(severities, v) {
-				return h.fail(c, service.BadRequest("invalid_severity", "invalid severity"))
+				return service.BadRequest("invalid_severity", "invalid severity")
 			}
 		default:
-			return h.fail(c, service.BadRequest("invalid_field", "field %q cannot be amended", k))
+			return service.BadRequest("invalid_field", "field %q cannot be amended", k)
 		}
 	}
 	raw, _ := json.Marshal(b.Changes)
 	a, err := repository.CreateAmendment(c.Context(), h.DB, inc.ID, raw, strings.TrimSpace(b.Reason), actor(c))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(a)
 }
@@ -294,15 +294,15 @@ func (h *Handler) amendIncident(c *fiber.Ctx) error {
 func (h *Handler) listSos(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	page, err := pageParams(c, 200, 500)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, total, err := repository.ListSosAlertsPage(c.Context(), h.DB, site.ID, c.Query("unack_only") == "true", page)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	setPageHeaders(c, total, page.Offset, len(rows))
 	return c.JSON(rows)
@@ -318,18 +318,18 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 		GPSLng  *float64   `json:"gps_lng"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	at, err := service.ClientTime(b.FiredAt)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guard := middleware.GetGuard(c)
 	// Retries of a known alert are never throttled; new alerts are limited
@@ -369,7 +369,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 		}}, nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return created(c, isNew, alert)
 }
@@ -388,14 +388,14 @@ func (h *Handler) sosExists(c *fiber.Ctx, id string) bool {
 func (h *Handler) acknowledgeSos(c *fiber.Ctx) error {
 	alert, err := repository.GetSosAlert(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, alert.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	g := middleware.GetGuard(c)
 	if g != nil && g.Role != "supervisor" {
-		return h.fail(c, service.Forbidden("supervisor_only", "only a supervisor can acknowledge SOS alerts"))
+		return service.Forbidden("supervisor_only", "only a supervisor can acknowledge SOS alerts")
 	}
 	by := actor(c)
 	if g != nil {
@@ -426,7 +426,7 @@ func (h *Handler) acknowledgeSos(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.Notifier.Wake(ctx, staged)
 	return c.JSON(out)
@@ -437,15 +437,15 @@ func (h *Handler) acknowledgeSos(c *fiber.Ctx) error {
 func (h *Handler) listDefects(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	page, err := pageParams(c, 500, 1000)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, total, err := repository.ListDefects(c.Context(), h.DB, site.ID, c.Query("status"), page)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	setPageHeaders(c, total, page.Offset, len(rows))
 	return c.JSON(rows)
@@ -462,29 +462,29 @@ func (h *Handler) createDefect(c *fiber.Ctx) error {
 		ReportedAt     *time.Time `json:"reported_at"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if deref(b.DefectType) == "" {
-		return h.fail(c, service.BadRequest("defect_type_required", "defect_type is required"))
+		return service.BadRequest("defect_type_required", "defect_type is required")
 	}
 	if err := service.CheckLengths(service.F("defect_type", b.DefectType, service.MaxShortText),
 		service.F("location", b.Location, service.MaxLocation),
 		service.F("description", b.Description, service.MaxDescription)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckObjectKey(b.PhotoObjectKey, site.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	at, err := service.ClientTime(b.ReportedAt)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guard := middleware.GetGuard(c)
 	var d *model.DefectReport
@@ -515,7 +515,7 @@ func (h *Handler) createDefect(c *fiber.Ctx) error {
 		}}, nil
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return created(c, isNew, d)
 }
@@ -524,23 +524,23 @@ func (h *Handler) createDefect(c *fiber.Ctx) error {
 func (h *Handler) updateDefectStatus(c *fiber.Ctx) error {
 	d, err := repository.GetDefect(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, d.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Status string `json:"status"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !slices.Contains(workflowState, b.Status) {
-		return h.fail(c, service.BadRequest("invalid_status", "status must be open, in_progress or resolved"))
+		return service.BadRequest("invalid_status", "status must be open, in_progress or resolved")
 	}
 	out, err := repository.UpdateDefectStatus(c.Context(), h.DB, d.ID, b.Status)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -550,19 +550,19 @@ func (h *Handler) updateDefectStatus(c *fiber.Ctx) error {
 func (h *Handler) listVisitors(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), site.Location(), 92)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	page, err := pageParams(c, 1000, 1000)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, total, err := repository.ListVisitors(c.Context(), h.DB, site.ID, from, to, page)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for i := range rows {
 		h.visitorOut(&rows[i], false)
@@ -585,36 +585,36 @@ func (h *Handler) createVisitor(c *fiber.Ctx) error {
 		PhotoObjectKey *string    `json:"photo_object_key"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.VisitorName = strings.TrimSpace(b.VisitorName)
 	if b.VisitorName == "" {
-		return h.fail(c, service.BadRequest("visitor_name_required", "visitor_name is required"))
+		return service.BadRequest("visitor_name_required", "visitor_name is required")
 	}
 	if err := service.CheckLengths(service.S("visitor_name", b.VisitorName, service.MaxName),
 		service.F("id_type", b.IDType, service.MaxShortText), service.F("id_number", b.IDNumber, service.MaxIdentifier),
 		service.F("plate", b.Plate, service.MaxIdentifier), service.F("host_name", b.HostName, service.MaxName),
 		service.F("purpose", b.Purpose, service.MaxReason)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckObjectKey(b.PhotoObjectKey, site.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	entry, err := service.ClientTime(b.EntryAt)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guard := middleware.GetGuard(c)
 	idNumber, err := h.sealIDNumber(nilIfEmpty(b.IDNumber)) // encrypted at rest (BE-S9)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	v, isNew, err := repository.CreateVisitor(c.Context(), h.DB, model.VisitorLog{
 		SiteID: site.ID, GuardID: guard.ID, DeviceID: deviceID(c), VisitorName: b.VisitorName,
@@ -623,10 +623,10 @@ func (h *Handler) createVisitor(c *fiber.Ctx) error {
 		PhotoObjectKey: nilIfEmpty(b.PhotoObjectKey), Flags: service.GuardFlags(middleware.GetGuardAuth(c), entry),
 	}, nilIfEmpty(b.ID))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckReplay(v, isNew, site.ID, guard.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.visitorOut(v, false)
 	return created(c, isNew, v)
@@ -636,29 +636,29 @@ func (h *Handler) createVisitor(c *fiber.Ctx) error {
 func (h *Handler) visitorExit(c *fiber.Ctx) error {
 	v, err := repository.GetVisitor(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, v.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		ExitAt *time.Time `json:"exit_at"`
 	}
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	at, err := service.ClientTime(b.ExitAt)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if v.EntryAt != nil && at.Before(*v.EntryAt) {
-		return h.fail(c, service.BadRequest("exit_before_entry", "exit time is before entry time"))
+		return service.BadRequest("exit_before_entry", "exit time is before entry time")
 	}
 	out, err := repository.SetVisitorExit(c.Context(), h.DB, v.ID, at)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.visitorOut(out, false)
 	return c.JSON(out)

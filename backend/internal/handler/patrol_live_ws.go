@@ -24,11 +24,11 @@ func (h *Handler) wsTicket(c *fiber.Ctx) error {
 		SiteID string `json:"site_id"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{"ticket": h.Live.IssueTicket(site.ID), "expires_in": int(livehub.TicketTTL / time.Second)})
 }

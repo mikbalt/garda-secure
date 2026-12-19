@@ -49,10 +49,10 @@ func narrowGuard(g *model.Guard, view map[string]bool) bool {
 func (h *Handler) sendGuard(c *fiber.Ctx, g *model.Guard) error {
 	view, err := h.siteView(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !narrowGuard(g, view) {
-		return h.fail(c, repository.ErrNotFound)
+		return repository.ErrNotFound
 	}
 	return c.JSON(g)
 }
@@ -82,18 +82,18 @@ func (h *Handler) listGuards(c *fiber.Ctx) error {
 	if siteID := c.Query("site_id"); siteID != "" {
 		site, serr := h.siteFor(c, siteID)
 		if serr != nil {
-			return h.fail(c, serr)
+			return serr
 		}
 		guards, err = repository.ListGuardsBySite(c.Context(), h.DB, site.ID)
 	} else {
 		guards, err = repository.ListGuards(c.Context(), h.DB, scopeOf(c))
 	}
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	view, err := h.siteView(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for i := range guards {
 		narrowGuard(&guards[i], view)
@@ -104,7 +104,7 @@ func (h *Handler) listGuards(c *fiber.Ctx) error {
 func (h *Handler) getGuard(c *fiber.Ctx) error {
 	g, err := repository.GetGuard(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return h.sendGuard(c, g)
 }
@@ -196,21 +196,21 @@ func leaveSites(ctx context.Context, tx pgx.Tx, before, after *model.Guard) erro
 func (h *Handler) putGuardSites(c *fiber.Ctx) error {
 	g, err := h.guardFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, g)
 	var b struct {
 		SiteIDs []string `json:"site_ids"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if b.SiteIDs == nil {
-		return h.fail(c, service.BadRequest("site_ids_required", "site_ids is required (may be empty)"))
+		return service.BadRequest("site_ids_required", "site_ids is required (may be empty)")
 	}
 	p, err := h.placementsFor(c, b.SiteIDs)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 
 	ctx := c.Context()
@@ -229,7 +229,7 @@ func (h *Handler) putGuardSites(c *fiber.Ctx) error {
 		return leaveSites(ctx, tx, before, out)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	syncSites(c, append(before.SiteIDs, out.SiteIDs...))
 	return h.sendGuard(c, out)

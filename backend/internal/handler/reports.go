@@ -20,20 +20,20 @@ import (
 func (h *Handler) reportDailyAttendance(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	from, to, err := service.DayRange(c.Query("date"), loc)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.DailyAttendance(c.Context(), h.DB, site.ID, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(rows, clientAttendance)
@@ -71,20 +71,20 @@ func (h *Handler) reportDailyAttendance(c *fiber.Ctx) error {
 func (h *Handler) reportMonthlyRecap(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	from, to, err := service.MonthRange(c.Query("month"), loc)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.MonthlyRecap(c.Context(), h.DB, site.ID, loc, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if hidesEmployeeIDs(c) {
 		for i := range rows {
@@ -96,7 +96,7 @@ func (h *Handler) reportMonthlyRecap(c *fiber.Ctx) error {
 	if format == "" {
 		compliance, err := repository.PatrolComplianceTotals(c.Context(), h.DB, site.ID, from, to)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		return c.JSON(fiber.Map{"site_id": site.ID, "month": month, "rows": rows, "totals": totals, "patrol_compliance": compliance})
 	}
@@ -158,20 +158,20 @@ func monthlyRecapCells(name string, employeeID *string, c repository.RecapCounts
 func (h *Handler) reportPatrolSessions(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), loc, 92)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.SessionSummaries(c.Context(), h.DB, site.ID, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(rows, clientSessionRow)
@@ -214,25 +214,25 @@ func (h *Handler) reportPatrolSessions(c *fiber.Ctx) error {
 func (h *Handler) reportIncidents(c *fiber.Ctx) error {
 	site, f, err := h.incidentFilter(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, true)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if format == "" {
 		return h.listIncidentsPage(c, f)
 	}
 	total, err := repository.CountIncidents(c.Context(), h.DB, f)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := checkExportSize(format, total); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListIncidents(c.Context(), h.DB, f, repository.Page{})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	filters := [][2]string{{"Site", site.Name}}
@@ -306,20 +306,20 @@ func originalValues(typ, severity, description, location *string) string {
 func (h *Handler) reportGuardKPI(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	format, err := exportFormat(c, false)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), loc, 366)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.GuardKPIs(c.Context(), h.DB, site.ID, loc, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if format == "" {
 		return c.JSON(fiber.Map{"site_id": site.ID, "rows": rows})
@@ -351,17 +351,17 @@ func (h *Handler) reportGuardKPI(c *fiber.Ctx) error {
 func (h *Handler) dashboardSummary(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	loc := site.Location()
 	dayFrom, dayTo, err := service.DayRange("", loc)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	weekFrom := dayFrom.In(loc).AddDate(0, 0, -6).UTC()
 	sum, err := repository.GetDashboardSummary(c.Context(), h.DB, site.ID, dayFrom, dayTo, weekFrom, loc.String())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		*sum = clientSummary(*sum)

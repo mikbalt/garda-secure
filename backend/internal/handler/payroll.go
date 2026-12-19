@@ -42,14 +42,14 @@ type payrollRuleUpdateBody struct {
 func (h *Handler) listPayrollRules(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if site.ClientOrgID == nil {
 		return c.JSON([]model.PayrollRule{})
 	}
 	rules, err := repository.ListPayrollRulesForClient(c.Context(), h.DB, *site.ClientOrgID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rules)
 }
@@ -59,30 +59,30 @@ func (h *Handler) listPayrollRules(c *fiber.Ctx) error {
 func (h *Handler) createPayrollRule(c *fiber.Ctx) error {
 	var b payrollRuleBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if site.ClientOrgID == nil {
-		return h.fail(c, service.BadRequest("site_without_client", "the location has no client company, so payroll rules cannot be scoped to it"))
+		return service.BadRequest("site_without_client", "the location has no client company, so payroll rules cannot be scoped to it")
 	}
 	kind := payroll.RuleKind(b.RuleKind)
 	if !payroll.ValidKind(b.RuleKind) {
-		return h.fail(c, service.BadRequest("payroll_rule_kind", "unknown rule_kind").WithField("rule_kind"))
+		return service.BadRequest("payroll_rule_kind", "unknown rule_kind").WithField("rule_kind")
 	}
 	_, normParams, err := payroll.ParseParams(kind, b.Params)
 	if err != nil {
-		return h.fail(c, service.BadRequest("payroll_params", "%s", err.Error()).WithField("params"))
+		return service.BadRequest("payroll_params", "%s", err.Error()).WithField("params")
 	}
 	siteCol, groupCol, err := scopeColumns(b.Scope, site.ID, b.GuardGroupID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	validFrom, validTo, err := parseValidity(b.ValidFrom, b.ValidTo)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	p := middleware.GetPrincipal(c)
 	row := model.PayrollRule{
@@ -98,7 +98,7 @@ func (h *Handler) createPayrollRule(c *fiber.Ctx) error {
 	}
 	out, err := repository.InsertPayrollRule(c.Context(), h.DB, row)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(out)
 }
@@ -108,24 +108,24 @@ func (h *Handler) createPayrollRule(c *fiber.Ctx) error {
 func (h *Handler) updatePayrollRule(c *fiber.Ctx) error {
 	cur, err := h.loadRuleForCaller(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b payrollRuleUpdateBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	_, normParams, err := payroll.ParseParams(payroll.RuleKind(cur.RuleKind), b.Params)
 	if err != nil {
-		return h.fail(c, service.BadRequest("payroll_params", "%s", err.Error()).WithField("params"))
+		return service.BadRequest("payroll_params", "%s", err.Error()).WithField("params")
 	}
 	validFrom, validTo, err := parseValidity(b.ValidFrom, b.ValidTo)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, cur)
 	out, err := repository.UpdatePayrollRule(c.Context(), h.DB, cur.ID, normParams, validFrom, validTo)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -135,11 +135,11 @@ func (h *Handler) updatePayrollRule(c *fiber.Ctx) error {
 func (h *Handler) deletePayrollRule(c *fiber.Ctx) error {
 	cur, err := h.loadRuleForCaller(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, cur)
 	if err := repository.DeletePayrollRule(c.Context(), h.DB, cur.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }

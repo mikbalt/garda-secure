@@ -24,34 +24,34 @@ func (h *Handler) overridePayroll(c *fiber.Ctx) error {
 		AfterLines []payroll.PayrollLine `json:"after_lines"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	b.Reason = strings.TrimSpace(b.Reason)
 	if b.Reason == "" {
-		return h.fail(c, service.BadRequest("reason_required", "a reason is required").WithField("reason"))
+		return service.BadRequest("reason_required", "a reason is required").WithField("reason")
 	}
 	if err := service.CheckLengths(service.S("reason", b.Reason, service.MaxReason)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
-	run, err := repository.GetRecapRun(ctx, h.DB, b.RecapRunID) // a malformed id is a 404 (h.fail)
+	run, err := repository.GetRecapRun(ctx, h.DB, b.RecapRunID) // a malformed id is a 404 (renderError)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, run.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if site.ClientOrgID == nil {
-		return h.fail(c, service.BadRequest("site_without_client", "site has no client, payroll is not defined"))
+		return service.BadRequest("site_without_client", "site has no client, payroll is not defined")
 	}
 	period := run.PeriodMonth.Format("2006-01")
 	_, end, err := service.MonthRange(period, site.Location())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if end.After(service.Now()) {
-		return h.fail(c, service.Conflict("payroll_period_open", "the month has not ended yet, so it cannot be corrected"))
+		return service.Conflict("payroll_period_open", "the month has not ended yet, so it cannot be corrected")
 	}
 
 	overrideID := uuid.NewString()
@@ -89,7 +89,7 @@ func (h *Handler) overridePayroll(c *fiber.Ctx) error {
 		}, newHash)
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"recap_run_id": run.ID, "new_totals_hash": newHash, "override_id": overrideID,
