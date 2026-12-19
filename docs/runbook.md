@@ -1603,7 +1603,8 @@ Metric contract with the backend (alert rules and dashboards depend on it):
   `sp_backup_last_success_timestamp_seconds` (0 = no successful backup yet),
   `sp_push_sent_total{kind=webpush|fcm,event,result=sent|retry|failed|gone}`
   (push is not counted in `sp_notifications_total`; the API exports it for test pushes),
-  `sp_chain_verify_runs_total{realm}`, `sp_chain_break_detected{realm}` (1 = the last hourly
+  `sp_chain_verify_runs_total{realm,source=scheduled|online|proofpack,result=valid|unproven|broken|error}`
+  (only `scheduled` is counted so far), `sp_chain_break_detected{realm}` (1 = the last hourly
   `chain_verify` found a break in a site of the realm; which site and record is in the app's
   Audit page, never in metrics or logs), `sp_chain_last_verified_timestamp_seconds{realm}`
   (last run in which every site of the realm verified).

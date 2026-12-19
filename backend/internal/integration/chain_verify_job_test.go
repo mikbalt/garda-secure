@@ -5,6 +5,7 @@ package integration
 import (
 	"bytes"
 	"context"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -51,29 +52,50 @@ func TestChainVerifyJobReportsBreaksByRealmOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]float64{} // "metric realm" -> value
+	// Label names per metric (Gather sorts them); source and result are closed enums.
+	wantLabels := map[string]string{
+		"sp_chain_verify_runs_total":               "realm,result,source",
+		"sp_chain_break_detected":                  "realm",
+		"sp_chain_last_verified_timestamp_seconds": "realm",
+	}
+	results := map[string]bool{"valid": true, "unproven": true, "broken": true, "error": true}
+	// No label value may look like chain content: a uuid (site, guard, record), a hex hash or a bare seq.
+	content := regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-|^[0-9a-f]{16,}$|^[0-9]+$`)
+	got := map[string]float64{} // "metric label=value ..." -> value
 	for _, f := range families {
 		for _, m := range f.GetMetric() {
-			l := m.GetLabel()
-			if len(l) != 1 || l[0].GetName() != "realm" {
-				t.Fatalf("%s has labels %v, want realm only", f.GetName(), l)
+			var names []string
+			key := f.GetName()
+			for _, l := range m.GetLabel() {
+				names = append(names, l.GetName())
+				key += " " + l.GetName() + "=" + l.GetValue()
+				if content.MatchString(l.GetValue()) ||
+					(l.GetName() == "source" && l.GetValue() != "scheduled") ||
+					(l.GetName() == "result" && !results[l.GetValue()]) {
+					t.Errorf("%s: label %s=%q is not allowed", f.GetName(), l.GetName(), l.GetValue())
+				}
 			}
-			got[f.GetName()+" "+l[0].GetValue()] = m.GetGauge().GetValue() + m.GetCounter().GetValue()
+			if n := strings.Join(names, ","); n != wantLabels[f.GetName()] {
+				t.Fatalf("%s has labels %s, want %s", f.GetName(), n, wantLabels[f.GetName()])
+			}
+			got[key] = m.GetGauge().GetValue() + m.GetCounter().GetValue()
 		}
 	}
 	for key, want := range map[string]float64{
-		"sp_chain_verify_runs_total cv-good": 1, "sp_chain_verify_runs_total cv-bad": 1, "sp_chain_verify_runs_total cv-fresh": 1,
-		"sp_chain_break_detected cv-good": 0, "sp_chain_break_detected cv-bad": 1, "sp_chain_break_detected cv-fresh": 0,
+		"sp_chain_verify_runs_total realm=cv-good result=valid source=scheduled":     1,
+		"sp_chain_verify_runs_total realm=cv-bad result=broken source=scheduled":     1,
+		"sp_chain_verify_runs_total realm=cv-fresh result=unproven source=scheduled": 1,
+		"sp_chain_break_detected realm=cv-good":                                      0, "sp_chain_break_detected realm=cv-bad": 1, "sp_chain_break_detected realm=cv-fresh": 0,
 	} {
 		if v, ok := got[key]; !ok || v != want {
 			t.Errorf("%s = %v (present %v), want %v", key, v, ok, want)
 		}
 	}
-	if got["sp_chain_last_verified_timestamp_seconds cv-good"] <= 0 {
+	if got["sp_chain_last_verified_timestamp_seconds realm=cv-good"] <= 0 {
 		t.Error("last verified not set for the intact realm")
 	}
 	for _, realm := range []string{"cv-bad", "cv-fresh"} {
-		if _, ok := got["sp_chain_last_verified_timestamp_seconds "+realm]; ok {
+		if _, ok := got["sp_chain_last_verified_timestamp_seconds realm="+realm]; ok {
 			t.Errorf("last verified set for %s, which did not verify", realm)
 		}
 	}

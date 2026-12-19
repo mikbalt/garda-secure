@@ -16,7 +16,7 @@ import (
 	"github.com/securepatrol/backend/internal/signer"
 )
 
-func TestVerifyChainsSetsRealmOnlyMetrics(t *testing.T) {
+func TestVerifyChainsSetsChainMetrics(t *testing.T) {
 	const tamperedID, unsignedID, downID = "11111111-0000-0000-0000-00000000dead", "22222222-0000-0000-0000-000000000000", "33333333-0000-0000-0000-000000000000"
 	realm := func(r string) *string { return &r }
 	sites := []model.Site{
@@ -56,31 +56,51 @@ func TestVerifyChainsSetsRealmOnlyMetrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]map[string]float64{} // metric -> realm -> value
+	// Every label is a closed enum: realm names and fixed words, so no hash,
+	// seq, site or guard id can reach Prometheus.
+	allowed := map[string]map[string]bool{
+		"realm":  {"acme": true, "globex": true, "initech": true, "umbrella": true, "none": true},
+		"source": {"scheduled": true},
+		"result": {"valid": true, "unproven": true, "broken": true, "error": true},
+	}
+	wantLabels := map[string]string{
+		"sp_chain_verify_runs_total":               "realm,result,source", // Gather sorts labels by name
+		"sp_chain_break_detected":                  "realm",
+		"sp_chain_last_verified_timestamp_seconds": "realm",
+	}
+	got := map[string]map[string]float64{} // metric -> label values joined by "," -> value
 	for _, f := range families {
 		got[f.GetName()] = map[string]float64{}
 		for _, m := range f.GetMetric() {
-			l := m.GetLabel()
-			if len(l) != 1 || l[0].GetName() != "realm" {
-				t.Errorf("%s has labels %v, want realm only", f.GetName(), l)
-				continue
+			var names, values []string
+			for _, l := range m.GetLabel() {
+				names, values = append(names, l.GetName()), append(values, l.GetValue())
+				if !allowed[l.GetName()][l.GetValue()] {
+					t.Errorf("%s has label %s=%q outside its closed set", f.GetName(), l.GetName(), l.GetValue())
+				}
 			}
-			v := m.GetGauge().GetValue() + m.GetCounter().GetValue()
-			got[f.GetName()][l[0].GetValue()] = v
+			if n := strings.Join(names, ","); n != wantLabels[f.GetName()] {
+				t.Errorf("%s has labels %s, want %s", f.GetName(), n, wantLabels[f.GetName()])
+			}
+			got[f.GetName()][strings.Join(values, ",")] = m.GetGauge().GetValue() + m.GetCounter().GetValue()
 		}
 	}
 	want := func(metric string, exp map[string]float64) {
 		t.Helper()
 		if len(got[metric]) != len(exp) {
-			t.Errorf("%s = %v, want realms %v", metric, got[metric], exp)
+			t.Errorf("%s = %v, want %v", metric, got[metric], exp)
 		}
-		for r, v := range exp {
-			if g, ok := got[metric][r]; !ok || g != v {
-				t.Errorf("%s{realm=%s} = %v (present %v), want %v", metric, r, g, ok, v)
+		for k, v := range exp {
+			if g, ok := got[metric][k]; !ok || g != v {
+				t.Errorf("%s{%s} = %v (present %v), want %v", metric, k, g, ok, v)
 			}
 		}
 	}
-	want("sp_chain_verify_runs_total", map[string]float64{"acme": 2, "globex": 2, "initech": 1, "umbrella": 1, "none": 1})
+	// Label values in name order: realm, result, source.
+	want("sp_chain_verify_runs_total", map[string]float64{
+		"acme,valid,scheduled": 2, "globex,broken,scheduled": 1, "globex,valid,scheduled": 1,
+		"initech,unproven,scheduled": 1, "umbrella,error,scheduled": 1, "none,valid,scheduled": 1,
+	})
 	// umbrella could not be checked: no break value is claimed for it.
 	want("sp_chain_break_detected", map[string]float64{"acme": 0, "globex": 1, "initech": 0, "none": 0})
 	// Only realms whose every site held get a last-verified time.

@@ -42,21 +42,22 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 			t = &tally{}
 			realms[realm] = t
 		}
-		metrics.ChainVerifyRuns.WithLabelValues(realm).Inc()
 		b, err := verifyChain(ctx, s.pool, sites[i].ID, nil, signer.VerifyOptions{})
+		result := "valid"
 		switch {
 		case err != nil:
-			t.failed = true
+			t.failed, result = true, "error"
 			if failed++; firstErr == nil {
 				firstErr = err
 			}
 		case b == nil:
 		case strings.HasPrefix(b.Reason, "signed head "+signer.StatusUnsigned):
 			// Entries but no signed head yet (new site, signer not running): not proven, not broken.
-			t.unproven = true
+			t.unproven, result = true, "unproven"
 		default:
-			t.broken = true
+			t.broken, result = true, "broken"
 		}
+		metrics.ChainVerifyRuns.WithLabelValues(realm, "scheduled", result).Inc()
 	}
 	now := float64(service.Now().Unix())
 	for realm, t := range realms {

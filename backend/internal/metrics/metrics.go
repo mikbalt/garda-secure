@@ -115,12 +115,14 @@ var (
 		Help: "Unix time the newest successful database backup finished (0 = none yet).",
 	})
 
-	// Chain verify metrics of the hourly chain_verify job. Label = the site's
-	// realm only: never a site, seq, hash or key (docs/observability.md §10).
+	// Chain verify metrics of the hourly chain_verify job. Labels = the site's
+	// realm and fixed enums: never a site, seq, hash or key
+	// (docs/observability.md §10). source = scheduled | online | proofpack
+	// (only the job counts today); result = valid | unproven | broken | error.
 	ChainVerifyRuns = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "sp_chain_verify_runs_total",
-		Help: "Scheduled chain verifications, one per site, by the site's realm.",
-	}, []string{"realm"})
+		Help: "Chain verifications, one per site, by the site's realm, source and result.",
+	}, []string{"realm", "source", "result"})
 	ChainBreakDetected = prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "sp_chain_break_detected",
 		Help: "1 while the last scheduled verify found a broken chain in a site of the realm.",
