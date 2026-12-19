@@ -52,6 +52,19 @@ type HeadSigner interface {
 	SignNow(ctx context.Context, siteID string) Outcome
 }
 
+// HeadSource returns the signer's own record of the newest head per site.
+type HeadSource interface {
+	LatestHeads(ctx context.Context) ([]SignedHead, error)
+}
+
+// latestHeadsFormat tags the body of GET /heads/latest.
+const latestHeadsFormat = "garda-latest-heads/v1"
+
+type latestHeadsBody struct {
+	Format string     `json:"format"`
+	Heads  []jsonHead `json:"heads"`
+}
+
 // ReuseWindow is how long a head signed for one export is reused for the next
 // export of the same site, so that a burst of exports does not make a signed
 // head each (the entries of those seconds may then still be an unsigned tail).
@@ -150,6 +163,63 @@ func (c *Client) ask(ctx context.Context, siteID string) Outcome {
 		return Outcome{Status: OutcomeRefused, Reason: ReasonError, Detail: "the signer's answer was not understood"}
 	}
 	return Outcome{Status: OutcomeSigned, Seq: h.Seq}
+}
+
+// LatestHeads fetches GET /heads/latest: the signer's own record of the newest
+// head per site. Every call is a fresh request (no SignNow caching). Heads are
+// not signature-checked here: Verify checks every Local head against the
+// keyring, so a forged head reads as broken. Errors carry no site or seq.
+func (c *Client) LatestHeads(ctx context.Context) ([]SignedHead, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/heads/latest", nil)
+	if err != nil {
+		return nil, errors.New("the signer address is not valid")
+	}
+	resp, err := c.http.Do(req) // #nosec G704 -- the address is the operator's SIGNER_URL
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("signer answered HTTP %d", resp.StatusCode)
+	}
+	var body latestHeadsBody
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&body); err != nil {
+		return nil, errors.New("the signer's answer was not understood")
+	}
+	if body.Format != latestHeadsFormat {
+		return nil, errors.New("the signer's answer has an unknown format")
+	}
+	heads := make([]SignedHead, 0, len(body.Heads))
+	for _, j := range body.Heads {
+		h, err := fromJSON(j)
+		if err != nil { // fromJSON names the seq: keep it out of the job's error
+			return nil, errors.New("the signer's answer holds a malformed head")
+		}
+		heads = append(heads, h)
+	}
+	return heads, nil
+}
+
+// LatestHeadsHandler serves GET /heads/latest: the newest head per site from the
+// signer's own record, older than grace. 503 until ready() is true.
+func LatestHeadsHandler(s *Signer, grace time.Duration, ready func() bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !ready() {
+			http.Error(w, "signer starting", http.StatusServiceUnavailable)
+			return
+		}
+		if err := s.ensureState(r.Context()); err != nil {
+			http.Error(w, "signer record cannot be read", http.StatusInternalServerError)
+			return
+		}
+		latest := s.State.Latest(s.Now().Add(-grace))
+		body := latestHeadsBody{Format: latestHeadsFormat, Heads: make([]jsonHead, 0, len(latest))}
+		for _, h := range latest {
+			body.Heads = append(body.Heads, toJSON(h))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(body)
+	}
 }
 
 // SignHandler serves POST /sign?site_id= for s: it signs the current head of

@@ -118,3 +118,94 @@ func TestVerifyChainsSetsChainMetrics(t *testing.T) {
 		}
 	}
 }
+
+type fakeHeads struct {
+	heads []signer.SignedHead
+	err   error
+}
+
+func (f fakeHeads) LatestHeads(context.Context) ([]signer.SignedHead, error) { return f.heads, f.err }
+
+// TAQ-118: the signer's record reaches Verify as opts.Local.
+func TestVerifyChainsPassesSignerRecord(t *testing.T) {
+	orig := verifyChain
+	t.Cleanup(func() { verifyChain = orig })
+	record := []signer.SignedHead{{SiteID: "s1", Seq: 7}, {SiteID: "s2", Seq: 3}}
+	var got []signer.SignedHead
+	verifyChain = func(_ context.Context, _ repository.DBTX, _ string, _ []string, opts signer.VerifyOptions) (*repository.ChainBreak, error) {
+		got = opts.Local
+		return nil, nil
+	}
+	s := &Scheduler{log: zerolog.Nop(), heads: fakeHeads{heads: record}}
+	if err := s.verifySites(context.Background(), []model.Site{{ID: "s1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Seq != 7 || got[1].Seq != 3 {
+		t.Errorf("opts.Local = %v, want the signer's record", got)
+	}
+}
+
+// TAQ-118: without the signer's record only a proven break can be reported;
+// every other site is an error and its realm keeps its previous gauge value.
+func TestVerifyChainsSignerRecordUnavailable(t *testing.T) {
+	realm := func(r string) *string { return &r }
+	sites := []model.Site{
+		{ID: "hard", KeycloakRealm: realm("acme")},
+		{ID: "clean", KeycloakRealm: realm("globex")},
+		{ID: "unsigned", KeycloakRealm: realm("initech")},
+	}
+	orig := verifyChain
+	t.Cleanup(func() { verifyChain = orig })
+	verifyChain = func(_ context.Context, _ repository.DBTX, site string, _ []string, _ signer.VerifyOptions) (*repository.ChainBreak, error) {
+		switch site {
+		case "hard":
+			return &repository.ChainBreak{Seq: 4, Reason: "entry_hash mismatch"}, nil
+		case "unsigned":
+			return &repository.ChainBreak{Seq: 1, Reason: "no signed head", Unproven: true}, nil
+		}
+		return nil, nil
+	}
+	metrics.ChainVerifyRuns.Reset()
+	metrics.ChainBreakDetected.Reset()
+	metrics.ChainLastVerified.Reset()
+	metrics.ChainBreakDetected.WithLabelValues("globex").Set(1) // a break seen in an earlier run
+	metrics.ChainBreakDetected.WithLabelValues("initech").Set(0)
+
+	srcErr := errors.New("signer answered HTTP 503")
+	s := &Scheduler{log: zerolog.Nop(), heads: fakeHeads{err: srcErr}}
+	runErr := s.verifySites(context.Background(), sites)
+	if !errors.Is(runErr, srcErr) || !strings.Contains(runErr.Error(), "2/3") {
+		t.Fatalf("err = %v, want 2/3 sites wrapping the source error", runErr)
+	}
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(metrics.ChainVerifyRuns, metrics.ChainBreakDetected, metrics.ChainLastVerified)
+	families, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]float64{} // "metric label,values" -> value
+	for _, f := range families {
+		for _, m := range f.GetMetric() {
+			var values []string
+			for _, l := range m.GetLabel() {
+				values = append(values, l.GetValue())
+			}
+			got[f.GetName()+" "+strings.Join(values, ",")] = m.GetGauge().GetValue() + m.GetCounter().GetValue()
+		}
+	}
+	want := map[string]float64{
+		"sp_chain_verify_runs_total acme,broken,scheduled":   1,
+		"sp_chain_verify_runs_total globex,error,scheduled":  1,
+		"sp_chain_verify_runs_total initech,error,scheduled": 1,
+		// acme: proven break; globex and initech could not be checked and keep their value.
+		"sp_chain_break_detected acme": 1, "sp_chain_break_detected globex": 1, "sp_chain_break_detected initech": 0,
+	}
+	if len(got) != len(want) { // also: no last-verified time for any realm
+		t.Errorf("metrics = %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if g, ok := got[k]; !ok || g != v {
+			t.Errorf("%s = %v (present %v), want %v", k, g, ok, v)
+		}
+	}
+}

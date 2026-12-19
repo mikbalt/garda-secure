@@ -77,3 +77,75 @@ func TestClientOutcomes(t *testing.T) {
 		t.Fatalf("down: %+v", o)
 	}
 }
+
+func TestHighWaterLatest(t *testing.T) {
+	t0 := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	hw := &HighWater{loaded: true, heads: []SignedHead{
+		{SiteID: "a", Seq: 1, SignedAt: t0},
+		{SiteID: "b", Seq: 5, SignedAt: t0.Add(time.Minute)},
+		{SiteID: "a", Seq: 2, SignedAt: t0.Add(2 * time.Minute)},
+		{SiteID: "a", Seq: 3, SignedAt: t0.Add(4 * time.Minute)}, // after the cutoff: a falls back to seq 2
+		{SiteID: "c", Seq: 9, SignedAt: t0.Add(5 * time.Minute)}, // c has nothing before the cutoff
+	}}
+	got := map[string]int64{}
+	for _, h := range hw.Latest(t0.Add(2 * time.Minute)) {
+		got[h.SiteID] = h.Seq
+	}
+	if len(got) != 2 || got["a"] != 2 || got["b"] != 5 {
+		t.Errorf("Latest = %v, want a:2 b:5", got)
+	}
+}
+
+func TestLatestHeadsRoundTrip(t *testing.T) {
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	h := SignedHead{SiteID: site, Seq: 4, EntryHash: []byte{1, 2, 3}, SignedAt: now.Add(-time.Hour), Reason: ReasonHourly, KeyID: "k1", Signature: []byte{9, 8}}
+	s := &Signer{Now: func() time.Time { return now }, State: &HighWater{loaded: true, heads: []SignedHead{
+		h, {SiteID: site, Seq: 5, SignedAt: now.Add(-time.Second)}, // inside the grace window: left out
+	}}}
+	var ready atomic.Bool
+	srv := httptest.NewServer(LatestHeadsHandler(s, time.Minute, ready.Load))
+	defer srv.Close()
+	c := NewClient(srv.URL, time.Second)
+
+	if _, err := c.LatestHeads(context.Background()); err == nil || !strings.Contains(err.Error(), "503") {
+		t.Fatalf("before ready: err = %v, want HTTP 503", err)
+	}
+	ready.Store(true)
+	got, err := c.LatestHeads(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Seq != 4 || got[0].KeyID != "k1" || string(got[0].EntryHash) != string(h.EntryHash) ||
+		string(got[0].Signature) != string(h.Signature) || !got[0].SignedAt.Equal(h.SignedAt) || got[0].SiteID != site {
+		t.Errorf("LatestHeads = %+v, want %+v", got, h)
+	}
+}
+
+func TestLatestHeadsRejectsBadAnswers(t *testing.T) {
+	good := `{"site_id":"` + site + `","seq":4,"entry_hash":"0102","signed_at":"2026-12-01T10:00:00Z","reason":"hourly","key_id":"k1","signature":"0908"}`
+	for name, tc := range map[string]struct {
+		status int
+		body   string
+	}{
+		"wrong format":   {200, `{"format":"garda-latest-heads/v2","heads":[]}`},
+		"no format":      {200, `{"heads":[` + good + `]}`},
+		"malformed head": {200, `{"format":"garda-latest-heads/v1","heads":[` + good + `,{"site_id":"` + site + `","seq":5,"entry_hash":"zz","signed_at":"2026-12-01T10:00:00Z"}]}`},
+		"not json":       {200, `heads`},
+		"non-200":        {500, `{"format":"garda-latest-heads/v1","heads":[]}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			got, err := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
+			if err == nil {
+				t.Fatalf("LatestHeads = %v, want an error", got)
+			}
+			if strings.Contains(err.Error(), "seq") || strings.Contains(err.Error(), site) {
+				t.Errorf("error names a seq or site: %v", err)
+			}
+		})
+	}
+}
