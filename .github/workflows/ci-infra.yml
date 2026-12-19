@@ -264,6 +264,10 @@ jobs:
             -v /tmp/prom/prometheus.yml:/etc/prometheus/prometheus.yml:ro \
             -v "$PWD/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro" \
             prom/prometheus:v3.13.4 check config /etc/prometheus/prometheus.yml
+      - name: promtool test rules (SLO burn-rate alerts)
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v3.13.4 test rules /etc/prometheus/alerts_test.yml
       - name: amtool check-config (e-mail and no-e-mail variants)
         run: |
           mkdir -p /tmp/am
