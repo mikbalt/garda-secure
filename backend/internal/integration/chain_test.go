@@ -209,7 +209,7 @@ func TestChainDetectsEditedChainEntry(t *testing.T) {
 	s.scan(t, pool)
 	s.scan(t, pool)
 	s.scan(t, pool)
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		if _, err := pool.Exec(ctx, `UPDATE record_chain SET record_hash = sha256('x'::bytea) WHERE site_id = $1 AND seq = 2`, s.site); err != nil {
 			t.Fatal(err)
 		}
@@ -237,7 +237,7 @@ func TestChainDetectsDeletedChainEntry(t *testing.T) {
 	for range 4 {
 		s.scan(t, pool)
 	}
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain WHERE site_id = $1 AND seq = 2`, s.site); err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +249,7 @@ func TestChainDetectsDeletedChainEntry(t *testing.T) {
 	for range 3 {
 		s2.scan(t, pool)
 	}
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain WHERE site_id = $1 AND seq = 3`, s2.site); err != nil {
 			t.Fatal(err)
 		}
@@ -297,22 +297,6 @@ func TestChainConcurrentWritesStayValid(t *testing.T) {
 		t.Fatalf("max seq = %d (%v), want %d (no gaps)", maxSeq, err, n)
 	}
 	wantValid(t, pool, s.site)
-}
-
-// withoutGuard lifts the append-only trigger of a table for one tamper step,
-// standing in for an attacker with database superuser rights.
-func withoutGuard(t *testing.T, pool *pgxpool.Pool, table string, fn func()) {
-	t.Helper()
-	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `ALTER TABLE `+table+` DISABLE TRIGGER USER`); err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if _, err := pool.Exec(ctx, `ALTER TABLE `+table+` ENABLE TRIGGER USER`); err != nil {
-			t.Fatal(err)
-		}
-	}()
-	fn()
 }
 
 func TestChainTableIsAppendOnly(t *testing.T) {
@@ -367,7 +351,7 @@ func TestChainDetectsReorderedEntries(t *testing.T) {
 	for range 4 {
 		s.scan(t, pool)
 	}
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		for _, q := range []string{ // swap seq 2 and 3 through a free value
 			`UPDATE record_chain SET seq = 99 WHERE site_id = $1 AND seq = 2`,
 			`UPDATE record_chain SET seq = 2 WHERE site_id = $1 AND seq = 3`,
@@ -388,7 +372,7 @@ func TestChainDetectsTamperedMetadata(t *testing.T) {
 		s := chainSeed(t, pool, "chain meta "+set[:6])
 		s.scan(t, pool)
 		s.scan(t, pool)
-		withoutGuard(t, pool, "record_chain", func() {
+		withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 			if _, err := pool.Exec(ctx, `UPDATE record_chain SET `+set+` WHERE site_id = $1 AND seq = 2`, s.site); err != nil {
 				t.Fatal(err)
 			}
@@ -404,7 +388,7 @@ func TestChainDetectsDeletedHead(t *testing.T) {
 	s := chainSeed(t, pool, "head only")
 	s.scan(t, pool)
 	s.scan(t, pool)
-	withoutGuard(t, pool, "record_chain_heads", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain_heads"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain_heads WHERE site_id = $1`, s.site); err != nil {
 			t.Fatal(err)
 		}
@@ -415,12 +399,12 @@ func TestChainDetectsDeletedHead(t *testing.T) {
 	s2 := chainSeed(t, pool, "head and tail")
 	s2.scan(t, pool)
 	s2.scan(t, pool)
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain WHERE site_id = $1 AND seq = 2`, s2.site); err != nil {
 			t.Fatal(err)
 		}
 	})
-	withoutGuard(t, pool, "record_chain_heads", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain_heads"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain_heads WHERE site_id = $1`, s2.site); err != nil {
 			t.Fatal(err)
 		}
@@ -428,7 +412,7 @@ func TestChainDetectsDeletedHead(t *testing.T) {
 	wantBreakAt(t, pool, s2.site, 2) // the second scan has no entry
 	wantBreakReason(t, pool, s2.site, "chain head missing")
 	// An attacker who recreates a head that fits the remaining entries is still caught by the unchained record.
-	withoutGuard(t, pool, "record_chain_heads", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain_heads"}, func() {
 		if _, err := pool.Exec(ctx, `INSERT INTO record_chain_heads (site_id, last_seq, last_hash)
 			SELECT site_id, seq, entry_hash FROM record_chain WHERE site_id = $1 ORDER BY seq DESC LIMIT 1`, s2.site); err != nil {
 			t.Fatal(err)
@@ -440,12 +424,12 @@ func TestChainDetectsDeletedHead(t *testing.T) {
 	s3 := chainSeed(t, pool, "head and all")
 	s3.scan(t, pool)
 	s3.incident(t, pool)
-	withoutGuard(t, pool, "record_chain", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain WHERE site_id = $1`, s3.site); err != nil {
 			t.Fatal(err)
 		}
 	})
-	withoutGuard(t, pool, "record_chain_heads", func() {
+	withTriggerDisabled(t, pool, []string{"record_chain_heads"}, func() {
 		if _, err := pool.Exec(ctx, `DELETE FROM record_chain_heads WHERE site_id = $1`, s3.site); err != nil {
 			t.Fatal(err)
 		}
