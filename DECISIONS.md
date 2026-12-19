@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently 154). D-054 to D-057, D-111 and D-123 were cited before their entries
+(currently 155). D-054 to D-057, D-111 and D-123 were cited before their entries
 existed; the entries for them at the bottom are backfilled from what the repo shows.
 Number 139 was never used. CI (`infra/scripts/check-doc-refs.py`) fails on a cited D-number
 without an entry here.
@@ -2151,6 +2151,22 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
 - **References.** `backend/internal/config/{defaults,defaults_test}.go`, `infra/docker-compose.app.yml`,
   `infra/.env.example`, `docs/release-notes.md`.
 
+### D-153 - The tablet sends the documented health beacon (TAQ-94 PR 5)
+- **Status.** accepted (2026-12-19).
+- **Decision.** `wire.TelemetryBody` is the documented `POST /device/telemetry` body; apigen generates its Dart class and
+  `HealthBeacon.payload()` returns it. The app does the D-144 conversions itself: `outbox_paused` is `true` when the outbox
+  paused (the code stays on the device), `sos_pending` is the count of pending SOS rows (`Outbox.sosPendingCount`),
+  `pin_failures` is the total (guard IDs stay on the device), `errors` are the text of the last 10 ErrorLog entries cut to
+  500 characters, `db_key_reset` is `true` or absent, and null timestamps are left out. The undocumented `push` field is no
+  longer sent; `PushService.beaconStatus`, its only producer, is removed.
+- **Not changed.** What the server accepts: `deviceHealth` still decodes both shapes, with the same validation, stored JSON,
+  metrics, alerts and panels. A reflect test keeps its JSON fields equal to `wire.TelemetryBody` while both exist, and
+  `TestBeaconTypedGoldenIsDocumentedShape` checks the TelemetryBody goldens store as sent without touching a legacy branch.
+- **Consequences.** New builds no longer add to `sp_device_beacon_legacy_fields_total`. Once it stays at zero across the
+  fleet, a backend-only PR decodes into `wire.TelemetryBody` and deletes the four legacy types (D-144).
+- **References.** `backend/internal/wire/telemetry.go`, `backend/internal/handler/telemetry_test.go`,
+  `mobile/lib/core/services/health.dart`, `mobile/test/health_beacon_test.dart`. Links D-144, D-149.
+
 ### D-054 - Push notifications, part 1 of 4 (backfilled, text lost)
 - **Status.** accepted 2026-10-14; entry backfilled 2026-12-19 (TAQ-114). PROGRESS.md credits the push work (merges
   60141be and ea33a13, migration 008) to "D-054..D-057", but the four entries were never committed, and the header of
@@ -2200,7 +2216,7 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   monthly-recap triggers) already shipped under D-026 to D-030 and D-051; TAQ-7 only lacked a run against real
   providers. D-131 sends the daily anchor through this pipeline.
 
-### D-153 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
+### D-154 - Chain verification runs hourly per site; SLOs are API 99.5 % and SOS 99 % within 60 s (observability)
 - **Status.** accepted. Owner decisions 4 and 7 of `docs/observability.md` (2026-12-19), the two that D-144 to D-146 do
   not record. Entry written 2026-12-19 (TAQ-114); both are already built.
 - **Chain verification.** The worker's `chain_verify` job runs every hour (`backend/internal/jobs/scheduler.go`) and

@@ -22,6 +22,7 @@ var Tablet = []any{
 	RegisterDeviceBody{},
 	GuardSessionBody{},
 	PushTokenBody{},
+	TelemetryBody{},
 }
 
 // ClockInBody is POST /attendance/clock-in (handler/attendance.go clockIn).
