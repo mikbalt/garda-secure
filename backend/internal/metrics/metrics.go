@@ -164,9 +164,17 @@ var TenancyErrors = prometheus.NewGauge(prometheus.GaugeOpts{
 	Help: "Stored client company data that does not fit VENDOR_REALM / KEYCLOAK_REALMS (see the API log).",
 })
 
+// AuditWriteFailures counts audit_log inserts that failed (the request
+// itself still succeeded); API process.
+var AuditWriteFailures = prometheus.NewCounter(prometheus.CounterOpts{
+	Name: "sp_audit_write_failures_total",
+	Help: "Audit log rows that could not be written (see the API log for the error).",
+})
+
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors)
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors,
+		AuditWriteFailures)
 	registerRuntime(r)
 }
 
