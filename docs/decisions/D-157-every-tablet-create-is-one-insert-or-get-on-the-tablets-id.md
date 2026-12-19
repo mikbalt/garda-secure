@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-156 - Every tablet create is one insert-or-get on the tablet's id (TAQ-77)
+# D-157 - Every tablet create is one insert-or-get on the tablet's id (TAQ-77)
 - **Status.** accepted (2026-12-19).
 - **Decision.** The seven tablet creates (clock-in, patrol session, checkpoint scan, incident, defect, visitor, SOS) write
   through `repository.insertOrGet`: `INSERT ... ON CONFLICT (id) DO NOTHING RETURNING ...`, and on no row the get of the
