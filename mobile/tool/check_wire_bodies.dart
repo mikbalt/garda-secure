@@ -13,9 +13,7 @@ final _mapBody = RegExp(r'\bbody:\s*(?:const\s+)?(?:<[^>]*>\s*)?\{');
 // SosBody) is not one of the checked calls, so it needs no entry.
 bool _allowed(String path, String call, bool emptyMap) =>
     // POST /sos/:id/acknowledge reads no body.
-    (path.endsWith('lib/features/field_actions.dart') && call.contains("kind: 'sos_ack'") && emptyMap) ||
-    // Telemetry beacon: PR 5 (taq-94-telemetry-beacon) types it and removes this entry.
-    path.endsWith('lib/core/services/health.dart');
+    path.endsWith('lib/features/field_actions.dart') && call.contains("kind: 'sos_ack'") && emptyMap;
 
 /// `path:line: ...` for every untyped body in [src].
 List<String> violations(String path, String src) {

@@ -1,0 +1,21 @@
+{
+  "app_version": "0.0.0-test",
+  "app_build": "1",
+  "platform": "android",
+  "os_version": "test-os",
+  "outbox_pending": 4,
+  "outbox_failed": 1,
+  "outbox_paused": true,
+  "sos_pending": 2,
+  "last_sync": "2026-01-02T03:04:05.123Z",
+  "roster_synced_at": "2026-01-02T03:04:05.123Z",
+  "clock_offset_ms": -1200,
+  "private_ca": true,
+  "pin_failures": 3,
+  "db_key_reset": true,
+  "errors": [
+    "Test error one",
+    "Test error two"
+  ],
+  "sent_at": "2026-01-02T03:04:05.123Z"
+}

@@ -75,12 +75,11 @@ Future<void> _main() async {
       outboxPending: outbox.pending,
       outboxFailed: outbox.failed,
       outboxPaused: outbox.pauseCode,
-      sosPending: outbox.sosPending,
+      sosPending: outbox.sosPendingCount,
       lastSync: outbox.lastSuccess,
       rosterSyncedAt: session.referenceSyncedAt,
       pinFailures: session.pinAttempts.failureCounts,
       dbKeyReset: db.keyReset,
-      push: push.beaconStatus,
     ),
   );
 
