@@ -171,6 +171,8 @@ func newEnv(t *testing.T, opts ...func(*config.Config)) *env {
 		DatabaseURL: dsn, MinioBucketPhotos: "photos", MinioBucketBackups: "backups",
 		SettingsEncryptionKey: "test-key", SMTPPort: "587", WhatsAppAPIURL: "https://graph.example",
 		KeycloakRealms: []string{realm1, realm2, realm3, realm4, realmV, realmD}, PlatformAdminRealms: []string{realm1},
+		// The jobs no longer fall back to these when zero (TAQ-106).
+		Push: config.Push{SOSEscalateAfter: 3 * time.Minute, SOSEscalateEvery: 5 * time.Minute, AudienceMaxAge: 30 * 24 * time.Hour},
 	}
 	for _, o := range opts {
 		o(cfg)

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -146,46 +147,46 @@ func Load() (*Config, error) {
 		RedisURL:                os.Getenv("REDIS_URL"),
 		MinioEndpoint:           os.Getenv("MINIO_ENDPOINT"),
 		MinioPublicEndpoint:     os.Getenv("MINIO_PUBLIC_ENDPOINT"),
-		MinioUseSSL:             envBool("MINIO_USE_SSL", false),
-		MinioPublicUseSSL:       envBool("MINIO_PUBLIC_USE_SSL", false),
+		MinioUseSSL:             envBool("MINIO_USE_SSL"),
+		MinioPublicUseSSL:       envBool("MINIO_PUBLIC_USE_SSL"),
 		MinioAccessKey:          os.Getenv("MINIO_ACCESS_KEY"),
 		MinioSecretKey:          os.Getenv("MINIO_SECRET_KEY"),
-		MinioBucketPhotos:       envOrDefault("MINIO_BUCKET_PHOTOS", "photos"),
-		MinioBucketBackups:      envOrDefault("MINIO_BUCKET_BACKUPS", "backups"),
+		MinioBucketPhotos:       env("MINIO_BUCKET_PHOTOS"),
+		MinioBucketBackups:      env("MINIO_BUCKET_BACKUPS"),
 		KeycloakURL:             strings.TrimRight(os.Getenv("KEYCLOAK_URL"), "/"),
 		KeycloakPublicURL:       strings.TrimRight(os.Getenv("KEYCLOAK_PUBLIC_URL"), "/"),
 		KeycloakRealms:          splitList(os.Getenv("KEYCLOAK_REALMS")),
-		KeycloakAllowedClients:  splitList(envOrDefault("KEYCLOAK_ALLOWED_CLIENTS", "securepatrol-web,securepatrol-tablet")),
-		KeycloakWebClient:       envOrDefault("KEYCLOAK_WEB_CLIENT", "securepatrol-web"),
-		KeycloakTabletClient:    envOrDefault("KEYCLOAK_TABLET_CLIENT", "securepatrol-tablet"),
+		KeycloakAllowedClients:  splitList(env("KEYCLOAK_ALLOWED_CLIENTS")),
+		KeycloakWebClient:       env("KEYCLOAK_WEB_CLIENT"),
+		KeycloakTabletClient:    env("KEYCLOAK_TABLET_CLIENT"),
 		PlatformAdminRealms:     splitList(os.Getenv("PLATFORM_ADMIN_REALMS")),
 		AppVersion:              os.Getenv("APP_VERSION"),
-		UpdateCheckURL:          updateCheckURL(os.Getenv("UPDATE_CHECK_URL")),
-		OffsiteStatusFile:       envOrDefault("OFFSITE_STATUS_FILE", "/status/offsite/securepatrol_offsite.prom"),
-		UpdateRequestsDir:       envOrDefault("UPDATE_REQUESTS_DIR", "/srv/garda-agent/requests"),
-		UpdateResultsDir:        envOrDefault("UPDATE_RESULTS_DIR", "/srv/garda-agent/results"),
+		UpdateCheckURL:          updateCheckURL(env("UPDATE_CHECK_URL")),
+		OffsiteStatusFile:       env("OFFSITE_STATUS_FILE"),
+		UpdateRequestsDir:       env("UPDATE_REQUESTS_DIR"),
+		UpdateResultsDir:        env("UPDATE_RESULTS_DIR"),
 		VendorRealm:             strings.TrimSpace(os.Getenv("VENDOR_REALM")),
-		TrustedProxies:          splitList(envOrDefault("TRUSTED_PROXIES", DefaultTrustedProxies)),
-		WhatsAppAPIURLAllowlist: splitList(envOrDefault("WHATSAPP_API_URL_ALLOWLIST", "https://graph.facebook.com/")),
+		TrustedProxies:          splitList(env("TRUSTED_PROXIES")),
+		WhatsAppAPIURLAllowlist: splitList(env("WHATSAPP_API_URL_ALLOWLIST")),
 		SMTPAllowedPrivateNets:  splitList(os.Getenv("SMTP_ALLOWED_PRIVATE_NETS")),
 		CORSAllowedOrigins:      os.Getenv("CORS_ALLOWED_ORIGINS"),
 		SignerURL:               strings.TrimRight(os.Getenv("SIGNER_URL"), "/"),
 		AppPublicURL:            strings.TrimRight(os.Getenv("APP_PUBLIC_URL"), "/"),
 		SettingsEncryptionKey:   os.Getenv("SETTINGS_ENCRYPTION_KEY"),
 		SMTPHost:                os.Getenv("SMTP_HOST"),
-		SMTPPort:                envOrDefault("SMTP_PORT", "587"),
+		SMTPPort:                env("SMTP_PORT"),
 		SMTPUser:                os.Getenv("SMTP_USER"),
 		SMTPPassword:            os.Getenv("SMTP_PASSWORD"),
 		SMTPFrom:                os.Getenv("SMTP_FROM"),
-		WhatsAppAPIURL:          envOrDefault("WHATSAPP_API_URL", "https://graph.facebook.com/v18.0"),
+		WhatsAppAPIURL:          env("WHATSAPP_API_URL"),
 		WhatsAppAPIToken:        os.Getenv("WHATSAPP_API_TOKEN"),
 		WhatsAppPhoneNumberID:   os.Getenv("WHATSAPP_PHONE_NUMBER_ID"),
 		WhatsAppTemplateName:    os.Getenv("WHATSAPP_TEMPLATE_NAME"),
-		WhatsAppTemplateLang:    envOrDefault("WHATSAPP_TEMPLATE_LANG", "id"),
+		WhatsAppTemplateLang:    env("WHATSAPP_TEMPLATE_LANG"),
 		MigrationDatabaseURL:    os.Getenv("MIGRATION_DATABASE_URL"),
-		MigrationsPath:          envOrDefault("MIGRATIONS_PATH", "/migrations"),
-		LogLevel:                envOrDefault("LOG_LEVEL", "info"),
-		Port:                    envOrDefault("PORT", "8080"),
+		MigrationsPath:          env("MIGRATIONS_PATH"),
+		LogLevel:                env("LOG_LEVEL"),
+		Port:                    env("PORT"),
 	}
 	if cfg.MinioPublicEndpoint == "" {
 		cfg.MinioPublicEndpoint = cfg.MinioEndpoint
@@ -196,29 +197,28 @@ func Load() (*Config, error) {
 
 	for _, l := range []struct {
 		env string
-		def int
 		dst *int
 	}{
-		{"RATE_LIMIT_USER_WRITES_PER_MIN", 120, &cfg.RateLimitUserWrites},
-		{"RATE_LIMIT_DEVICE_WRITES_PER_MIN", 600, &cfg.RateLimitDeviceWrites},
-		{"RATE_LIMIT_SOS_PER_MIN", 5, &cfg.RateLimitSOS},
-		{"RATE_LIMIT_AUTH_FAILURES_PER_MIN", 30, &cfg.RateLimitAuthFailures},
-		{"RATE_LIMIT_GUARD_SESSIONS_PER_MIN", 20, &cfg.RateLimitGuardSessions},
+		{"RATE_LIMIT_USER_WRITES_PER_MIN", &cfg.RateLimitUserWrites},
+		{"RATE_LIMIT_DEVICE_WRITES_PER_MIN", &cfg.RateLimitDeviceWrites},
+		{"RATE_LIMIT_SOS_PER_MIN", &cfg.RateLimitSOS},
+		{"RATE_LIMIT_AUTH_FAILURES_PER_MIN", &cfg.RateLimitAuthFailures},
+		{"RATE_LIMIT_GUARD_SESSIONS_PER_MIN", &cfg.RateLimitGuardSessions},
 	} {
-		n, err := strconv.Atoi(envOrDefault(l.env, strconv.Itoa(l.def)))
+		n, err := strconv.Atoi(env(l.env))
 		if err != nil || n < 0 {
 			return nil, fmt.Errorf("%s must be a non-negative integer", l.env)
 		}
 		*l.dst = n
 	}
 
-	window, err := envDuration("UPDATE_FRESH_OTP_WINDOW", 10*time.Minute)
+	window, err := envDuration("UPDATE_FRESH_OTP_WINDOW")
 	if err != nil {
 		return nil, err
 	}
 	cfg.UpdateFreshOTPWindow = window
 
-	hour, err := strconv.Atoi(envOrDefault("BACKUP_HOUR", "2"))
+	hour, err := strconv.Atoi(env("BACKUP_HOUR"))
 	if err != nil || hour < 0 || hour > 23 {
 		return nil, fmt.Errorf("BACKUP_HOUR must be 0-23")
 	}
@@ -290,28 +290,31 @@ func (c *Config) JWKSURLFor(realm string) string {
 // loadReliability reads the backup, pool and worker settings.
 func (c *Config) loadReliability() error {
 	var err error
-	if c.BackupLocation, err = time.LoadLocation(envOrDefault("BACKUP_TZ", "Asia/Jakarta")); err != nil {
+	if c.BackupLocation, err = time.LoadLocation(env("BACKUP_TZ")); err != nil {
 		return fmt.Errorf("BACKUP_TZ: %w", err)
 	}
-	if c.BackupTimeout, err = envDuration("BACKUP_TIMEOUT", time.Hour); err != nil {
+	if c.BackupTimeout, err = envDuration("BACKUP_TIMEOUT"); err != nil {
 		return err
+	}
+	if c.BackupTimeout <= 0 { // the backup job always read 0 as the default
+		c.BackupTimeout, _ = time.ParseDuration(defaults["BACKUP_TIMEOUT"])
 	}
 	c.BackupKeycloakDatabaseURL = os.Getenv("BACKUP_KEYCLOAK_DATABASE_URL")
 
-	maxConns, err := envInt("DB_MAX_CONNS", 20)
+	maxConns, err := envInt("DB_MAX_CONNS")
 	if err != nil || maxConns < 2 || maxConns > 1000 {
 		return errors.New("DB_MAX_CONNS must be between 2 and 1000")
 	}
 	c.DBMaxConns = int32(maxConns) // #nosec G115 -- range checked above
-	if c.DBStatementTimeout, err = envDuration("DB_STATEMENT_TIMEOUT", 30*time.Second); err != nil {
+	if c.DBStatementTimeout, err = envDuration("DB_STATEMENT_TIMEOUT"); err != nil {
 		return err
 	}
 
-	if c.NotifyWorkers, err = envInt("NOTIFY_WORKERS", 4); err != nil || c.NotifyWorkers < 2 || c.NotifyWorkers > 64 {
+	if c.NotifyWorkers, err = envInt("NOTIFY_WORKERS"); err != nil || c.NotifyWorkers < 2 || c.NotifyWorkers > 64 {
 		return errors.New("NOTIFY_WORKERS must be between 2 and 64")
 	}
-	c.WorkerHTTPAddr = envOrDefault("WORKER_HTTP_ADDR", ":9091")
-	if c.WorkerShutdownTimeout, err = envDuration("WORKER_SHUTDOWN_TIMEOUT", 40*time.Second); err != nil {
+	c.WorkerHTTPAddr = env("WORKER_HTTP_ADDR")
+	if c.WorkerShutdownTimeout, err = envDuration("WORKER_SHUTDOWN_TIMEOUT"); err != nil {
 		return err
 	}
 	return nil
@@ -331,19 +334,19 @@ func (c *Config) loadField() error {
 		}
 	}
 	var err error
-	if c.GuardSessionTTL, err = envDuration("GUARD_SESSION_TTL", 12*time.Hour); err != nil {
+	if c.GuardSessionTTL, err = envDuration("GUARD_SESSION_TTL"); err != nil {
 		return err
 	}
 	if c.GuardSessionTTL < 5*time.Minute || c.GuardSessionTTL > 7*24*time.Hour {
 		return errors.New("GUARD_SESSION_TTL must be between 5m and 168h")
 	}
-	if c.GuardTokenGrace, err = envDuration("GUARD_TOKEN_GRACE", 7*24*time.Hour); err != nil {
+	if c.GuardTokenGrace, err = envDuration("GUARD_TOKEN_GRACE"); err != nil {
 		return err
 	}
 	if c.GuardTokenGrace < time.Minute || c.GuardTokenGrace > 30*24*time.Hour {
 		return errors.New("GUARD_TOKEN_GRACE must be between 1m and 720h")
 	}
-	if c.QRWindow, err = envDuration("QR_WINDOW", 30*24*time.Hour); err != nil {
+	if c.QRWindow, err = envDuration("QR_WINDOW"); err != nil {
 		return err
 	}
 	if c.QRWindow < time.Hour || c.QRWindow > 366*24*time.Hour {
@@ -373,24 +376,16 @@ func (c *Config) BadChainKeyPins() []string {
 	return bad
 }
 
-func envInt(key string, def int) (int, error) {
-	v := os.Getenv(key)
-	if v == "" {
-		return def, nil
-	}
-	n, err := strconv.Atoi(v)
+func envInt(key string) (int, error) {
+	n, err := strconv.Atoi(env(key))
 	if err != nil {
 		return 0, fmt.Errorf("%s must be an integer", key)
 	}
 	return n, nil
 }
 
-func envDuration(key string, def time.Duration) (time.Duration, error) {
-	v := os.Getenv(key)
-	if v == "" {
-		return def, nil
-	}
-	d, err := time.ParseDuration(v)
+func envDuration(key string) (time.Duration, error) {
+	d, err := time.ParseDuration(env(key))
 	if err != nil {
 		return 0, fmt.Errorf("%s must be a duration like 30s or 1h", key)
 	}
@@ -411,17 +406,17 @@ func updateCheckURL(v string) string {
 	return strings.TrimSpace(v)
 }
 
-func envOrDefault(key, def string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return def
+// env reads key; unset or empty means its entry in defaults (or "" when
+// it has none).
+func env(key string) string {
+	return cmp.Or(os.Getenv(key), defaults[key])
 }
 
-func envBool(key string, def bool) bool {
+// envBool reads key; a value that is not a bool means the default.
+func envBool(key string) bool {
 	v, err := strconv.ParseBool(os.Getenv(key))
 	if err != nil {
-		return def
+		v, _ = strconv.ParseBool(defaults[key])
 	}
 	return v
 }

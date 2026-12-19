@@ -33,16 +33,6 @@ func TestBackupDueUsesBackupTimeZone(t *testing.T) {
 	}
 }
 
-func TestSchedulerDefaultsBackupLocation(t *testing.T) {
-	s := &Scheduler{}
-	if loc := s.backupLocation(); loc.String() != "Asia/Jakarta" {
-		t.Errorf("default backup TZ = %s", loc)
-	}
-	if s.backupTimeout() != time.Hour {
-		t.Errorf("default backup timeout = %s", s.backupTimeout())
-	}
-}
-
 func TestRecapDueCatchesUp(t *testing.T) {
 	loc, _ := time.LoadLocation("Asia/Jakarta")
 	cases := []struct {

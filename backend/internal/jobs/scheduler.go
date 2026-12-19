@@ -88,7 +88,7 @@ type job struct {
 }
 
 func (s *Scheduler) jobs() []job {
-	backupTimeout := s.backupTimeout()*2 + 5*time.Minute // app + Keycloak dump
+	backupTimeout := s.cfg.BackupTimeout*2 + 5*time.Minute // app + Keycloak dump
 	return []job{
 		{"generate_shifts", time.Hour, 4 * time.Hour, s.GenerateShifts},
 		{"abandon_sessions", 15 * time.Minute, time.Hour, s.AbandonStaleSessions},

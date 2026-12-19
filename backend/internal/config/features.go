@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -45,25 +46,24 @@ func (c *Config) loadFeatures() error {
 	var err error
 	for _, r := range []struct {
 		env string
-		def int
 		dst *int
 	}{
-		{"RETENTION_VISITOR_DAYS", 365, &c.Retention.VisitorDays},
-		{"RETENTION_SELFIE_DAYS", 365, &c.Retention.SelfieDays},
-		{"RETENTION_GPS_DAYS", 365, &c.Retention.GPSDays},
-		{"RETENTION_NOTIFICATION_DAYS", 180, &c.Retention.NotificationDays},
-		{"RETENTION_EVIDENCE_PHOTO_DAYS", 0, &c.Retention.EvidencePhotoDays},
+		{"RETENTION_VISITOR_DAYS", &c.Retention.VisitorDays},
+		{"RETENTION_SELFIE_DAYS", &c.Retention.SelfieDays},
+		{"RETENTION_GPS_DAYS", &c.Retention.GPSDays},
+		{"RETENTION_NOTIFICATION_DAYS", &c.Retention.NotificationDays},
+		{"RETENTION_EVIDENCE_PHOTO_DAYS", &c.Retention.EvidencePhotoDays},
 	} {
-		n, err := envInt(r.env, r.def)
+		n, err := envInt(r.env)
 		if err != nil || n < 0 || n > 36500 {
 			return fmt.Errorf("%s must be between 0 and 36500 days", r.env)
 		}
 		*r.dst = n
 	}
 
-	c.KeycloakAdmin.InternalURL = strings.TrimRight(envOrDefault("KEYCLOAK_INTERNAL_URL", c.KeycloakURL), "/")
-	c.KeycloakAdmin.ClientID = envOrDefault("KEYCLOAK_ADMIN_CLIENT_ID", "securepatrol-admin-api")
-	if c.KeycloakAdmin.Timeout, err = envDuration("KEYCLOAK_ADMIN_TIMEOUT", 10*time.Second); err != nil {
+	c.KeycloakAdmin.InternalURL = strings.TrimRight(cmp.Or(os.Getenv("KEYCLOAK_INTERNAL_URL"), c.KeycloakURL), "/")
+	c.KeycloakAdmin.ClientID = env("KEYCLOAK_ADMIN_CLIENT_ID")
+	if c.KeycloakAdmin.Timeout, err = envDuration("KEYCLOAK_ADMIN_TIMEOUT"); err != nil {
 		return err
 	}
 	c.KeycloakAdmin.Secrets = map[string]string{}

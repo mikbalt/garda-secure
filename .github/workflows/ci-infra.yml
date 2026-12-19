@@ -134,11 +134,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Every ${VAR} used by the compose files is documented in .env.example
+        # "# VAR=default" counts: backend tunables are documented commented out (TAQ-106).
         run: |
           used=$(grep -hoE '[$][{][A-Z_][A-Z0-9_]*' docker-compose*.yml | cut -c3- | sort -u)
           missing=""
           for v in $used; do
-            grep -q "^$v=" .env.example || missing="$missing $v"
+            grep -qE "^(# )?$v=" .env.example || missing="$missing $v"
           done
           [ -z "$missing" ] || { echo "not in .env.example:$missing" >&2; exit 1; }
       - name: docker compose config (full stack via COMPOSE_FILE, infra-only, local override)

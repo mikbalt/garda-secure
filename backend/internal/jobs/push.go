@@ -19,21 +19,6 @@ import (
 
 // ── SOS escalation (sos_unacknowledged) ─────────────────────────────────────
 
-// escalation returns SOS_ESCALATE_AFTER and SOS_ESCALATE_EVERY (defaults
-// when the configuration was built without Load, e.g. in tests).
-func (s *Scheduler) escalation() (after, every time.Duration) {
-	after, every = 3*time.Minute, 5*time.Minute
-	if s.cfg != nil {
-		if s.cfg.Push.SOSEscalateAfter > 0 {
-			after = s.cfg.Push.SOSEscalateAfter
-		}
-		if s.cfg.Push.SOSEscalateEvery > 0 {
-			every = s.cfg.Push.SOSEscalateEvery
-		}
-	}
-	return after, every
-}
-
 // EscalationDue returns the reminder number (1..SOSEscalations) due at now
 // for an SOS received at received of which done reminders were staged, or 0.
 // Reminder k is due at received + after + (k-1)*every and stays due for one
@@ -57,7 +42,7 @@ func EscalationDue(received, now time.Time, done int, after, every time.Duration
 // (sos_unacknowledged: rules and push), SOS_ESCALATE_AFTER after the alert
 // arrived and then every SOS_ESCALATE_EVERY, 3 times at most.
 func (s *Scheduler) EscalateSOS(ctx context.Context) error {
-	after, every := s.escalation()
+	after, every := s.cfg.Push.SOSEscalateAfter, s.cfg.Push.SOSEscalateEvery
 	now := service.Now()
 	horizon := after + time.Duration(config.SOSEscalations)*every
 	alerts, err := repository.ListSosForEscalation(ctx, s.pool, now.Add(-horizon), config.SOSEscalations)

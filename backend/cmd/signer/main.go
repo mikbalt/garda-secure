@@ -33,6 +33,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/signer"
 )
 
@@ -171,7 +172,7 @@ func run(keyFile string) error {
 	keyID := signer.KeyID(key.Public().(ed25519.PublicKey))
 	log.Info("signer started", "key_id", keyID)
 
-	interval, err := time.ParseDuration(env("SIGNER_INTERVAL", "1m"))
+	interval, err := time.ParseDuration(env("SIGNER_INTERVAL", config.Defaults()["SIGNER_INTERVAL"]))
 	if err != nil || interval <= 0 {
 		return errors.New("SIGNER_INTERVAL: not a duration")
 	}
