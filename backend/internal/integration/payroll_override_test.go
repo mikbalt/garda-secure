@@ -12,6 +12,7 @@ import (
 	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // TAQ-33 PR 3 (D-135). Lives here, not in internal/handler, because CI runs the
@@ -88,9 +89,8 @@ func edited(t *testing.T, report map[string]any, field string, v any) []any {
 
 func (e *env) wantIntactChain(site, what string) {
 	e.t.Helper()
-	b, err := repository.FirstChainBreak(context.Background(), e.pool, site)
-	if err != nil || b != nil {
-		e.t.Fatalf("%s: chain break %+v, err %v", what, b, err)
+	if b := repository.FirstChainBreak(context.Background(), e.pool, site); b.Outcome() != verdict.Valid {
+		e.t.Fatalf("%s: chain break %+v", what, b)
 	}
 	if n := e.count(`SELECT count(*) FROM chain_links_break($1::uuid, 1)`, site); n != 0 {
 		e.t.Fatalf("%s: chain_links_break reports a break", what)

@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 const site = "11111111-2222-4333-8444-555555555555"
@@ -108,13 +110,13 @@ func TestLatestHeadsRoundTrip(t *testing.T) {
 	defer srv.Close()
 	c := NewClient(srv.URL, time.Second)
 
-	if _, err := c.LatestHeads(context.Background()); err == nil || !strings.Contains(err.Error(), "503") {
-		t.Fatalf("before ready: err = %v, want HTTP 503", err)
+	if _, v := c.LatestHeads(context.Background()); v.Reason != verdict.HeadSource || !strings.Contains(v.Err.Error(), "503") {
+		t.Fatalf("before ready: %+v, want a head_source error with HTTP 503", v)
 	}
 	ready.Store(true)
-	got, err := c.LatestHeads(context.Background())
-	if err != nil {
-		t.Fatal(err)
+	got, v := c.LatestHeads(context.Background())
+	if v.Outcome() != verdict.Valid {
+		t.Fatal(v.Err)
 	}
 	if len(got) != 1 || got[0].Seq != 4 || got[0].KeyID != "k1" || string(got[0].EntryHash) != string(h.EntryHash) ||
 		string(got[0].Signature) != string(h.Signature) || !got[0].SignedAt.Equal(h.SignedAt) || got[0].SiteID != site {
@@ -140,12 +142,12 @@ func TestLatestHeadsRejectsBadAnswers(t *testing.T) {
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer srv.Close()
-			got, err := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
-			if err == nil {
-				t.Fatalf("LatestHeads = %v, want an error", got)
+			got, v := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
+			if v.Reason != verdict.HeadSource || v.Err == nil {
+				t.Fatalf("LatestHeads = %v, %+v; want a head_source error", got, v)
 			}
-			if strings.Contains(err.Error(), "seq") || strings.Contains(err.Error(), site) {
-				t.Errorf("error names a seq or site: %v", err)
+			if strings.Contains(v.Err.Error(), "seq") || strings.Contains(v.Err.Error(), site) {
+				t.Errorf("error names a seq or site: %v", v.Err)
 			}
 		})
 	}
@@ -159,9 +161,9 @@ func TestLatestHeadsRejectsOversizedAnswer(t *testing.T) {
 		_, _ = w.Write([]byte(`]}`))
 	}))
 	defer srv.Close()
-	got, err := NewClient(srv.URL, 10*time.Second).LatestHeads(context.Background())
-	if err == nil || got != nil {
-		t.Fatalf("LatestHeads = %v, %v; want nil heads and an error", got, err)
+	got, v := NewClient(srv.URL, 10*time.Second).LatestHeads(context.Background())
+	if v.Reason != verdict.HeadSource || v.Err == nil || got != nil {
+		t.Fatalf("LatestHeads = %v, %+v; want nil heads and a head_source error", got, v)
 	}
 }
 
@@ -180,9 +182,9 @@ func TestLatestHeadsGraceWindow(t *testing.T) {
 	}}}
 	srv := httptest.NewServer(LatestHeadsHandler(s, grace, func() bool { return true }))
 	defer srv.Close()
-	got, err := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
-	if err != nil {
-		t.Fatal(err)
+	got, v := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
+	if v.Outcome() != verdict.Valid {
+		t.Fatal(v.Err)
 	}
 	if len(got) != 1 || got[0].SiteID != site || got[0].Seq != 2 || !got[0].SignedAt.Equal(cutoff) {
 		t.Errorf("LatestHeads = %+v, want only %s seq 2 signed at %s", got, site, cutoff)

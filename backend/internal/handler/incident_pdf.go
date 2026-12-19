@@ -23,15 +23,15 @@ func (h *Handler) incidentPDF(c *fiber.Ctx) error {
 	ctx := c.Context()
 	inc, err := repository.GetIncident(ctx, h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.siteFor(c, inc.SiteID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	amendments, err := repository.ListAmendments(ctx, h.DB, inc.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		*inc = clientIncident(*inc)
@@ -105,7 +105,7 @@ func (h *Handler) incidentPDF(c *fiber.Ctx) error {
 	}
 	out, err := d.Bytes()
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	c.Set(fiber.HeaderContentType, "application/pdf")
 	c.Set(fiber.HeaderContentDisposition, `attachment; filename="incident-`+inc.ID+`.pdf"`)

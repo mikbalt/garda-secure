@@ -133,7 +133,7 @@ func (h *Handler) resolveAccess() fiber.Handler {
 		if p := middleware.GetPrincipal(c); p != nil {
 			a, err := h.accessOf(c.Context(), p)
 			if err != nil {
-				return h.fail(c, err)
+				return err
 			}
 			c.Locals(accessKey, a)
 		}

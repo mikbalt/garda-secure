@@ -2079,3 +2079,50 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   volume (offline anchoring, TAQ-22); a deletion of a head inside the grace window until the next hourly run.
 - **References.** `signer/client.go` (`LatestHeadsHandler`, `Client.LatestHeads`), `signer/highwater.go` (`Latest`),
   `jobs/chainverify.go`, `cmd/signer/main.go`. Links D-071, TAQ-71.
+
+### D-149 - Client types are generated from the Go wire types, with a shared golden pair (TAQ-94, TAQ-104)
+- **Status.** accepted (2026-12-19).
+- **Context.** The tablet built request bodies as untyped maps and the web hand-wrote mirrors of Go models
+  (`ClientOrg` had already lost `site_count`). Nothing failed when the two sides drifted.
+- **Decision.** `backend/cmd/apigen` reads the compiled Go types through `reflect` (no new module, no annotations)
+  and writes `mobile/lib/shared/models/wire.g.dart` from `internal/wire.Tablet` and `web/src/types/generated.ts`
+  from an explicit root list. It refuses shapes it cannot express (`any`, custom JSON marshalling, non-string map
+  keys, `,string`, duplicate type names). Tablet bodies are named structs in `internal/wire`; the handler decodes
+  into them leniently and keeps its own validation, which stays the trust boundary. `TestGoldenContracts` pins each
+  body's Go encoding in `testdata/api_contracts/<Type>{,.min}.json`; `mobile/test/api_contract_test.dart` checks
+  each golden round-trips through the generated Dart class. CI runs `go run ./cmd/apigen -check`. The outbox still
+  persists `Map<String, dynamic>`, so rows queued by older app versions send unchanged.
+- **Consequences.** Adding a field to a wire type without regenerating fails CI; adding one without a golden value
+  fails the Go test. A nil Go slice is typed `T[] | null` in TS. First step: `ClockInBody` and `ClientOrg`; the other
+  tablet bodies and web types follow in later PRs.
+- **References.** `backend/cmd/apigen`, `backend/internal/wire`, `backend/README.md` (Contracts),
+  `.github/workflows/ci-backend.yml`.
+
+### D-150 - Handlers return their error; one renderer writes the response (TAQ-76)
+- **Status.** accepted (2026-12-19).
+- **Context.** Each handler called `h.fail(c, err)` and the Fiber `ErrorHandler` shaped errors that escaped on its own,
+  with two copies of the 5xx body and log line.
+- **Decision.** A handler (or route middleware) just `return`s its error. `renderError` in `handler/handler.go` is the only
+  renderer: `service.Error` with its status, code and field; repository not-found and pg constraint errors; Fiber 4xx with a
+  fixed text; anything else a logged 5xx with the generic body and the request id. It runs as the innermost `/api/v1`
+  middleware (`renderErrors`), so audit, the auth-failure limit and tablet sync see the final status; the app
+  `ErrorHandler` calls it for everything else. Bodies with extra fields (`retry_after`, `attempts_left`, `reason`, ...)
+  are still written by their handler. Status codes and bodies are unchanged; golden tests pin one per status class.
+- **References.** `backend/internal/handler/{handler,app}.go`, `backend/internal/handler/error_render_test.go`.
+
+### D-151 - One typed verdict for chain verification (TAQ-72)
+- **Status.** accepted (2026-12-19).
+- **Decision.** `backend/internal/verdict` holds the one result type of a chain check: `Verdict{Reason, Seq, Detail, Err}`,
+  whose `Outcome()` (`valid` | `broken` | `unproven` | `error`) is derived from the reason (`chain`, `head`, `stale` ->
+  broken; `unsigned` -> unproven; `check`, `head_source` -> error; empty -> valid). `repository.FirstChainBreak`,
+  `repository.VerifyChain`, `signer.Verify` and `signer.Client.LatestHeads` return it; `chain_verify` writes
+  `string(v.Outcome())` as the `result` label. `repository.ChainBreak`, `signer.HeadBreak` and
+  `signer.Status{Broken,Unsigned,Stale}` are removed. A unit test reads the reasons from the package source and fails when
+  one has no metric mapping.
+- **Not changed.** Metric names, label values and gauge semantics; the `/heads/latest` and `/sign` wire; the signing
+  refusals of `SignSite`/`Bootstrap` (`ErrLowerSeq`, `ErrConflict`, `ErrPastRewritten`, `ErrBrokenLinks`, `ErrNoChain`,
+  `ErrHeadsLost`, `ErrKeyNotInRing`) stay `error` sentinels: they refuse an operation rather than judge a chain, and
+  `errors.Is` reads them at the signer's HTTP status (`ErrNoChain` -> 404), its health (`ErrHeadsLost`) and startup.
+  `stale` stays a break, as `VerifyChain` already classified it. `signer verify` prints `SIGNED HEAD <OUTCOME> (<reason>)`.
+- **References.** `internal/verdict/verdict.go`, `TestChainVerdictMetricLabels` in `internal/jobs/chainverify_test.go`.
+  Supersedes the `ChainBreak.Unproven` flag of TAQ-71; links D-148.

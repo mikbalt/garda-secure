@@ -14,6 +14,7 @@ import (
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // GET /attendance/daily?site_id=&date=YYYY-MM-DD — every scheduled shift of the
@@ -21,15 +22,15 @@ import (
 func (h *Handler) dailyAttendance(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	from, to, err := service.DayRange(c.Query("date"), site.Location())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.DailyAttendance(c.Context(), h.DB, site.ID, from, to)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if clientView(c) {
 		clientRows(rows, clientAttendance)
@@ -41,11 +42,11 @@ func (h *Handler) dailyAttendance(c *fiber.Ctx) error {
 func (h *Handler) reviewQueue(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListReviewQueue(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rows)
 }
@@ -54,25 +55,25 @@ func (h *Handler) reviewQueue(c *fiber.Ctx) error {
 func (h *Handler) markReviewed(c *fiber.Ctx) error {
 	rec, err := repository.GetAttendance(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, rec.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Note *string `json:"note"`
 	}
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 	}
 	if err := service.CheckLengths(service.F("note", b.Note, service.MaxReason)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	out, err := repository.MarkAttendanceReviewed(c.Context(), h.DB, rec.ID, actor(c), nilIfEmpty(b.Note))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -81,7 +82,7 @@ func (h *Handler) markReviewed(c *fiber.Ctx) error {
 func (h *Handler) overrideAttendance(c *fiber.Ctx) error {
 	shift, err := h.shiftFor(c, c.Params("shiftId"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var b struct {
 		Status     string     `json:"status"`
@@ -90,10 +91,10 @@ func (h *Handler) overrideAttendance(c *fiber.Ctx) error {
 		ClockOutAt *time.Time `json:"clock_out_at"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := service.CheckLengths(service.S("reason", b.Reason, service.MaxReason)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	// The record (locked), the override and its history row (F6) change in
 	// one transaction, so concurrent overrides cannot lose a before state.
@@ -115,7 +116,7 @@ func (h *Handler) overrideAttendance(c *fiber.Ctx) error {
 		return err
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(out)
 }
@@ -125,14 +126,14 @@ func (h *Handler) overrideAttendance(c *fiber.Ctx) error {
 func (h *Handler) attendanceHistory(c *fiber.Ctx) error {
 	rec, err := repository.GetAttendance(c.Context(), h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if _, err := h.siteFor(c, rec.SiteID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListAttendanceOverrides(c.Context(), h.DB, rec.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{"attendance": rec, "overrides": rows})
 }
@@ -142,40 +143,34 @@ func (h *Handler) attendanceHistory(c *fiber.Ctx) error {
 func (h *Handler) shiftAttendanceHistory(c *fiber.Ctx) error {
 	shift, err := h.shiftFor(c, c.Params("shiftId"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rec, err := repository.GetAttendanceByShift(c.Context(), h.DB, shift.ID)
 	if errors.Is(err, repository.ErrNotFound) {
 		return c.JSON(fiber.Map{"attendance": nil, "overrides": []model.AttendanceOverride{}})
 	}
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListAttendanceOverrides(c.Context(), h.DB, rec.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{"attendance": rec, "overrides": rows})
 }
 
 // POST /attendance/clock-in {id?, clock_in_at?, selfie_object_key?, gps_lat?, gps_lng?}
 func (h *Handler) clockIn(c *fiber.Ctx) error {
-	var b struct {
-		ID              *string    `json:"id"`
-		ClockInAt       *time.Time `json:"clock_in_at"`
-		SelfieObjectKey *string    `json:"selfie_object_key"`
-		GPSLat          *float64   `json:"gps_lat"`
-		GPSLng          *float64   `json:"gps_lng"`
-	}
+	var b wire.ClockInBody
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	guard := middleware.GetGuard(c)
 	var staged notification.Staged
@@ -230,7 +225,7 @@ func (h *Handler) clockIn(c *fiber.Ctx) error {
 		},
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	h.Notifier.Wake(c.Context(), staged)
 	return created(c, res.Created, res.Record)
@@ -245,21 +240,21 @@ func (h *Handler) clockOut(c *fiber.Ctx) error {
 		GPSLng       *float64   `json:"gps_lng"`
 	}
 	if err := parse(c, &b); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := optionalUUID(b.AttendanceID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rec, _, err := service.ClockOut(c.Context(), h.DB, service.ClockOutInput{
 		AttendanceID: nilIfEmpty(b.AttendanceID), At: b.ClockOutAt, Guard: middleware.GetGuard(c), Auth: middleware.GetGuardAuth(c),
 		Site: site, GPSLat: b.GPSLat, GPSLng: b.GPSLng,
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(rec)
 }

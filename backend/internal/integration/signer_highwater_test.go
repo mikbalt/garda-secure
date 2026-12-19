@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // ── Review fixes (PR #66): the owner role must not be able to make the signer forget ──
@@ -75,9 +76,8 @@ func TestSignerRemembersWhenTheOwnerWipesSignedHeads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()})
-	if err != nil || b == nil || b.Seq != 3 {
-		t.Fatalf("verify with the signer's record: %+v %v, want a break at seq 3", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Broken || b.Seq != 3 {
+		t.Fatalf("verify with the signer's record: %+v, want a break at seq 3", b)
 	}
 	// 3. Even once the lost heads are restored, the rewritten past is not anchored.
 	if n, err := s.RestoreHeads(ctx); err != nil || n != 1 {
@@ -209,8 +209,8 @@ func TestSignerRepairsAQuietSiteAfterACrash(t *testing.T) {
 		t.Fatalf("heads in the database after the repair = %d, want 1 (the repair was rolled back)", n)
 	}
 	local, _ := signer.LoadHighWater(state)
-	if b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); err != nil || b != nil {
-		t.Fatalf("verify after the repair: %+v %v", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Valid {
+		t.Fatalf("verify after the repair: %+v", b)
 	}
 
 	// Same through the periodic tick, for a second site.
@@ -289,8 +289,8 @@ func TestSignerKeepsGoingOnAVolumeRestoredFromAnOlderSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b, err := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); err != nil || b != nil {
-		t.Fatalf("verify: %+v %v", b, err)
+	if b := signer.Verify(ctx, pool, site.site, nil, signer.VerifyOptions{Local: local.Heads()}); b.Outcome() != verdict.Valid {
+		t.Fatalf("verify: %+v", b)
 	}
 }
 

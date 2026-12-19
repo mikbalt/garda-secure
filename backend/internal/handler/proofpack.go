@@ -42,26 +42,26 @@ func packLang(c *fiber.Ctx, def string) (string, error) {
 func (h *Handler) proofPack(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	month := c.Query("month")
 	if month == "" {
-		return h.fail(c, service.BadRequest("invalid_month", "month is required (YYYY-MM)"))
+		return service.BadRequest("invalid_month", "month is required (YYYY-MM)")
 	}
 	from, to, err := service.MonthRange(month, site.Location())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !from.Before(service.Now()) {
-		return h.fail(c, service.BadRequest("month_in_future", "that month has not started yet"))
+		return service.BadRequest("month_in_future", "that month has not started yet")
 	}
 	lang, err := packLang(c, site.Config().Language)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if c.Query("stored") == "true" {
 		if clientView(c) {
-			return h.fail(c, service.Forbidden("forbidden", "the kept copy is for staff; download a pack made now"))
+			return service.Forbidden("forbidden", "the kept copy is for staff; download a pack made now")
 		}
 		return h.storedPack(c, site, from, to, month, lang)
 	}
@@ -69,21 +69,21 @@ func (h *Handler) proofPack(c *fiber.Ctx) error {
 	// The chain and the figures are read inside one slot and one snapshot, under the export's limits.
 	release, err := h.chainGate(c, "export", exportSlots, ChainLimits.PerUserPerMinute)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	defer release()
 	// A fresh signed head first, outside the snapshot (as the bundle export does).
 	signed := h.signNow(c.Context(), site.ID)
 	tx, err := h.chainSnapshot(c, ChainLimits.ExportTimeout)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	defer func() { _ = tx.Rollback(c.Context()) }()
 	now := time.Now()
 	fail := func(err error) error {
 		err = exportErr(err)
 		h.auditFailure(c, site, repository.ExportProofPack, from, to, err)
-		return h.fail(c, err)
+		return err
 	}
 	// The statement timeout bounds each statement; this bounds the whole read (the bundle and
 	// the figures together), then the snapshot is released before the PDF is rendered.
@@ -106,7 +106,7 @@ func (h *Handler) proofPack(c *fiber.Ctx) error {
 		return fail(err)
 	}
 	if err := h.auditExport(c, site, repository.ExportProofPack, from, to, int64(len(pdf)), repository.ExportOK, signed.Status, "status "+string(data.Chain.Status)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	// An unsigned pack made now is an open copy too: it never downloads under the final's name.
 	return sendPack(c, pdf, string(data.Chain.Status), data.Chain.UnpinnedList(), packDisposition(site.ID, month, lang, data.Chain.Status == proofpack.StatusSigned))
@@ -118,13 +118,13 @@ func (h *Handler) storedPack(c *fiber.Ctx, site *model.Site, from, to time.Time,
 	siteID := site.ID
 	release, err := h.chainGate(c, "stored", storedSlots, ChainLimits.PerUserPerMinute)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	defer release()
 	for _, key := range []string{proofpack.KeyFinal(siteID, month), proofpack.KeyOpen(siteID, month)} {
 		data, status, unpinned, ok, err := h.Storage.GetPack(c.Context(), h.Cfg.MinioBucketBackups, key, 32<<20)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		if !ok {
 			continue
@@ -133,13 +133,13 @@ func (h *Handler) storedPack(c *fiber.Ctx, site *model.Site, from, to time.Time,
 			status = "not_proven" // never claim more than was recorded
 		}
 		if err := h.auditExport(c, site, repository.ExportProofPack, from, to, int64(len(data)), repository.ExportOK, "stored", "status "+status); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		// The copy kept before the month was proven carries ".open" in its name, so it is never
 		// mistaken for the final signed copy (or for a pack made now) once it is saved.
 		return sendPack(c, data, status, unpinned, packDisposition(siteID, month, lang, status == "signed"))
 	}
-	return h.fail(c, &service.Error{Status: fiber.StatusNotFound, Code: "proof_pack_not_kept", Msg: "no proof pack was kept for that month"})
+	return &service.Error{Status: fiber.StatusNotFound, Code: "proof_pack_not_kept", Msg: "no proof pack was kept for that month"}
 }
 
 // packReadDeadline bounds the whole read of a pack (bundle and figures, two reads that each
