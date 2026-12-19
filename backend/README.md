@@ -112,8 +112,9 @@ JSON contract: `mobile/lib/shared/models/wire.g.dart` (the bodies the tablet sen
 listed in `internal/wire.Tablet`) and `web/src/types/generated.ts` (the types the web
 reads, listed in `webRoots` in `cmd/apigen/main.go`). Both files are checked in; never
 edit them by hand. CI runs `go run ./cmd/apigen -check`, which fails when either file
-differs from what apigen would write. apigen refuses `any`, custom JSON marshalling,
-non-string map keys, `,string` and two types with the same name.
+differs from what apigen would write. apigen refuses `any`, custom JSON or text marshalling
+(`MarshalText`, e.g. `netip.Addr`; `time.Time` is allowed), non-string map keys, `,string`
+and two types with the same name.
 
 To add a tablet body:
 
