@@ -334,8 +334,8 @@ platform-admin in the app), but say so in the runbook.
 | 15 | CertificateExpiresSoon | `< 21` days warning; `< 7` days critical (two rules) | 0m | warning / critical | both cert rules |
 | 16 | JobNotSucceeding | existing (`alerts.yml:96-104`) | 0m | warning | same |
 
-Keep `TenancyDataInconsistent` only if the owner wants it in Alertmanager; default: move it to an ops
-event (`ops_tenancy_inconsistent`) since a platform-admin fixes it in the app. Dropped to dashboards:
+`TenancyDataInconsistent` moves to an ops event (`ops_tenancy_inconsistent`, decision 8) since a
+platform-admin fixes it in the app. Dropped to dashboards:
 ContainerRestarting, ContainerMemoryNearLimit, HostMemoryLow, PostgresConnectionsHigh, APILatencyHigh,
 NotificationQueueBacklog.
 
@@ -360,7 +360,7 @@ route:
       receiver: operator-email
       group_wait: 10s
       repeat_interval: 1h
-    # Per-customer routing, off by default (open question 2):
+    # Per-customer routing, not used (decision 2):
     # - matchers: ['realm="acme"']
     #   receiver: acme-ops
 inhibit_rules:
@@ -531,7 +531,7 @@ symbols, battery/network fields, a drop policy beyond "keep 20".
   Symbolication: the box stores the raw obfuscated trace; vendor staff export a crash and run
   `flutter symbolize -i trace.txt -d app.android-arm64.symbols`. Server-side symbolication on the
   customer box would need the Dart toolchain and every release's symbols on that box; not worth it for
-  v1 (open question 5).
+  v1 (decision 5).
 
 ---
 
@@ -553,7 +553,7 @@ symbols, battery/network fields, a drop policy beyond "keep 20".
 - Dashboards filter by a `realm` variable (§3.3). Vendor staff (operator, `AllRealms`) see all realms;
   that is the only Grafana audience in v1.
 - Alerts keep `realm` through aggregation (`max by (realm)`), it is in `group_by` and the e-mail
-  subject. Per-customer routes exist as a commented pattern (§4.3), off by default.
+  subject. Per-customer routes exist only as a commented pattern (§4.3, decision 2).
 - If clients ever get Grafana: one Grafana org per realm, each with a datasource behind
   `prom-label-proxy` enforcing `realm="<x>"` (Prometheus itself has no per-tenant auth). Not in v1.
 - Client-facing integrity and SLA information stays in the app (scorecard, proof pack, audit UI),
@@ -745,26 +745,24 @@ in the same PR (D-030).
    upload on reconnect, full stacks; release build with `--obfuscate --split-debug-info`, symbols as
    CI artifact.
 
-## Open questions
+## Decisions (owner, 2026-12-19)
 
-Only what the audit could not settle. Each has a default that the PRs above assume.
+The owner accepted these as written; the PRs above build on them.
 
-1. **Do clients ever see Grafana or infra alerts?** Default: no. Operator only; clients see integrity
-   and SLA data in the app.
-2. **Per-realm alert routing** (separate e-mail per client realm)? Default: no; one
-   `ALERT_EMAIL_TO`, realm in the subject; the commented route stays as the pattern.
-3. **"Audit log integrity" meaning.** In the repo TAQ-17 is the record chain (`PROGRESS.md:170`), and
-   `audit_log` has only an append-only trigger (`migrations/005_be_security.up.sql:32`), no hash chain.
-   Default: audit integrity = trigger present + no failed audit writes; a hash chain on `audit_log` is
-   a separate feature, not part of this work.
-4. **Chain verify cadence.** Default: hourly per site, from the newest signed head; revisit if
+1. **Clients never see Grafana or infra alerts.** Operator only; clients see integrity and SLA data in
+   the app.
+2. **No per-realm alert routing.** One `ALERT_EMAIL_TO`, realm in the subject; the commented route
+   stays as the pattern.
+3. **"Audit log integrity" = trigger present + no failed audit writes.** In the repo TAQ-17 is the
+   record chain (`PROGRESS.md:170`), and `audit_log` has only an append-only trigger
+   (`migrations/005_be_security.up.sql:32`). No hash chain on `audit_log`; that is a separate feature,
+   not part of this work.
+4. **Chain verify runs hourly per site**, from the newest signed head; revisit if
    `sp_job_runs_total{job="chain_verify"}` run time exceeds 5 min.
-5. **Where symbolication happens.** Default: vendor side with CI-archived symbols, not on the customer
-   box.
-6. **Client IP in logs (UU PDP).** Default: `ip` only on 401/403/429 lines; 14-day log target.
-7. **SLO targets.** Default: API availability 99.5 % over 30 days; SOS delivery 99 % of sends within
-   60 s over 30 days.
-8. **TenancyDataInconsistent**: keep in Alertmanager or move to an ops event? Default: move to
-   `ops_tenancy_inconsistent`.
-9. **Beacon fix side.** Default: backend accepts both shapes for one release, then the app sends the
-   documented shape; no forced tablet update.
+5. **Symbolication happens vendor-side** with CI-archived symbols, not on the customer box.
+6. **Client IP in logs (UU PDP): `ip` only on 401/403/429 lines; 14-day log retention.**
+7. **SLO targets: API availability 99.5 % over 30 days; SOS delivery 99 % of sends within 60 s over
+   30 days.**
+8. **TenancyDataInconsistent moves to an ops event**, `ops_tenancy_inconsistent`.
+9. **Backend accepts both beacon shapes for one release**, then the app sends the documented shape;
+   no forced tablet update.
