@@ -130,6 +130,23 @@ var (
 		Name: "sp_backup_last_success_timestamp_seconds",
 		Help: "Unix time the newest successful database backup finished (0 = none yet).",
 	})
+
+	// Chain verify metrics of the hourly chain_verify job. Labels = the site's
+	// realm and fixed enums: never a site, seq, hash or key
+	// (docs/observability.md §10). source = scheduled | online | proofpack
+	// (only the job counts today); result = valid | unproven | broken | error.
+	ChainVerifyRuns = prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "sp_chain_verify_runs_total",
+		Help: "Chain verifications, one per site, by the site's realm, source and result.",
+	}, []string{"realm", "source", "result"})
+	ChainBreakDetected = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_chain_break_detected",
+		Help: "1 while the last scheduled verify found a broken chain in a site of the realm.",
+	}, []string{"realm"})
+	ChainLastVerified = prometheus.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "sp_chain_last_verified_timestamp_seconds",
+		Help: "Unix time of the last scheduled verify in which every site of the realm held.",
+	}, []string{"realm"})
 )
 
 // TenancyErrors counts stored client-company values that break the rules
@@ -148,7 +165,8 @@ func RegisterAPI(r prometheus.Registerer) {
 // RegisterWorker registers the worker metrics and the Go/process collectors.
 func RegisterWorker(r prometheus.Registerer) {
 	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged,
-		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent)
+		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
+		ChainVerifyRuns, ChainBreakDetected, ChainLastVerified)
 	registerRuntime(r)
 }
 

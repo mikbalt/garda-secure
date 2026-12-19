@@ -1,0 +1,76 @@
+{
+  "uid": "sp-integrity",
+  "title": "GARDA — Integrity",
+  "description": "Record chain verification per realm. No hashes, sequence numbers, site ids or key ids: details are in GARDA -> Audit.",
+  "tags": ["securepatrol", "integrity"],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "1m",
+  "time": { "from": "now-24h", "to": "now" },
+  "timepicker": {},
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Chain verify health per realm",
+      "description": "Hourly chain_verify job. BREAK = the last verify found a broken chain in a site of the realm (open GARDA -> Audit). Age = time since every site of the realm last verified; stale after 3 h.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max by (realm) (sp_chain_break_detected)",
+          "legendFormat": "{{realm}} chain",
+          "instant": true,
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "time() - min by (realm) (sp_chain_last_verified_timestamp_seconds)",
+          "legendFormat": "{{realm}} last verify",
+          "instant": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byFrameRefID", "options": "A" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [{ "type": "value", "options": { "0": { "text": "OK", "color": "green" }, "1": { "text": "BREAK", "color": "red" } } }]
+              },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] } }
+            ]
+          },
+          {
+            "matcher": { "id": "byFrameRefID", "options": "B" },
+            "properties": [
+              { "id": "unit", "value": "s" },
+              { "id": "thresholds", "value": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 7200 }, { "color": "red", "value": 10800 }] } }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    }
+  ]
+}
