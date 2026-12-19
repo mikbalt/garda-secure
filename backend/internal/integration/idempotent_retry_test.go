@@ -4,19 +4,24 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 )
 
-// Every tablet create is insert-or-get on the tablet's id (TAQ-77): the
-// outbox retry of a write gets the same row back, 200 instead of 201, and the
-// table still holds one row.
+// The outbox retry of every tablet create gets the same row back, 200 instead
+// of 201, and the table still holds one row (TAQ-77). A sequential clock-in
+// retry is answered by its lookup by id before the shift is resolved, not by
+// insertOrGet; TestClockInSameIDOnAnotherShift and
+// TestClockInRaceWithAForeignIDIsAConflict cover that path.
 func TestTabletWriteRetriesLandTheSameRow(t *testing.T) {
 	e := newEnv(t)
 	admin := e.web(realm1, "admin-retry", "admin")
@@ -63,21 +68,26 @@ func TestTabletWriteRetriesLandTheSameRow(t *testing.T) {
 			body: func(id string) map[string]any { return map[string]any{"id": id} }},
 	}
 	for _, tc := range cases {
-		id := tc.id
-		if id == "" {
-			id = uuid.NewString()
-		}
-		first := e.expect(e.do("POST", tc.path, tablet, guard, tc.body(id)), 201, tc.name)
-		retry := e.expect(e.do("POST", tc.path, tablet, guard, tc.body(id)), 200, tc.name+" retry")
-		if first.str("id") != id || retry.str("id") != id {
-			t.Fatalf("%s: ids %q, %q, want %q", tc.name, first.str("id"), retry.str("id"), id)
-		}
-		if string(first.raw) != string(retry.raw) {
-			t.Fatalf("%s: retry returned another body\nfirst: %s\nretry: %s", tc.name, first.raw, retry.raw)
-		}
-		if n := e.count(`SELECT count(*) FROM `+tc.table+` WHERE id = $1`, id); n != 1 {
-			t.Fatalf("%s: %d rows with id %s, want 1", tc.name, n, id)
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			id := tc.id
+			if id == "" {
+				id = uuid.NewString()
+			}
+			first := e.do("POST", tc.path, tablet, guard, tc.body(id))
+			retry := e.do("POST", tc.path, tablet, guard, tc.body(id))
+			if first.status != 201 || retry.status != 200 {
+				t.Fatalf("statuses %d, %d, want 201, 200\nfirst: %s\nretry: %s", first.status, retry.status, first.raw, retry.raw)
+			}
+			if first.str("id") != id || retry.str("id") != id {
+				t.Fatalf("ids %q, %q, want %q", first.str("id"), retry.str("id"), id)
+			}
+			if string(first.raw) != string(retry.raw) {
+				t.Fatalf("retry returned another body\nfirst: %s\nretry: %s", first.raw, retry.raw)
+			}
+			if n := e.count(`SELECT count(*) FROM `+tc.table+` WHERE id = $1`, id); n != 1 {
+				t.Fatalf("%d rows with id %s, want 1", n, id)
+			}
+		})
 	}
 }
 
@@ -132,5 +142,104 @@ func TestInsertOrGetConcurrentSameID(t *testing.T) {
 	}
 	if c := e.count(`SELECT count(*) FROM defect_reports WHERE id = $1`, id); c != 1 {
 		t.Fatalf("rows = %d, want 1", c)
+	}
+}
+
+// The same id written under a second shift (a racing retry with another clock-in
+// time) returns the stored record with created=false instead of a unique
+// violation. Kills InsertClockIn bypassing insertOrGet.
+func TestClockInSameIDOnAnotherShift(t *testing.T) {
+	e := newEnv(t)
+	admin := e.web(realm3, "admin-clock-shift", "admin")
+	a := e.newFieldSite(realm3, admin, "Clock Shift")
+	ctx := context.Background()
+	shift := func(start time.Time) string {
+		var id string
+		if err := e.pool.QueryRow(ctx, `INSERT INTO shifts (guard_id, site_id, start_time, end_time)
+			VALUES ($1, $2, $3::timestamptz, $3::timestamptz + interval '8 hours') RETURNING id`, a.guard, a.site, start).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	s1, s2 := shift(time.Now().Add(-time.Hour)), shift(time.Now().Add(9*time.Hour))
+	id := uuid.NewString()
+	p := repository.ClockInParams{ID: &id, ShiftID: s1, GuardID: a.guard, SiteID: a.site, ClockInAt: time.Now(), Status: "present", ReceivedAt: time.Now()}
+	if _, created, err := repository.InsertClockIn(ctx, e.pool, p); err != nil || !created {
+		t.Fatalf("first: created=%v err=%v", created, err)
+	}
+	p.ShiftID = s2
+	rec, created, err := repository.InsertClockIn(ctx, e.pool, p)
+	if err != nil || created || rec == nil || rec.ShiftID == nil || *rec.ShiftID != s1 {
+		t.Fatalf("second: rec=%+v created=%v err=%v", rec, created, err)
+	}
+	if n := e.count(`SELECT count(*) FROM attendance_records WHERE id = $1`, id); n != 1 {
+		t.Fatalf("rows = %d", n)
+	}
+}
+
+// Another site's tablet sends an id whose owner's clock-in is still
+// uncommitted: the lookup by id misses, the insert loses the race, and the
+// stored record must not be returned (409 id_conflict). Kills the clock-in
+// path skipping CheckReplay on a lost insert.
+func TestClockInRaceWithAForeignIDIsAConflict(t *testing.T) {
+	e := newEnv(t)
+	admin := e.web(realm3, "admin-clock-race", "admin")
+	a := e.newFieldSite(realm3, admin, "Clock Owner")
+	b := e.newFieldSite(realm3, admin, "Clock Other")
+	ctx := context.Background()
+	now := time.Now().UTC()
+	e.expect(e.do("POST", "/api/v1/shifts", admin, "", map[string]any{
+		"site_id": b.site, "guard_id": b.guard, "start_time": rfc(now.Add(-time.Minute)), "end_time": rfc(now.Add(8 * time.Hour)),
+	}), 201, "shift b")
+	var ownerShift string
+	if err := e.pool.QueryRow(ctx, `INSERT INTO shifts (guard_id, site_id, start_time, end_time)
+		VALUES ($1, $2, $3::timestamptz, $3::timestamptz + interval '8 hours') RETURNING id`, a.guard, a.site, now.Add(-time.Minute)).Scan(&ownerShift); err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.NewString()
+	tx, err := e.pool.BeginTx(ctx, pgx.TxOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := repository.InsertClockIn(ctx, tx, repository.ClockInParams{ID: &id, ShiftID: ownerShift, GuardID: a.guard, SiteID: a.site, ClockInAt: now, Status: "present", ReceivedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	type out struct {
+		status int
+		body   string
+	}
+	done := make(chan out, 1)
+	go func() {
+		r := e.doRaw("POST", "/api/v1/attendance/clock-in", b.tablet, b.guard, map[string]any{"id": id})
+		if r == nil {
+			done <- out{-1, ""}
+			return
+		}
+		defer r.Body.Close()
+		raw, _ := io.ReadAll(r.Body)
+		done <- out{r.StatusCode, string(raw)}
+	}()
+	// Wait until the foreign insert blocks on the owner's uncommitted row.
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var waiting int
+		_ = e.pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE '%INSERT INTO attendance_records%'`).Scan(&waiting)
+		if waiting > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			_ = tx.Rollback(ctx)
+			t.Fatal("foreign clock-in never blocked on the owner's insert")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := <-done
+	var body map[string]any
+	_ = json.Unmarshal([]byte(got.body), &body)
+	if got.status != 409 || body["code"] != "id_conflict" {
+		t.Fatalf("foreign racing clock-in: %d %s, want 409 id_conflict", got.status, got.body)
 	}
 }

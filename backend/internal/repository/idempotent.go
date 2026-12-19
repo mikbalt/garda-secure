@@ -12,7 +12,7 @@ import (
 // returns no row, the id is taken and get loads the row stored under it. A
 // retry, or a parallel write that lost the race, gets the original row and
 // created=false. No SELECT before the INSERT, so there is no window between
-// a lookup and the write.
+// a lookup and the write. The caller's INSERT must say ON CONFLICT (id) DO NOTHING.
 func insertOrGet[T any](op string, clientID *string, insert func() (T, error), get func(id string) (*T, error)) (*T, bool, error) {
 	out, err := insert()
 	if err == nil {
