@@ -89,11 +89,13 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', {
         paths: [{ name: 'axios', allowTypeImports: true, message: 'Call the API through src/api/resources (TAQ-100).' }],
-        patterns: API_HELPER_PATTERNS,
+        patterns: [...API_HELPER_PATTERNS, { group: ['axios/*'], allowTypeImports: true, message: 'Call the API through src/api/resources (TAQ-100).' }],
       }],
       'no-restricted-syntax': ['error',
         { selector: "CallExpression[callee.name='fetch']", message: 'Call the API through src/api/resources (TAQ-100).' },
         { selector: "MemberExpression[property.name='fetch'][object.name=/^(window|globalThis|self)$/]", message: 'Call the API through src/api/resources (TAQ-100).' },
+        { selector: "MemberExpression[computed=true][property.value='fetch'][object.name=/^(window|globalThis|self)$/]", message: 'Call the API through src/api/resources (TAQ-100).' },
+        { selector: "ImportExpression[source.value=/api\\/(client|paging)(\\.[jt]s)?$/]", message: 'Call the API through src/api/resources (TAQ-100).' },
         // Only resource keys pass: x.key, x.site(id), x.list().queryKey.
         {
           selector: "Property[key.name='queryKey']:not([value.type='MemberExpression']):not([value.type='CallExpression'][value.callee.type='MemberExpression'])",
