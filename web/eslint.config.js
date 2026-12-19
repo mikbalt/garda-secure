@@ -70,6 +70,13 @@ const UNCONVERTED = [
   'src/pages/settings/payroll/TemplatesList.tsx',
 ]
 
+// Direct API helpers; only src/api/resources may import them.
+const API_HELPER_PATTERNS = [{
+  group: ['**/api/client', '**/api/client.ts', '**/api/client.js', '**/api/paging', '**/api/paging.ts', '**/api/paging.js'],
+  importNames: ['default', 'apiGet', 'apiGetPage'],
+  message: 'Call the API through src/api/resources (TAQ-100).',
+}]
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'public'] },
   {
@@ -95,11 +102,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': ['error', {
         paths: [{ name: 'axios', allowTypeImports: true, message: 'Call the API through src/api/resources (TAQ-100).' }],
-        patterns: [{
-          group: ['**/api/client', '**/api/client.ts', '**/api/client.js', '**/api/paging', '**/api/paging.ts', '**/api/paging.js'],
-          importNames: ['default', 'apiGet', 'apiGetPage'],
-          message: 'Call the API through src/api/resources (TAQ-100).',
-        }],
+        patterns: API_HELPER_PATTERNS,
       }],
       'no-restricted-syntax': ['error',
         { selector: "CallExpression[callee.name='fetch']", message: 'Call the API through src/api/resources (TAQ-100).' },
@@ -112,7 +115,7 @@ export default tseslint.config(
       ],
     },
   },
-  // Uses axios.isAxiosError as a value to map API errors.
-  { files: ['src/i18n/errors.ts'], rules: { 'no-restricted-imports': 'off' } },
+  // Uses axios.isAxiosError as a value to map API errors: exempt from the axios ban only.
+  { files: ['src/i18n/errors.ts'], rules: { 'no-restricted-imports': ['error', { patterns: API_HELPER_PATTERNS }] } },
   { files: UNCONVERTED, rules: { 'no-restricted-imports': 'off', 'no-restricted-syntax': 'off' } },
 )
