@@ -27,7 +27,7 @@ import (
 func (h *Handler) systemStatus(c *fiber.Ctx) error {
 	backup, err := repository.GetBackupSummary(c.Context(), h.DB)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	now := service.Now()
 	running := sysstatus.Release(h.Cfg.AppVersion)
@@ -95,11 +95,11 @@ func (h *Handler) systemUpdatePlan(c *fiber.Ctx) error {
 		Target string `json:"target"`
 	}
 	if err := parse(c, &body); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	target := strings.TrimSpace(body.Target)
 	if !targetVersion.MatchString(target) {
-		return h.fail(c, service.BadRequest("invalid_target", "target must match vX.Y.Z[-pre]"))
+		return service.BadRequest("invalid_target", "target must match vX.Y.Z[-pre]")
 	}
 	req := updateRequest{
 		RequestID:   uuid.NewString(),
@@ -109,7 +109,7 @@ func (h *Handler) systemUpdatePlan(c *fiber.Ctx) error {
 		RequestedAt: service.Now().UTC().Format(time.RFC3339),
 	}
 	if err := h.writeUpdateRequest(req); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"request_id": req.RequestID})
 }
@@ -120,11 +120,11 @@ func (h *Handler) systemUpdateApply(c *fiber.Ctx) error {
 		RequestID string `json:"request_id"`
 	}
 	if err := parse(c, &body); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	id, err := uuid.Parse(strings.TrimSpace(body.RequestID))
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_request_id", "request_id must be a UUID"))
+		return service.BadRequest("invalid_request_id", "request_id must be a UUID")
 	}
 	req := updateRequest{
 		RequestID:   id.String(),
@@ -133,7 +133,7 @@ func (h *Handler) systemUpdateApply(c *fiber.Ctx) error {
 		RequestedAt: service.Now().UTC().Format(time.RFC3339),
 	}
 	if err := h.writeUpdateRequest(req); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"request_id": req.RequestID})
 }
@@ -195,10 +195,10 @@ var terminalStates = map[string]struct{}{
 func (h *Handler) systemUpdateStream(c *fiber.Ctx) error {
 	id, err := uuid.Parse(strings.TrimSpace(c.Query("id")))
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_request_id", "id must be a UUID"))
+		return service.BadRequest("invalid_request_id", "id must be a UUID")
 	}
 	if h.Cfg.UpdateResultsDir == "" {
-		return h.fail(c, errors.New("UPDATE_RESULTS_DIR is not configured"))
+		return errors.New("UPDATE_RESULTS_DIR is not configured")
 	}
 	path := filepath.Join(h.Cfg.UpdateResultsDir, id.String()+".jsonl")
 

@@ -42,21 +42,21 @@ func sameClient(a, b *string) bool { return a == b || a != nil && b != nil && *a
 func (h *Handler) reportScorecard(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	month := c.Query("month")
 	if month == "" {
 		month = service.Now().In(site.Location()).Format("2006-01")
 	}
 	if _, _, err := service.MonthRange(month, site.Location()); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	previous := scorecard.Previous(month)
 	ctx := c.Context()
 	// Deactivated sites still count for the months they worked.
 	visible, err := h.visibleSites(c, true)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	var total, totalBefore scorecard.Month
 	sites := []scorecardSite{}
@@ -68,7 +68,7 @@ func (h *Handler) reportScorecard(c *fiber.Ctx) error {
 		}
 		cur, prev, err := collectBoth(ctx, h.DB, s, month, previous)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		row := scorecardSite{s.ID, s.Name, scorecardPeriods{cur.Metrics(), prev.Metrics()}}
 		if !s.Active && row.Current == (scorecard.Metrics{}) && row.Previous == (scorecard.Metrics{}) {
@@ -82,13 +82,13 @@ func (h *Handler) reportScorecard(c *fiber.Ctx) error {
 	if site.ClientOrgID != nil {
 		org, err := repository.GetClient(ctx, h.DB, *site.ClientOrgID)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		client = &scorecardClient{org.ID, org.Name}
 	}
 	targets, err := repository.ScorecardTargetsFor(ctx, h.DB, site.ClientOrgID, realmOf(site))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{
 		"site_id": site.ID, "month": month, "previous_month": previous, "client": client,
@@ -117,34 +117,34 @@ func canEditTargets(c *fiber.Ctx) bool {
 func (h *Handler) setScorecardTargets(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if !canEditTargets(c) {
-		return h.fail(c, service.Forbidden("targets_need_all_sites", "only an admin who is not limited to some locations may set targets"))
+		return service.Forbidden("targets_need_all_sites", "only an admin who is not limited to some locations may set targets")
 	}
 	var t repository.ScorecardTargets
 	if err := parse(c, &t); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for field, v := range map[string]*float64{
 		scorecard.PatrolCompletion: t.PatrolCompletionPct, scorecard.ScheduleCompliance: t.ScheduleCompliancePct,
 		scorecard.Attendance: t.AttendancePct, scorecard.OnTime: t.OnTimePct,
 	} {
 		if v != nil && (*v < 0 || *v > 100) {
-			return h.fail(c, service.BadRequest("target_out_of_range", "%s must be between 0 and 100", field).WithField(field))
+			return service.BadRequest("target_out_of_range", "%s must be between 0 and 100", field).WithField(field)
 		}
 	}
 	if v := t.SOSResponseMinutes; v != nil && (*v <= 0 || *v > 1440) {
-		return h.fail(c, service.BadRequest("target_out_of_range", "the response time must be above 0 and at most 1440 minutes").WithField(scorecard.SOSResponse))
+		return service.BadRequest("target_out_of_range", "the response time must be above 0 and at most 1440 minutes").WithField(scorecard.SOSResponse)
 	}
 	before, err := repository.ScorecardTargetsFor(c.Context(), h.DB, site.ClientOrgID, realmOf(site))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, before)
 	p := middleware.GetPrincipal(c)
 	if err := repository.SetScorecardTargets(c.Context(), h.DB, site.ClientOrgID, realmOf(site), t, p.Realm+"/"+p.Username); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(fiber.Map{"site_id": site.ID, "targets": t})
 }

@@ -333,9 +333,6 @@ func (h *Handler) Register(api fiber.Router) {
 
 // ── Error handling ───────────────────────────────────────────────────────────
 
-// fail converts an error into a JSON response.
-func (h *Handler) fail(c *fiber.Ctx, err error) error { return renderError(c, h.Log, err) }
-
 // renderErrors renders an error returned by a route (handler or route
 // middleware) as the innermost /api/v1 middleware, so the outer ones (audit,
 // auth-failure limit, tablet sync) see the status the client gets.

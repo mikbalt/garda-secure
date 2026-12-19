@@ -20,11 +20,11 @@ import (
 func (h *Handler) listPayrollExportTemplates(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Query("site_id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	templates, err := repository.ListPayrollExportTemplates(c.Context(), h.DB, site.ClientOrgID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	return c.JSON(templates)
 }
@@ -35,12 +35,12 @@ func (h *Handler) listPayrollExportTemplates(c *fiber.Ctx) error {
 func (h *Handler) exportPayroll(c *fiber.Ctx) error {
 	site, recap, err := h.closedPayroll(c)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
 	tmpl, err := repository.GetPayrollExportTemplate(ctx, h.DB, c.Query("template_id"), *site.ClientOrgID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ids := make([]string, len(recap.Lines))
 	for i, l := range recap.Lines {
@@ -48,7 +48,7 @@ func (h *Handler) exportPayroll(c *fiber.Ctx) error {
 	}
 	guards, err := repository.PayrollGuards(ctx, h.DB, ids)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	lines := make([]payrollexport.PayrollLine, len(recap.Lines))
 	for i, l := range recap.Lines {
@@ -63,16 +63,16 @@ func (h *Handler) exportPayroll(c *fiber.Ctx) error {
 func (h *Handler) sendPayrollExport(c *fiber.Ctx, site *model.Site, tmpl payrollexport.Template, lines []payrollexport.PayrollLine, totals payroll.Totals) error {
 	from, to, err := service.MonthRange(c.Query("period"), site.Location())
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	month := from.In(site.Location()).Format("2006-01")
 	var buf bytes.Buffer
 	if err := payrollexport.Render(lines, totals, tmpl, &buf); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	diff, err := payrollexport.CompareTotals(totals, bytes.NewReader(buf.Bytes()), tmpl)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if diff != nil {
 		h.Log.Error().Str("site_id", site.ID).Str("period", month).Str("template_id", tmpl.ID).Str("column", diff.Column).
@@ -88,7 +88,7 @@ func (h *Handler) sendPayrollExport(c *fiber.Ctx, site *model.Site, tmpl payroll
 		Kind: repository.ExportPayroll, From: from, To: to, Bytes: int64(buf.Len()), Result: repository.ExportOK,
 		Detail: "template " + tmpl.Name, TemplateID: &tmpl.ID,
 	}); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	c.Set(fiber.HeaderContentType, export.ContentType(tmpl.Format))
 	c.Set(fiber.HeaderContentDisposition, `attachment; filename="payroll-`+month+"."+tmpl.Format+`"`)

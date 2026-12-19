@@ -31,11 +31,11 @@ const maxFloorplansPerSite = 20
 func (h *Handler) listFloorplans(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	rows, err := repository.ListFloorplans(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	for i := range rows {
 		rows[i].URL, _ = h.Storage.PresignGet(c.Context(), h.Cfg.MinioBucketPhotos, rows[i].ObjectKey, presignTTL)
@@ -52,46 +52,46 @@ func (h *Handler) listFloorplans(c *fiber.Ctx) error {
 func (h *Handler) uploadFloorplan(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	name := strings.TrimSpace(c.FormValue("name"))
 	if name == "" {
-		return h.fail(c, service.BadRequest("name_required", "name is required"))
+		return service.BadRequest("name_required", "name is required")
 	}
 	if err := service.CheckLengths(service.S("name", name, service.MaxName)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	existing, err := repository.ListFloorplans(c.Context(), h.DB, site.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if len(existing) >= maxFloorplansPerSite {
-		return h.fail(c, service.Conflict("too_many_floorplans", "a site can have at most %d floor plans", maxFloorplansPerSite))
+		return service.Conflict("too_many_floorplans", "a site can have at most %d floor plans", maxFloorplansPerSite)
 	}
 	fh, err := c.FormFile("file")
 	if err != nil {
-		return h.fail(c, service.BadRequest("file_required", "multipart field 'file' is required"))
+		return service.BadRequest("file_required", "multipart field 'file' is required")
 	}
 	data, ct, err := formImage(fh, MaxPhotoBytes)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	clean, err := imgmeta.Strip(data, ct)
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_image", "the image could not be read"))
+		return service.BadRequest("invalid_image", "the image could not be read")
 	}
 	w, hh, err := export.ImageConfig(clean)
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_image", "the image could not be read or is too large"))
+		return service.BadRequest("invalid_image", "the image could not be read or is too large")
 	}
 	id := uuid.NewString()
 	key := "sites/" + site.ID + "/floorplan/" + id + "." + imageExt[ct]
 	sum := sha256.Sum256(clean)
 	if err := h.Storage.PutNew(c.Context(), h.Cfg.MinioBucketPhotos, key, clean, ct, hex.EncodeToString(sum[:])); err != nil {
 		if errors.Is(err, storage.ErrExists) {
-			return h.fail(c, service.Conflict("media_exists", "object already exists"))
+			return service.Conflict("media_exists", "object already exists")
 		}
-		return h.fail(c, err)
+		return err
 	}
 	who := actor(c)
 	fp, err := repository.CreateFloorplan(c.Context(), h.DB, model.Floorplan{
@@ -99,7 +99,7 @@ func (h *Handler) uploadFloorplan(c *fiber.Ctx) error {
 		Width: w, Height: hh, SizeBytes: int64(len(clean)), CreatedBy: &who,
 	})
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	fp.URL, _ = h.Storage.PresignGet(c.Context(), h.Cfg.MinioBucketPhotos, key, presignTTL)
 	return c.Status(fiber.StatusCreated).JSON(fp)
@@ -135,24 +135,24 @@ func formImage(fh *multipart.FileHeader, limit int64) (data []byte, contentType 
 func (h *Handler) deleteFloorplan(c *fiber.Ctx) error {
 	site, err := h.siteFor(c, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	fp, err := repository.GetFloorplan(c.Context(), h.DB, c.Params("floorplanId"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if fp.SiteID != site.ID {
-		return h.fail(c, repository.ErrNotFound)
+		return repository.ErrNotFound
 	}
 	used, err := repository.FloorplanInUse(c.Context(), h.DB, site.ID, fp.ID)
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if used {
-		return h.fail(c, service.Conflict("floorplan_in_use", "checkpoints are placed on this floor plan; move them first"))
+		return service.Conflict("floorplan_in_use", "checkpoints are placed on this floor plan; move them first")
 	}
 	if err := repository.DeleteFloorplan(c.Context(), h.DB, fp.ID); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if err := h.Storage.RemoveAllVersions(c.Context(), h.Cfg.MinioBucketPhotos, fp.ObjectKey); err != nil {
 		// The metadata is gone; an orphaned image is harmless.

@@ -45,46 +45,46 @@ func (h *Handler) withLogoURL(c *fiber.Ctx, client *model.ClientOrg) {
 // logo and remove_logo the logo stays.
 func (h *Handler) putClientBrand(c *fiber.Ctx) error {
 	if _, err := h.vendorAdmin(c); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	ctx := c.Context()
 	client, err := repository.GetClient(ctx, h.DB, c.Params("id"))
 	if err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	middleware.SetAuditBefore(c, client)
 	// A JSON body would otherwise read as "clear everything".
 	form, err := c.MultipartForm()
 	if err != nil {
-		return h.fail(c, service.BadRequest("invalid_body", "a multipart form is required"))
+		return service.BadRequest("invalid_body", "a multipart form is required")
 	}
 	name, color := strings.TrimSpace(c.FormValue("brand_name")), strings.TrimSpace(c.FormValue("brand_primary_hex"))
 	if err := service.CheckLengths(service.S("brand_name", name, maxBrandName)); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if color != "" && !hexColor.MatchString(color) {
-		return h.fail(c, service.BadRequest("invalid_brand_color", "brand_primary_hex must look like #1A2B3C").WithField("brand_primary_hex"))
+		return service.BadRequest("invalid_brand_color", "brand_primary_hex must look like #1A2B3C").WithField("brand_primary_hex")
 	}
 	oldKey := client.BrandLogoKey
 	setLogo, key := c.FormValue("remove_logo") == "true", (*string)(nil)
 	if files := form.File["logo"]; len(files) > 0 {
 		data, _, err := formImage(files[0], service.MaxLogoBytes)
 		if err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		// One JPEG serves the web and the PDFs; re-encoding drops the metadata.
 		jpeg, _, _, err := export.PrepareImage(data, logoMaxPx)
 		if err != nil {
-			return h.fail(c, service.BadRequest("invalid_image", "the image could not be read or is too large"))
+			return service.BadRequest("invalid_image", "the image could not be read or is too large")
 		}
 		k, sum := "clients/"+client.ID+"/logo/"+uuid.NewString()+".jpg", sha256.Sum256(jpeg)
 		if err := h.Storage.PutNew(ctx, h.Cfg.MinioBucketPhotos, k, jpeg, "image/jpeg", hex.EncodeToString(sum[:])); err != nil {
-			return h.fail(c, err)
+			return err
 		}
 		setLogo, key = true, &k
 	}
 	if client, err = repository.SetClientBrand(ctx, h.DB, client.ID, name, color, setLogo, key); err != nil {
-		return h.fail(c, err)
+		return err
 	}
 	if setLogo && oldKey != nil {
 		if err := h.Storage.RemoveAllVersions(ctx, h.Cfg.MinioBucketPhotos, *oldKey); err != nil {
