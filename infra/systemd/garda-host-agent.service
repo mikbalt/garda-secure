@@ -1,4 +1,4 @@
-# GARDA host agent (TAQ-37 Part 2, design note sections 2.1.4 and 2.1.5).
+# GARDA host agent (TAQ-37 Part 2, docs/design-taq-37-host-agent.md sections 2.1.4 and 2.1.5).
 # The agent drives web-triggered updates from a dedicated non-root user,
 # member of the docker group only. Started by its paired .socket unit.
 [Unit]
