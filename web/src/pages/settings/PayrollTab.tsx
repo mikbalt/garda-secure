@@ -18,7 +18,7 @@ import { ConfirmDialog, SectionHeader } from './kit'
 import { TemplatesList } from './payroll/TemplatesList'
 import type { PayrollRule, PayrollRuleKind, Site } from '../../types'
 
-const KINDS: PayrollRuleKind[] = ['overtime_daily', 'overtime_weekly', 'night_diff', 'holiday_multiplier', 'shift_allowance']
+const KINDS: PayrollRuleKind[] = ['overtime_daily', 'night_diff', 'shift_allowance']
 type Scope = 'client' | 'site' | 'guard_group'
 const SCOPES: Scope[] = ['client', 'site', 'guard_group']
 
@@ -27,7 +27,6 @@ interface DraftParams {
   multiplier: string
   window_start: string
   window_end: string
-  scope: 'public' | 'client'
   amount_rupiah: string
   applies_to: 'every_shift' | 'night' | 'holiday'
 }
@@ -37,7 +36,6 @@ const emptyDraft: DraftParams = {
   multiplier: '1.5',
   window_start: '22:00',
   window_end: '05:00',
-  scope: 'public',
   amount_rupiah: '25000',
   applies_to: 'every_shift',
 }
@@ -45,12 +43,9 @@ const emptyDraft: DraftParams = {
 function paramsPayload(kind: PayrollRuleKind, d: DraftParams): Record<string, number | string> {
   switch (kind) {
     case 'overtime_daily':
-    case 'overtime_weekly':
       return { threshold_hours: Number(d.threshold_hours), multiplier: Number(d.multiplier) }
     case 'night_diff':
       return { window_start: d.window_start, window_end: d.window_end, multiplier: Number(d.multiplier) }
-    case 'holiday_multiplier':
-      return { multiplier: Number(d.multiplier), scope: d.scope }
     case 'shift_allowance':
       return { amount_rupiah: Number(d.amount_rupiah), applies_to: d.applies_to }
   }
@@ -60,12 +55,9 @@ function describeParams(rule: PayrollRule): string {
   const p = rule.params
   switch (rule.rule_kind) {
     case 'overtime_daily':
-    case 'overtime_weekly':
       return `${p.threshold_hours} h, ${p.multiplier}x`
     case 'night_diff':
       return `${p.window_start}–${p.window_end}, ${p.multiplier}x`
-    case 'holiday_multiplier':
-      return `${p.multiplier}x (${p.scope})`
     case 'shift_allowance':
       return `Rp ${p.amount_rupiah} · ${p.applies_to}`
   }
@@ -158,7 +150,7 @@ function AddRuleModal({ site, onClose }: { site: Site; onClose: () => void }) {
           </Select>
         </Field>
 
-        {(kind === 'overtime_daily' || kind === 'overtime_weekly') && (
+        {kind === 'overtime_daily' && (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('adm.pay.field.threshold_hours')} required>
               <Input type="number" step="0.5" min="0" max="168" value={draft.threshold_hours} onChange={(e) => setField('threshold_hours', e.target.value)} />
@@ -178,19 +170,6 @@ function AddRuleModal({ site, onClose }: { site: Site; onClose: () => void }) {
             </Field>
             <Field label={t('adm.pay.field.multiplier')} required>
               <Input type="number" step="0.05" min="0" max="10" value={draft.multiplier} onChange={(e) => setField('multiplier', e.target.value)} />
-            </Field>
-          </div>
-        )}
-        {kind === 'holiday_multiplier' && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('adm.pay.field.multiplier')} required>
-              <Input type="number" step="0.05" min="0" max="10" value={draft.multiplier} onChange={(e) => setField('multiplier', e.target.value)} />
-            </Field>
-            <Field label={t('adm.pay.field.holidayScope')} required>
-              <Select value={draft.scope} onChange={(e) => setField('scope', e.target.value)}>
-                <option value="public">{t('adm.pay.field.holidayScope.public')}</option>
-                <option value="client">{t('adm.pay.field.holidayScope.client')}</option>
-              </Select>
             </Field>
           </div>
         )}

@@ -122,7 +122,7 @@ func TestResolveEffectivePrecedence(t *testing.T) {
 		{
 			name: "rule_kind other than requested is ignored",
 			rows: []model.PayrollRule{
-				rule("r-weekly", client, nil, nil, OvertimeWeekly, mustParams(t, OvertimeWeekly, Params{ThresholdHours: 40, Multiplier: 2})),
+				rule("r-night", client, nil, nil, NightDiff, mustParams(t, NightDiff, Params{WindowStart: "21:00", WindowEnd: "06:00", Multiplier: 1.5})),
 			},
 			scope: Scope{ClientID: client, SiteID: site},
 			kind:  OvertimeDaily,
@@ -153,7 +153,6 @@ func TestParseParamsRejectsBadShapes(t *testing.T) {
 		{OvertimeDaily, `{"threshold_hours": 8, "multiplier": 0}`},
 		{NightDiff, `{"window_start": "25:00", "window_end": "05:00", "multiplier": 1.25}`},
 		{NightDiff, `{"window_start": "22:00", "window_end": "ab:cd", "multiplier": 1.25}`},
-		{HolidayMultiplier, `{"multiplier": 2, "scope": "other"}`},
 		{ShiftAllowance, `{"amount_rupiah": -1, "applies_to": "night"}`},
 		{ShiftAllowance, `{"amount_rupiah": 25000, "applies_to": "weekend"}`},
 		{"unknown_kind", `{}`},

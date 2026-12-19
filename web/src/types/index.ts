@@ -34,9 +34,7 @@ export interface ClientBrandInfo {
 
 export type PayrollRuleKind =
   | 'overtime_daily'
-  | 'overtime_weekly'
   | 'night_diff'
-  | 'holiday_multiplier'
   | 'shift_allowance'
 
 export interface PayrollRule {
@@ -45,7 +43,7 @@ export interface PayrollRule {
   site_id?: string
   guard_group_id?: string
   rule_kind: PayrollRuleKind
-  /** Shape depends on `rule_kind`; see the migration 022 CHECK. */
+  /** Shape depends on `rule_kind`; see the migration 028 CHECK. */
   params: Record<string, number | string>
   valid_from: string
   valid_to?: string
