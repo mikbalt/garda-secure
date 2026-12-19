@@ -23,6 +23,7 @@ import { SegmentedBar } from './patrol/kit'
 import { isGraphiteRoute } from '../lib/graphite'
 import { apiGet } from '../api/client'
 import { devices as devicesApi } from '../api/resources/devices'
+import { incidents as incidentsApi } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
 import { patrolLive } from '../api/resources/patrol'
@@ -30,7 +31,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
-import type { ComplianceReport, Incident, Site } from '../types'
+import type { ComplianceReport, Site } from '../types'
 
 // recharts is ~100 KB gzip: keep it out of the landing chunk (WEB-9).
 const WeeklyChart = lazy(() => import('./dashboard/WeeklyChart'))
@@ -151,8 +152,7 @@ function Today({ site }: { site: Site }) {
     refetchInterval: 10_000,
   })
   const incidents = useQuery({
-    queryKey: ['incidents', site.id, 'recent'],
-    queryFn: () => apiGet<Incident[]>('/incidents', { site_id: site.id, from: addDays(today, -6), to: today }),
+    ...incidentsApi.recent(site.id, tz),
     enabled: can('viewIncidents'),
     refetchInterval: 60_000,
   })

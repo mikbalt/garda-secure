@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Camera, ChevronRight, Clock4, MapPin, ShieldAlert, SlidersHorizontal, UserRound, X } from 'lucide-react'
-import { apiGetPage, flattenPages, nextOffset } from '../../api/paging'
+import { flattenPages } from '../../api/paging'
+import { incidents, type IncidentFilter } from '../../api/resources/incidents'
 import { AmendedBadge } from '../../components/AmendedBadge'
 import { ExportButton } from '../../components/DownloadButton'
 import { PageFooter } from '../../components/PageInfo'
@@ -17,13 +18,10 @@ import { addDays, dayParam, daysBetween, formatDay, formatTime, localDateOf, tod
 import { ChipGroup, DateRangeFilter, Meta, Segmented } from '../patrol/kit'
 import { IncidentDrawer } from './IncidentDrawer'
 import { KNOWN_TYPES, SEVERITIES, WORKFLOW, sevBar } from './constants'
-import { defaultIncidentFilter, type IncidentFilterValue } from './incidentFilter'
+import { defaultIncidentFilter } from './incidentFilter'
 import type { Incident, Severity, Site } from '../../types'
 
 const MAX_DAYS = 366
-/** Incidents per page (the API allows up to 1000). */
-export const INCIDENT_PAGE = 50
-
 function IncidentRow({ inc, tz, onOpen }: { inc: Incident; tz: string; onOpen: () => void }) {
   const { t, lang } = useI18n()
   const photos = (inc.photo_object_keys ?? []).length
@@ -64,20 +62,17 @@ export function IncidentsTab({ site }: { site: Site }) {
   const tz = site.timezone
   // A flag link opens the day of its record (?date=).
   const [params] = useSearchParams()
-  const [filter, setFilter] = useState<IncidentFilterValue>(() => {
+  const [filter, setFilter] = useState<IncidentFilter>(() => {
     const day = dayParam(params.get('date'))
     return day ? { ...defaultIncidentFilter(tz), from: day, to: day } : defaultIncidentFilter(tz)
   })
   const [openId, setOpenId] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const valid = !!filter.from && !!filter.to && filter.from <= filter.to && daysBetween(filter.from, filter.to) <= MAX_DAYS
-  const set = (patch: Partial<IncidentFilterValue>) => setFilter((f) => ({ ...f, ...patch }))
+  const set = (patch: Partial<IncidentFilter>) => setFilter((f) => ({ ...f, ...patch }))
 
   const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['incidents', site.id, 'paged', filter],
-    queryFn: ({ pageParam }) => apiGetPage<Incident>('/incidents', { site_id: site.id, ...filter, limit: INCIDENT_PAGE, offset: pageParam }),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset,
+    ...incidents.paged(site.id, filter),
     enabled: valid,
   })
 

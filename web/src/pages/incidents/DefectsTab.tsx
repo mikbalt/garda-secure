@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, Check, MapPin, RotateCcw, Wrench } from 'lucide-react'
-import apiClient from '../../api/client'
-import { apiGetPage } from '../../api/paging'
+import { defects } from '../../api/resources/incidents'
 import { dashboard } from '../../api/resources/org'
 import { PageFooter } from '../../components/PageInfo'
 import { MediaPhotoButton } from '../../components/MediaPhoto'
@@ -19,7 +18,6 @@ import type { DefectReport, Site, WorkflowStatus } from '../../types'
 const colTone: Record<WorkflowStatus, Tone> = { open: 'orange', in_progress: 'blue', resolved: 'green' }
 const RESOLVED_PREVIEW = 6
 /** The API maximum per request; more is unusual for one site's board. */
-const LIMIT = 1000
 
 interface Move {
   to: WorkflowStatus
@@ -96,15 +94,14 @@ export function DefectsTab({ site }: { site: Site }) {
   const [showAllResolved, setShowAllResolved] = useState(false)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['defects', site.id, 'board'],
-    queryFn: () => apiGetPage<DefectReport>('/defects', { site_id: site.id, limit: LIMIT }),
+    ...defects.board(site.id),
   })
 
   const update = useMutation({
-    mutationFn: ({ id, s }: { id: string; s: WorkflowStatus }) => apiClient.put(`/defects/${id}/status`, { status: s }),
+    mutationFn: ({ id, s }: { id: string; s: WorkflowStatus }) => defects.setStatus(id, s),
     onSuccess: () => {
       toast.success(t('inc.statusDone'))
-      qc.invalidateQueries({ queryKey: ['defects', site.id] })
+      qc.invalidateQueries({ queryKey: defects.site(site.id) })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,

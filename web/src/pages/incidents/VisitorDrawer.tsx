@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, ImageOff, ShieldAlert } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { visitors } from '../../api/resources/incidents'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
@@ -9,7 +9,7 @@ import { ErrorState } from '../../components/ui/States'
 import { useI18n } from '../../i18n/context'
 import { mediaUrl } from '../../lib/media'
 import { formatDateTime } from '../../lib/time'
-import type { VisitorDetail, VisitorLog } from '../../types'
+import type { VisitorLog } from '../../types'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -29,8 +29,7 @@ export function VisitorDrawer({ visitor, tz, onClose }: { visitor: VisitorLog; t
   const { t, lang } = useI18n()
   const [revealed, setRevealed] = useState(false)
   const detail = useQuery({
-    queryKey: ['visitor-detail', visitor.id],
-    queryFn: () => apiGet<VisitorDetail>(`/visitors/${visitor.id}`),
+    ...visitors.byId(visitor.id),
     enabled: revealed,
     // Personal data: do not keep it cached after the drawer closes.
     gcTime: 0,

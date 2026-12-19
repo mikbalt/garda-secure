@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, FileClock, Filter, RotateCw } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { audit, type AuditFilter } from '../api/resources/incidents'
 import { Badge, type Tone } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Field, Input, Select } from '../components/ui/Form'
@@ -11,10 +11,10 @@ import { Table, type Column } from '../components/ui/Table'
 import { useSite } from '../context/site'
 import { useI18n, translateMaybe } from '../i18n/context'
 import { diffJson, showValue } from '../lib/diff'
-import { addDays, formatDateTime, todayIn, zonedToUtcIso } from '../lib/time'
-import type { AuditPage, AuditRow } from '../types'
+import { addDays, formatDateTime, todayIn } from '../lib/time'
+import type { AuditRow } from '../types'
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = audit.pageSize
 /** `resource_type` filter values (first path segment matches all below it). */
 const RESOURCE_TYPES = [
   'sites',
@@ -42,12 +42,7 @@ function statusTone(code: number): Tone {
   return 'green'
 }
 
-interface Filters {
-  from: string
-  to: string
-  actor: string
-  resource: string
-}
+type Filters = AuditFilter
 
 function Json({ value, label }: { value: unknown; label: string }) {
   return (
@@ -185,16 +180,7 @@ export default function Audit() {
   const valid = !!draft.from && !!draft.to && draft.from <= draft.to
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['audit', applied, offset, tz],
-    queryFn: () =>
-      apiGet<AuditPage>('/audit', {
-        from: zonedToUtcIso(applied.from, '00:00', tz),
-        to: zonedToUtcIso(addDays(applied.to, 1), '00:00', tz),
-        actor: applied.actor.trim(),
-        resource_type: applied.resource,
-        limit: PAGE_SIZE,
-        offset,
-      }),
+    ...audit.page(applied, offset, tz),
     placeholderData: keepPreviousData,
   })
 
