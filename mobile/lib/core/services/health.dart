@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../api/api_client.dart';
 import '../api/tls.dart';
 import '../database/local_db.dart';
+import '../../shared/models/wire.g.dart';
 import 'clock.dart';
 
 /// App version from the platform (Android `versionName`/`versionCode`, set
@@ -68,25 +69,21 @@ class HealthSnapshot {
     required this.outboxPending,
     required this.outboxFailed,
     this.outboxPaused,
-    this.sosPending = false,
+    this.sosPending = 0,
     this.lastSync,
     this.rosterSyncedAt,
     this.pinFailures = const {},
     this.dbKeyReset = false,
-    this.push,
   });
 
   final int outboxPending;
   final int outboxFailed;
   final String? outboxPaused;
-  final bool sosPending;
+  final int sosPending;
   final DateTime? lastSync;
   final DateTime? rosterSyncedAt;
   final Map<String, int> pinFailures;
   final bool dbKeyReset;
-
-  /// Push status: `active`, `unconfigured`, `denied` or `error`.
-  final String? push;
 }
 
 /// Compact device health beacon (MOB-7): app version, outbox depth, failed
@@ -122,27 +119,30 @@ class HealthBeacon {
   }
 
   @visibleForTesting
-  Map<String, dynamic> payload() {
+  TelemetryBody payload() {
     final s = snapshot();
-    return {
-      'app_version': AppInfo.version,
-      'app_build': AppInfo.build,
-      'platform': Platform.operatingSystem,
-      'os_version': Platform.operatingSystemVersion,
-      'outbox_pending': s.outboxPending,
-      'outbox_failed': s.outboxFailed,
-      if (s.outboxPaused != null) 'outbox_paused': s.outboxPaused,
-      'sos_pending': s.sosPending,
-      'last_sync': s.lastSync?.toUtc().toIso8601String(),
-      'roster_synced_at': s.rosterSyncedAt?.toUtc().toIso8601String(),
-      'clock_offset_ms': AppClock.offset.inMilliseconds,
-      'private_ca': TrustStore.hasPrivateCa,
-      if (s.pinFailures.isNotEmpty) 'pin_failures': s.pinFailures,
-      if (s.dbKeyReset) 'db_key_reset': true,
-      if (s.push != null) 'push': s.push,
-      'errors': errors.entries.length > 10 ? errors.entries.sublist(errors.entries.length - 10) : errors.entries,
-      'sent_at': AppClock.now().toIso8601String(),
-    };
+    final last = errors.entries.length > 10 ? errors.entries.sublist(errors.entries.length - 10) : errors.entries;
+    return TelemetryBody(
+      appVersion: AppInfo.version,
+      appBuild: AppInfo.build,
+      platform: Platform.operatingSystem,
+      osVersion: Platform.operatingSystemVersion,
+      outboxPending: s.outboxPending,
+      outboxFailed: s.outboxFailed,
+      // The pause code stays on the device; the contract only says paused.
+      outboxPaused: s.outboxPaused != null ? true : null,
+      sosPending: s.sosPending,
+      lastSync: s.lastSync,
+      rosterSyncedAt: s.rosterSyncedAt,
+      clockOffsetMs: AppClock.offset.inMilliseconds,
+      privateCa: TrustStore.hasPrivateCa,
+      // The total only: guard ids stay on the device.
+      pinFailures: s.pinFailures.isEmpty ? null : s.pinFailures.values.fold<int>(0, (a, b) => a + b),
+      dbKeyReset: s.dbKeyReset ? true : null,
+      // Only the error text (at, src and stack stay on the device), at most 500 chars as the server allows.
+      errors: [for (final e in last) '${e['error'] ?? ''}'].map((t) => t.length <= 500 ? t : t.substring(0, 500)).toList(),
+      sentAt: AppClock.now(),
+    );
   }
 
   Future<void> send() async {
@@ -152,7 +152,7 @@ class HealthBeacon {
     }
     _next = DateTime.now().add(interval);
     try {
-      await _api.post(path, body: payload());
+      await _api.post(path, body: payload().toJson());
       _sentErrors = errors.entries.length;
     } on ApiException catch (e) {
       if (e.status == 404 || e.status == 405) {

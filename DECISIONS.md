@@ -2148,3 +2148,34 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   reaches them.
 - **References.** `backend/internal/config/{defaults,defaults_test}.go`, `infra/docker-compose.app.yml`,
   `infra/.env.example`, `docs/release-notes.md`.
+
+### D-153 - The tablet sends the documented health beacon (TAQ-94 PR 5)
+- **Status.** accepted (2026-12-19).
+- **Decision.** `wire.TelemetryBody` is the documented `POST /device/telemetry` body; apigen generates its Dart class and
+  `HealthBeacon.payload()` returns it. The app does the D-144 conversions itself: `outbox_paused` is `true` when the outbox
+  paused (the code stays on the device), `sos_pending` is the count of pending SOS rows (`Outbox.sosPendingCount`),
+  `pin_failures` is the total (guard IDs stay on the device), `errors` are the text of the last 10 ErrorLog entries cut to
+  500 characters, `db_key_reset` is `true` or absent, and null timestamps are left out. The undocumented `push` field is no
+  longer sent; `PushService.beaconStatus`, its only producer, is removed.
+- **Not changed.** What the server accepts: `deviceHealth` still decodes both shapes, with the same validation, stored JSON,
+  metrics, alerts and panels. A reflect test keeps its JSON fields equal to `wire.TelemetryBody` while both exist, and
+  `TestBeaconTypedGoldenIsDocumentedShape` checks the TelemetryBody goldens store as sent without touching a legacy branch.
+- **Consequences.** New builds no longer add to `sp_device_beacon_legacy_fields_total`. Once it stays at zero across the
+  fleet, a backend-only PR decodes into `wire.TelemetryBody` and deletes the four legacy types (D-144).
+- **References.** `backend/internal/wire/telemetry.go`, `backend/internal/handler/telemetry_test.go`,
+  `mobile/lib/core/services/health.dart`, `mobile/test/health_beacon_test.dart`. Links D-144, D-149.
+
+### D-154 - Every Prometheus alert has a catalogue section and a runbook_url to it (TAQ-115)
+- **Status.** accepted (2026-12-19).
+- **Decision.** `docs/alerts.md` is the one place that says, per alert, what it means, who it pages, what to check first,
+  how to acknowledge it and what resolved looks like; it links runbook sections instead of copying them. Each alert is a
+  `### <AlertName>` heading. Every rule in `infra/prometheus/alerts.yml` carries
+  `annotations.runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#<alertname lower-cased>`;
+  rules that share a name (critical and warning burn rates) share the section. `infra/scripts/check-alert-catalogue.py`
+  (stdlib only) fails when a rule has no section, a `###` section has no rule, or a `runbook_url` is missing or points
+  elsewhere. It runs as job *Alert catalogue* in `ci-text.yml`, so docs-only PRs run it too, next to a step that proves
+  it fails on a broken copy.
+- **Consequences.** A new or renamed alert needs its section in the same PR. `alerts_test.yml` lists the `runbook_url`
+  in `exp_annotations`, because promtool compares annotations exactly.
+- **References.** `docs/alerts.md`, `infra/scripts/check-alert-catalogue.py`, `.github/workflows/ci-text.yml`,
+  `infra/prometheus/alerts.yml`, `infra/prometheus/alerts_test.yml`.

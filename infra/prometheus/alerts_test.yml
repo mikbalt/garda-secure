@@ -20,10 +20,12 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#apiavailabilityburnrate
               summary: API 5xx rate burns the 30-day error budget 14x too fast (gone in ~2 days)
               description: Check the API log and the Overview dashboard (5xx ratio, SLO error budget).
           - exp_labels: {severity: warning}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#apiavailabilityburnrate
               summary: API 5xx rate burns the 30-day error budget 6x too fast (gone in ~5 days)
 
   # Only the probe fails: no API burn.
@@ -51,10 +53,12 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#sosdeliveryburnrate
               summary: SOS alerts are reaching recipients later than 60 s far too often
               description: Check the notification worker, SMTP/WhatsApp and the sos queue depth.
           - exp_labels: {severity: warning}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#sosdeliveryburnrate
               summary: More than 6 % of SOS deliveries over 6 h took longer than 60 s
 
   # Chain break in one realm only: critical for that realm, at once.
@@ -73,6 +77,7 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical, realm: globex}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#chainbreakdetected
               summary: "Chain break detected in realm globex. Open GARDA -> Audit to see which site and record."
 
   # Verified hourly: quiet. A realm whose last good verify is older than 3 h
@@ -92,5 +97,6 @@ tests:
         exp_alerts:
           - exp_labels: {severity: warning, realm: globex}
             exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#chainverifystale
               summary: "No intact chain verify in realm globex for 3h 16m 0s"
               description: The hourly chain_verify job is not running or a site of the realm does not verify. Open GARDA -> Audit.

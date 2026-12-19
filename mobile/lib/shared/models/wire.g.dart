@@ -242,6 +242,63 @@ final class StartSessionBody implements WireBody {
       };
 }
 
+final class TelemetryBody implements WireBody {
+  const TelemetryBody({required this.appVersion, required this.appBuild, required this.platform, required this.osVersion, required this.outboxPending, required this.outboxFailed, this.outboxPaused, required this.sosPending, this.lastSync, this.rosterSyncedAt, required this.clockOffsetMs, required this.privateCa, this.pinFailures, this.dbKeyReset, required this.errors, this.sentAt});
+  factory TelemetryBody.fromJson(Map<String, dynamic> j) => TelemetryBody(
+        appVersion: j['app_version'] as String,
+        appBuild: j['app_build'] as String,
+        platform: j['platform'] as String,
+        osVersion: j['os_version'] as String,
+        outboxPending: j['outbox_pending'] as int,
+        outboxFailed: j['outbox_failed'] as int,
+        outboxPaused: j['outbox_paused'] as bool?,
+        sosPending: j['sos_pending'] as int,
+        lastSync: j['last_sync'] == null ? null : DateTime.parse(j['last_sync'] as String),
+        rosterSyncedAt: j['roster_synced_at'] == null ? null : DateTime.parse(j['roster_synced_at'] as String),
+        clockOffsetMs: j['clock_offset_ms'] as int,
+        privateCa: j['private_ca'] as bool,
+        pinFailures: j['pin_failures'] as int?,
+        dbKeyReset: j['db_key_reset'] as bool?,
+        errors: (j['errors'] as List? ?? const []).map((e) => e as String).toList(),
+        sentAt: j['sent_at'] == null ? null : DateTime.parse(j['sent_at'] as String),
+      );
+  final String appVersion;
+  final String appBuild;
+  final String platform;
+  final String osVersion;
+  final int outboxPending;
+  final int outboxFailed;
+  final bool? outboxPaused;
+  final int sosPending;
+  final DateTime? lastSync;
+  final DateTime? rosterSyncedAt;
+  final int clockOffsetMs;
+  final bool privateCa;
+  final int? pinFailures;
+  final bool? dbKeyReset;
+  final List<String> errors;
+  final DateTime? sentAt;
+  @override
+  Map<String, dynamic> toJson() => {
+        'app_version': appVersion,
+        'app_build': appBuild,
+        'platform': platform,
+        'os_version': osVersion,
+        'outbox_pending': outboxPending,
+        'outbox_failed': outboxFailed,
+        if (outboxPaused != null) 'outbox_paused': outboxPaused,
+        'sos_pending': sosPending,
+        if (lastSync != null) 'last_sync': lastSync!.toUtc().toIso8601String(),
+        if (rosterSyncedAt != null) 'roster_synced_at': rosterSyncedAt!.toUtc().toIso8601String(),
+        'clock_offset_ms': clockOffsetMs,
+        'private_ca': privateCa,
+        if (pinFailures != null) 'pin_failures': pinFailures,
+        if (dbKeyReset != null) 'db_key_reset': dbKeyReset,
+        'errors': errors,
+        if (sentAt != null) 'sent_at': sentAt!.toUtc().toIso8601String(),
+      };
+}
+
 final class VisitorBody implements WireBody {
   const VisitorBody({this.id, required this.visitorName, this.idType, this.idNumber, this.plate, this.hostName, this.entryAt, this.purpose, this.photoObjectKey});
   factory VisitorBody.fromJson(Map<String, dynamic> j) => VisitorBody(
@@ -303,6 +360,7 @@ const wireDecoders = <String, WireBody Function(Map<String, dynamic>)>{
   'ScanBody': ScanBody.fromJson,
   'SosBody': SosBody.fromJson,
   'StartSessionBody': StartSessionBody.fromJson,
+  'TelemetryBody': TelemetryBody.fromJson,
   'VisitorBody': VisitorBody.fromJson,
   'VisitorExitBody': VisitorExitBody.fromJson,
 };

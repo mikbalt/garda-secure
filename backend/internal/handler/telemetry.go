@@ -19,6 +19,7 @@ import (
 
 // deviceHealth is the tablet health beacon (MOB-7: sync health). Stored as
 // sent (validated), plus the server receipt time.
+// shortcut: duplicates wire.TelemetryBody while the D-144 legacy shapes are accepted; decode into wire.TelemetryBody and delete the four custom types once sp_device_beacon_legacy_fields_total stays at zero.
 type deviceHealth struct {
 	AppVersion     string      `json:"app_version"`
 	AppBuild       string      `json:"app_build"`
