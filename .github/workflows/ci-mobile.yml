@@ -13,10 +13,12 @@ on:
     paths:
       - 'mobile/**'
       - '.github/workflows/ci-mobile.yml'
+      - 'testdata/api_contracts/**'
   pull_request:
     paths:
       - 'mobile/**'
       - '.github/workflows/ci-mobile.yml'
+      - 'testdata/api_contracts/**'
   workflow_dispatch:
 
 permissions:

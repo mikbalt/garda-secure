@@ -285,13 +285,14 @@ on('PATCH', '/sites/:id/deactivate', ({ params }) => {
 on('PATCH', '/sites/:id/activate', ({ params }) => Object.assign(byId(w.sites, params.id), { active: true }))
 
 // Client companies: the demo is a vendor install with the feature enabled.
-on('GET', '/clients', () => w.clients ?? [])
+// In place, not a copy: the UI holds these objects and sees later in-place edits.
+on('GET', '/clients', () => (w.clients ?? []).map((c) => Object.assign(c, { site_count: w.sites.filter((s) => s.client_org_id === c.id).length })))
 on('POST', '/clients', ({ body }) => {
   const name = String(body.name ?? '').trim()
   if (!name) throw bad('name_required', 'name is required')
   if (w.clients?.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new HttpError(409, 'client_name_taken', 'a client company with this name already exists')
-  const homeRealm = body.home_realm == null ? null : String(body.home_realm).trim() || null
-  const c = { id: uid(), name, home_realm: homeRealm, active: true, created_at: iso(now()) }
+  const homeRealm = body.home_realm == null ? undefined : String(body.home_realm).trim() || undefined
+  const c = { id: uid(), name, home_realm: homeRealm, active: true, created_at: iso(now()), site_count: 0 }
   ;(w.clients ??= []).push(c)
   return c
 })

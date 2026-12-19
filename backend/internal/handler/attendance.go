@@ -14,6 +14,7 @@ import (
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // GET /attendance/daily?site_id=&date=YYYY-MM-DD — every scheduled shift of the
@@ -160,13 +161,7 @@ func (h *Handler) shiftAttendanceHistory(c *fiber.Ctx) error {
 
 // POST /attendance/clock-in {id?, clock_in_at?, selfie_object_key?, gps_lat?, gps_lng?}
 func (h *Handler) clockIn(c *fiber.Ctx) error {
-	var b struct {
-		ID              *string    `json:"id"`
-		ClockInAt       *time.Time `json:"clock_in_at"`
-		SelfieObjectKey *string    `json:"selfie_object_key"`
-		GPSLat          *float64   `json:"gps_lat"`
-		GPSLng          *float64   `json:"gps_lng"`
-	}
+	var b wire.ClockInBody
 	if err := parse(c, &b); err != nil {
 		return h.fail(c, err)
 	}
