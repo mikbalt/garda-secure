@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, ExternalLink, Filter, Flag, RotateCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import apiClient, { apiGet } from '../api/client'
+import { flags, type FlagFilter } from '../api/resources/incidents'
 import { FlagBadges } from '../components/FlagBadges'
 import { useErrorToast, useToast } from '../components/toast/context'
 import { Button } from '../components/ui/Button'
@@ -13,22 +13,15 @@ import { useSite } from '../context/site'
 import { useGuards } from '../hooks/useGuards'
 import { translateMaybe, useI18n } from '../i18n/context'
 import { flagRecordLink, flagText, KNOWN_FLAGS } from '../lib/flags'
-import { addDays, daysBetween, formatDateTime, todayIn, zonedToUtcIso } from '../lib/time'
-import type { FlagPage, FlagRow } from '../types'
+import { addDays, daysBetween, formatDateTime, todayIn } from '../lib/time'
+import type { FlagRow } from '../types'
 
-const PAGE_SIZE = 50
+const PAGE_SIZE = flags.pageSize
 const DEFAULT_TZ = 'Asia/Jakarta'
 /** The API accepts at most this many days per request. */
 const MAX_DAYS = 92
 
-interface Filters {
-  site: string
-  guard: string
-  flag: string
-  status: '' | 'false' | 'true'
-  from: string
-  to: string
-}
+type Filters = FlagFilter
 
 /** Fraud-signal dashboard (TAQ-21): plausibility flags per guard and site. Read-only for the records. */
 export default function Flags() {
@@ -51,27 +44,16 @@ export default function Flags() {
   const { guards } = useGuards(draft.site)
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['flags', applied, offset, tz],
-    queryFn: () =>
-      apiGet<FlagPage>('/flags', {
-        site_id: applied.site,
-        guard_id: applied.guard,
-        flag: applied.flag,
-        reviewed: applied.status,
-        from: zonedToUtcIso(applied.from, '00:00', tz),
-        to: zonedToUtcIso(addDays(applied.to, 1), '00:00', tz),
-        limit: PAGE_SIZE,
-        offset,
-      }),
+    ...flags.page(applied, offset, tz),
     placeholderData: keepPreviousData,
   })
 
   const review = useMutation({
-    mutationFn: (r: FlagRow) => apiClient.post<{ already_reviewed?: boolean; reviewed_by?: string }>('/flags/review', { kind: r.kind, record_id: r.record_id, flag: r.flag }),
-    onSuccess: ({ data }) => {
+    mutationFn: (r: FlagRow) => flags.review(r),
+    onSuccess: (data) => {
       if (data.already_reviewed) toast.info(t('fd.alreadyReviewed', { name: data.reviewed_by ?? '—' }))
       else toast.success(t('fd.reviewedDone'))
-      qc.invalidateQueries({ queryKey: ['flags'] })
+      qc.invalidateQueries({ queryKey: flags.key })
     },
     onError,
   })

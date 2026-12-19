@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, ChevronDown, MapPin, Siren, Timer, Volume2, VolumeX } from 'lucide-react'
-import apiClient from '../api/client'
+import { sos } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { useSite } from '../context/site'
 import { useActiveSos } from '../hooks/useActiveSos'
@@ -160,10 +160,10 @@ export function SosBanner() {
   }
 
   const ack = useMutation({
-    mutationFn: (id: string) => apiClient.post(`/sos/${id}/acknowledge`),
+    mutationFn: sos.acknowledge,
     onSuccess: () => {
       toast.success(t('sos.ackDone'))
-      qc.invalidateQueries({ queryKey: ['sos'] })
+      qc.invalidateQueries({ queryKey: sos.key })
       qc.invalidateQueries({ queryKey: dashboard.key })
     },
     onError,

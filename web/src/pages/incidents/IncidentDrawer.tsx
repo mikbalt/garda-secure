@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, FileDown, FilePen, FileText, ImageOff, Plus } from 'lucide-react'
-import apiClient, { apiGet, downloadFile } from '../../api/client'
+import { downloadFile } from '../../api/client'
+import { incidents } from '../../api/resources/incidents'
 import { dashboard } from '../../api/resources/org'
 import { AmendedBadge } from '../../components/AmendedBadge'
 import { AMENDABLE, amendedFields, gpsText } from '../../lib/incidents'
@@ -22,7 +23,7 @@ import { formatDateTime } from '../../lib/time'
 import { relTime, useNow } from '../patrol/format'
 import { Avatar, Segmented } from '../patrol/kit'
 import { KNOWN_TYPES, SEVERITIES, WORKFLOW, sevBar } from './constants'
-import type { Incident, IncidentDetail, Photo, Severity, Site, WorkflowStatus } from '../../types'
+import type { Incident, Photo, Severity, Site, WorkflowStatus } from '../../types'
 
 /** Copies text to the clipboard (falls back silently where the API is missing). */
 async function copyText(text: string): Promise<boolean> {
@@ -171,11 +172,11 @@ function AmendForm({ site, id, onDone }: { site: Site; id: string; onDone: () =>
   if (location.trim()) changes.location = location.trim()
 
   const save = useMutation({
-    mutationFn: () => apiClient.post(`/incidents/${id}/amendments`, { changes, reason: reason.trim() }),
+    mutationFn: () => incidents.amend(id, { changes, reason: reason.trim() }),
     onSuccess: () => {
       toast.success(t('inc.amendDone'))
-      qc.invalidateQueries({ queryKey: ['incident', id] })
-      qc.invalidateQueries({ queryKey: ['incidents', site.id] })
+      qc.invalidateQueries({ queryKey: incidents.byId(id).queryKey })
+      qc.invalidateQueries({ queryKey: incidents.site(site.id) })
       onDone()
     },
   })
@@ -248,16 +249,15 @@ export function IncidentDrawer({ site, id, onClose }: { site: Site; id: string; 
   const [amending, setAmending] = useState(false)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['incident', id],
-    queryFn: () => apiGet<IncidentDetail>(`/incidents/${id}`),
+    ...incidents.byId(id),
   })
 
   const status = useMutation({
-    mutationFn: (s: WorkflowStatus) => apiClient.put(`/incidents/${id}/status`, { status: s }),
+    mutationFn: (s: WorkflowStatus) => incidents.setStatus(id, s),
     onSuccess: () => {
       toast.success(t('inc.statusDone'))
-      qc.invalidateQueries({ queryKey: ['incident', id] })
-      qc.invalidateQueries({ queryKey: ['incidents', site.id] })
+      qc.invalidateQueries({ queryKey: incidents.byId(id).queryKey })
+      qc.invalidateQueries({ queryKey: incidents.site(site.id) })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,

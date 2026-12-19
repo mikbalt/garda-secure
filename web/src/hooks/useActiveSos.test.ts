@@ -5,7 +5,9 @@ import type { SosAlert } from '../types'
 const apiGet = vi.fn()
 vi.mock('../api/client', async (orig) => ({ ...(await orig<typeof import('../api/client')>()), apiGet: (...a: unknown[]) => apiGet(...a) }))
 
-const { fetchActiveSos } = await import('./useActiveSos')
+const { sos } = await import('../api/resources/incidents')
+// The logic of useActiveSos's query lives in the factory now (TAQ-100).
+const fetchActiveSos = () => (sos.active().queryFn as () => Promise<SosAlert[]>)()
 
 function httpError(status: number): AxiosError {
   const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
@@ -22,7 +24,7 @@ const alert = (id: string, site: string, firedMin: number, ack = false): SosAler
   flags: [],
 })
 
-describe('fetchActiveSos (GET /sos/active)', () => {
+describe('sos.active (GET /sos/active)', () => {
   beforeEach(() => apiGet.mockReset())
 
   it('uses the realm-wide endpoint once, newest first, without acknowledged alerts', async () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { DoorOpen, IdCard } from 'lucide-react'
-import { apiGetPage } from '../../api/paging'
+import { visitors } from '../../api/resources/incidents'
 import { PageFooter } from '../../components/PageInfo'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -45,8 +45,7 @@ export function VisitorsTab({ site }: { site: Site }) {
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['visitors', site.id, from, to],
-    queryFn: () => apiGetPage<VisitorLog>('/visitors', { site_id: site.id, from, to, limit: 1000 }),
+    ...visitors.range(site.id, from, to),
     enabled: valid,
   })
 

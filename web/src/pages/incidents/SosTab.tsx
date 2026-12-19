@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, MapPin, Siren } from 'lucide-react'
-import apiClient from '../../api/client'
-import { apiGetPage, flattenPages, nextOffset } from '../../api/paging'
+import { flattenPages } from '../../api/paging'
+import { sos } from '../../api/resources/incidents'
 import { dashboard } from '../../api/resources/org'
 import { FlagBadges } from '../../components/FlagBadges'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
@@ -13,14 +13,13 @@ import { useI18n } from '../../i18n/context'
 import { formatDateTime, formatTime, mapsUrl } from '../../lib/time'
 import { fmtDuration, relTime, useNow } from '../patrol/format'
 import { Segmented } from '../patrol/kit'
-import type { Site, SosAlert } from '../../types'
+import type { Site } from '../../types'
 
 type Filter = 'all' | 'unack'
 
 /** History shown (WEB-10): the last 30 days; the API pages by 200 (`X-Total-Count`). */
 const WINDOW_DAYS = 30
 const PAGE = 20
-const SERVER_PAGE = 200
 
 export function SosTab({ site }: { site: Site }) {
   const { t, lang } = useI18n()
@@ -33,19 +32,16 @@ export function SosTab({ site }: { site: Site }) {
   const [shown, setShown] = useState(PAGE)
 
   const { data, isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
-    queryKey: ['sos', site.id, 'history'],
-    queryFn: ({ pageParam }) => apiGetPage<SosAlert>('/sos', { site_id: site.id, limit: SERVER_PAGE, offset: pageParam }),
-    initialPageParam: 0,
-    getNextPageParam: nextOffset,
+    ...sos.history(site.id),
     // The banner already polls open alerts every 10 s; the history can be calmer.
     refetchInterval: 30_000,
   })
 
   const ack = useMutation({
-    mutationFn: (id: string) => apiClient.post(`/sos/${id}/acknowledge`),
+    mutationFn: sos.acknowledge,
     onSuccess: () => {
       toast.success(t('sos.ackDone'))
-      qc.invalidateQueries({ queryKey: ['sos'] })
+      qc.invalidateQueries({ queryKey: sos.key })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
     },
     onError,

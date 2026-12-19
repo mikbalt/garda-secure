@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
-import { apiGet } from '../api/client'
+import { sos } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { SOS_POLL_MS } from '../hooks/useActiveSos'
 import { RequireSite } from '../components/RequireSite'
@@ -13,7 +13,7 @@ import { IncidentsTab } from './incidents/IncidentsTab'
 import { SosTab } from './incidents/SosTab'
 import { DefectsTab } from './incidents/DefectsTab'
 import { VisitorsTab } from './incidents/VisitorsTab'
-import type { SosAlert, Site } from '../types'
+import type { Site } from '../types'
 
 type TabKey = 'incidents' | 'sos' | 'defects' | 'visitors'
 
@@ -22,8 +22,7 @@ function IncidentsContent({ site }: { site: Site }) {
   const { can } = useAuth()
   // The tab badge: polled like the SOS banner, so a new alert shows here too.
   const unack = useQuery({
-    queryKey: ['sos', site.id, 'unack'],
-    queryFn: () => apiGet<SosAlert[]>('/sos', { site_id: site.id, unack_only: true }),
+    ...sos.unack(site.id),
     enabled: can('viewSos'),
     refetchInterval: SOS_POLL_MS,
   })
