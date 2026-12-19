@@ -95,6 +95,7 @@ func (s *Scheduler) jobs() []job {
 		{"monthly_recap", 10 * time.Minute, 40 * time.Minute, s.MonthlyRecap},
 		{"proof_packs", 10 * time.Minute, 40 * time.Minute, s.ProofPacks},
 		{"chain_anchor", 10 * time.Minute, 5 * time.Minute, s.SendAnchors},
+		{"chain_verify", time.Hour, 50 * time.Minute, s.VerifyChains},
 		{"backups", time.Minute, backupTimeout, s.Backups},
 		{"retention", time.Hour, 50 * time.Minute, s.Retention},
 		{"sos_escalation", 30 * time.Second, 2 * time.Minute, s.EscalateSOS},
