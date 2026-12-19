@@ -33,6 +33,9 @@ func ScanSite(ctx context.Context, db DBTX, id string) (scanID, siteID string, e
 type ChainBreak struct {
 	Seq    int64  `json:"seq"`
 	Reason string `json:"reason"`
+	// Unproven (VerifyChain only): the chain holds but has no signed head yet,
+	// so it is neither proven nor broken.
+	Unproven bool `json:"-"`
 }
 
 // FirstChainBreak checks a site's chain and returns its first broken link, or
@@ -85,7 +88,8 @@ func inTx(ctx context.Context, db DBTX, fn func(DBTX) error) error {
 // must also match every head the signer has signed. pins are the signer key
 // fingerprints the caller holds out of band (none = trust the genesis key on
 // first use); opts adds the staleness limit and the signer's own record. A past that was rewritten and re-chained passes FirstChainBreak
-// but fails here. The first break by seq is returned.
+// but fails here. The first break by seq is returned; a chain with no signed
+// head yet returns its hash break if it has one, else an Unproven result.
 func VerifyChain(ctx context.Context, db DBTX, siteID string, pins []string, opts signer.VerifyOptions) (*ChainBreak, error) {
 	b, err := FirstChainBreak(ctx, db, siteID)
 	if err != nil {
@@ -94,6 +98,13 @@ func VerifyChain(ctx context.Context, db DBTX, siteID string, pins []string, opt
 	hb, err := signer.Verify(ctx, db, siteID, pins, opts)
 	if err != nil {
 		return nil, fmt.Errorf("VerifyChain: %w", err)
+	}
+	if hb != nil && hb.Status == signer.StatusUnsigned {
+		// No signed head yet: a hash break still wins, whatever its seq (TAQ-71).
+		if b != nil {
+			return b, nil
+		}
+		return &ChainBreak{Seq: hb.Seq, Reason: "signed head " + hb.Status + ": " + hb.Reason, Unproven: true}, nil
 	}
 	if hb != nil && (b == nil || hb.Seq < b.Seq) {
 		return &ChainBreak{Seq: hb.Seq, Reason: "signed head " + hb.Status + ": " + hb.Reason}, nil
