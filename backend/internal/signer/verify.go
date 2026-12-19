@@ -9,21 +9,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-)
 
-// Statuses of a failed verification.
-const (
-	StatusBroken   = "BROKEN"   // a signed head does not hold
-	StatusUnsigned = "UNSIGNED" // the chain has entries but no signed head at all
-	StatusStale    = "STALE"    // entries after the newest signed head, which is older than the limit
+	"github.com/securepatrol/backend/internal/verdict"
 )
-
-// HeadBreak is the first problem found when checking a site's signed heads.
-type HeadBreak struct {
-	Seq    int64
-	Reason string
-	Status string
-}
 
 // VerifyOptions tunes Verify. The zero value checks signatures and the chain only.
 type VerifyOptions struct {
@@ -38,7 +26,7 @@ type VerifyOptions struct {
 }
 
 // VerifyHeads is Verify with default options.
-func VerifyHeads(ctx context.Context, db querier, siteID string, pins []string) (*HeadBreak, error) {
+func VerifyHeads(ctx context.Context, db querier, siteID string, pins []string) verdict.Verdict {
 	return Verify(ctx, db, siteID, pins, VerifyOptions{})
 }
 
@@ -48,22 +36,31 @@ func VerifyHeads(ctx context.Context, db querier, siteID string, pins []string) 
 // retirement, and the chain entry at that seq must still have the signed hash.
 // The chain must also reach the highest signed seq, and a chain with entries
 // must have at least one signed head. It returns the first problem (lowest
-// seq), or nil. It catches a past that was rewritten and re-chained, which
-// chain_first_break alone accepts.
-func Verify(ctx context.Context, db querier, siteID string, pins []string, opts VerifyOptions) (*HeadBreak, error) {
+// seq: Head, Unsigned or Stale), a Check error, or Valid. It catches a past
+// that was rewritten and re-chained, which chain_first_break alone accepts.
+func Verify(ctx context.Context, db querier, siteID string, pins []string, opts VerifyOptions) verdict.Verdict {
+	v, err := checkHeads(ctx, db, siteID, pins, opts)
+	if err != nil {
+		return verdict.Verdict{Reason: verdict.Check, Err: err}
+	}
+	return v
+}
+
+func checkHeads(ctx context.Context, db querier, siteID string, pins []string, opts VerifyOptions) (verdict.Verdict, error) {
+	var none verdict.Verdict
 	siteID, err := canonSite(siteID)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	ring, err := loadKeyring(ctx, db)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	trust := verifyKeyring(ring, pins)
 
 	rows, err := db.Query(ctx, `SELECT `+headCols+` FROM signed_heads WHERE site_id = $1::uuid ORDER BY seq, id`, siteID)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 	type entry struct {
 		SignedHead
@@ -75,14 +72,14 @@ func Verify(ctx context.Context, db querier, siteID string, pins []string, opts 
 		h, err := scanHead(rows)
 		if err != nil {
 			rows.Close()
-			return nil, err
+			return none, err
 		}
 		heads = append(heads, entry{SignedHead: *h})
 		inDB[fmt.Sprintf("%d|%s|%x", h.Seq, h.KeyID, h.EntryHash)] = true
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, err
+		return none, err
 	}
 	for _, h := range opts.Local {
 		if h.SiteID == siteID && !inDB[fmt.Sprintf("%d|%s|%x", h.Seq, h.KeyID, h.EntryHash)] {
@@ -95,19 +92,19 @@ func Verify(ctx context.Context, db querier, siteID string, pins []string, opts 
 	var newest *SignedHead
 	for i, h := range heads {
 		if r := headProblem(h.SignedHead, trust); r != "" {
-			return &HeadBreak{Seq: h.Seq, Reason: r, Status: StatusBroken}, nil
+			return verdict.Verdict{Reason: verdict.Head, Seq: h.Seq, Detail: r}, nil
 		}
 		var cur []byte
 		err := db.QueryRow(ctx, `SELECT entry_hash FROM record_chain WHERE site_id = $1::uuid AND seq = $2`, siteID, h.Seq).Scan(&cur)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			return &HeadBreak{Seq: h.Seq, Reason: "signed entry is missing from the chain", Status: StatusBroken}, nil
+			return verdict.Verdict{Reason: verdict.Head, Seq: h.Seq, Detail: "signed entry is missing from the chain"}, nil
 		case err != nil:
-			return nil, err
+			return none, err
 		case string(cur) != string(h.EntryHash):
-			return &HeadBreak{Seq: h.Seq, Reason: "chain entry differs from the signed head (past rewritten)", Status: StatusBroken}, nil
+			return verdict.Verdict{Reason: verdict.Head, Seq: h.Seq, Detail: "chain entry differs from the signed head (past rewritten)"}, nil
 		case h.onlyLocal:
-			return &HeadBreak{Seq: h.Seq, Reason: "head recorded by the signer is missing from signed_heads (deleted)", Status: StatusBroken}, nil
+			return verdict.Verdict{Reason: verdict.Head, Seq: h.Seq, Detail: "head recorded by the signer is missing from signed_heads (deleted)"}, nil
 		}
 		if h.Seq >= maxSeq {
 			maxSeq = h.Seq
@@ -116,24 +113,24 @@ func Verify(ctx context.Context, db querier, siteID string, pins []string, opts 
 	}
 	var last int64
 	if err := db.QueryRow(ctx, `SELECT COALESCE(max(seq), 0) FROM record_chain WHERE site_id = $1::uuid`, siteID).Scan(&last); err != nil {
-		return nil, err
+		return none, err
 	}
 	switch {
 	case newest == nil && last > 0:
-		return &HeadBreak{Seq: 1, Status: StatusUnsigned, Reason: fmt.Sprintf("chain has %d entries and no signed head", last)}, nil
+		return verdict.Verdict{Reason: verdict.Unsigned, Seq: 1, Detail: fmt.Sprintf("chain has %d entries and no signed head", last)}, nil
 	case newest != nil && last < maxSeq:
-		return &HeadBreak{Seq: last + 1, Status: StatusBroken, Reason: fmt.Sprintf("chain ends at %d, before the signed head %d", last, maxSeq)}, nil
+		return verdict.Verdict{Reason: verdict.Head, Seq: last + 1, Detail: fmt.Sprintf("chain ends at %d, before the signed head %d", last, maxSeq)}, nil
 	case newest != nil && last > maxSeq && opts.MaxAge > 0:
 		now := opts.Now
 		if now.IsZero() {
 			now = time.Now()
 		}
 		if age := now.Sub(newest.SignedAt); age > opts.MaxAge {
-			return &HeadBreak{Seq: maxSeq + 1, Status: StatusStale,
-				Reason: fmt.Sprintf("newest signed head (seq %d) is %s old, limit %s, and the chain is at %d", maxSeq, age.Round(time.Second), opts.MaxAge, last)}, nil
+			return verdict.Verdict{Reason: verdict.Stale, Seq: maxSeq + 1,
+				Detail: fmt.Sprintf("newest signed head (seq %d) is %s old, limit %s, and the chain is at %d", maxSeq, age.Round(time.Second), opts.MaxAge, last)}, nil
 		}
 	}
-	return nil, nil
+	return none, nil
 }
 
 func headProblem(h SignedHead, trust map[string]*keyTrust) string {

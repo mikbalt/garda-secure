@@ -18,6 +18,7 @@ import (
 	"github.com/securepatrol/backend/internal/proofpack"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/signer"
+	"github.com/securepatrol/backend/internal/verdict"
 )
 
 // Migration 017 (TAQ-25) up and down on data: chain tables, signed heads and
@@ -137,8 +138,8 @@ func evidenceAt(t *testing.T, name string, version uint) (m *migrate.Migrate, po
 		if after := snapshot(t, pool); !reflect.DeepEqual(before, after) {
 			t.Fatalf("%s: a hashed or signed table changed", stage)
 		}
-		if br, err := repository.FirstChainBreak(ctx, pool, s.site); err != nil || br != nil {
-			t.Fatalf("%s: chain break %+v %v", stage, br, err)
+		if br := repository.FirstChainBreak(ctx, pool, s.site); br.Outcome() != verdict.Valid {
+			t.Fatalf("%s: chain break %+v", stage, br)
 		}
 		wantHeadsOK(t, pool, s.site, pubID(key))
 		verify(kept, stage+": the bundle saved before")
