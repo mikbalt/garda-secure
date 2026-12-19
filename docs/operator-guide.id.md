@@ -39,7 +39,8 @@ alert merah di atas. Kalau salah satunya tidak beres, lihat §6 di bawah.
 
 **Alert e-mail.** Kalau installer sudah mengisi `ALERT_EMAIL_TO`, Alertmanager
 juga mengirim e-mail ke Anda saat ada yang rusak. Alert kritis diulang tiap
-jam sampai masalah teratasi. Daftar lengkap aturan alert dan nama metrik:
+jam sampai masalah teratasi. Arti tiap alert dan apa yang dicek pertama:
+[katalog alert](alerts.md) (bahasa Inggris). Nama metrik:
 [runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1).
 
 ## 2. Cadangan (backup) — apa yang berjalan, di mana filenya

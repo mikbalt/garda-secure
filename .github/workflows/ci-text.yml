@@ -28,3 +28,24 @@ jobs:
           printf 'a \303\242\342\202\254\342\200\235 b\n' > mojibake-fixture.md
           git add mojibake-fixture.md
           if python3 infra/scripts/check-mojibake.py; then echo "guard accepted mojibake" >&2; exit 1; fi
+
+  # Here, not in ci-infra.yml: a docs-only change to docs/alerts.md must run it too (TAQ-115).
+  alert-catalogue:
+    name: Alert catalogue
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: check-alert-catalogue.py (alerts.yml <-> docs/alerts.md, runbook_url)
+        run: python3 infra/scripts/check-alert-catalogue.py
+      - name: check-alert-catalogue fails on a renamed heading and a wrong runbook_url
+        run: |
+          sed 's/^### APIDown$/### APIDownRenamed/' docs/alerts.md > /tmp/alerts.md
+          if python3 infra/scripts/check-alert-catalogue.py infra/prometheus/alerts.yml /tmp/alerts.md; then
+            echo "guard accepted a catalogue without APIDown" >&2; exit 1
+          fi
+          sed 's/#apidown$/#apilatencyhigh/' infra/prometheus/alerts.yml > /tmp/alerts.yml
+          if python3 infra/scripts/check-alert-catalogue.py /tmp/alerts.yml docs/alerts.md; then
+            echo "guard accepted a runbook_url pointing at another alert" >&2; exit 1
+          fi
