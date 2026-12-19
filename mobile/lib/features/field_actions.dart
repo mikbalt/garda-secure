@@ -230,12 +230,7 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: session.guard!.name,
-      body: {
-        if (attendanceId != null) 'attendance_id': attendanceId,
-        'clock_out_at': at.toIso8601String(),
-        if (fix != null) 'gps_lat': fix.lat,
-        if (fix != null) 'gps_lng': fix.lng,
-      },
+      body: ClockOutBody(attendanceId: attendanceId, clockOutAt: at, gpsLat: fix?.lat, gpsLng: fix?.lng).toJson(),
     ));
     if (clock != null) {
       clock = ClockState(attendanceId: clock!.attendanceId, clockInAt: clock!.clockInAt, clockOutAt: at);
@@ -260,7 +255,7 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: route.name,
-      body: {'id': sessionId, 'route_id': route.id, 'started_at': at.toIso8601String()},
+      body: StartSessionBody(id: sessionId, routeId: route.id, startedAt: at).toJson(),
     ));
     patrol = ActivePatrol(sessionId: sessionId, route: route, startedAt: at, scans: const []);
     await db.put(CacheKeys.patrol(_guardId), patrol!.toJson());
@@ -288,17 +283,20 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: cp.name,
-      body: {
-        'id': _uuid.v4(),
+      body: ScanBody(
+        id: _uuid.v4(),
         // QR: the raw scanned text for the server to verify (signed `SP1:`
         // payload or legacy code, D-035); manual: the chosen checkpoint.
-        if (checkpoint != null) 'checkpoint_id': cp.id else 'qr_payload': code.trim(),
-        'method': method,
-        'scanned_at': at.toIso8601String(),
-        if (photo != null) 'photo_object_key': photo.objectKey,
-        if (fix != null) 'gps_lat': fix.lat,
-        if (fix != null) 'gps_lng': fix.lng,
-      },
+        // An empty selector is left out of the body.
+        checkpointId: checkpoint != null ? cp.id : '',
+        qrCode: '',
+        qrPayload: checkpoint != null ? '' : code.trim(),
+        method: method,
+        scannedAt: at,
+        photoObjectKey: photo?.objectKey,
+        gpsLat: fix?.lat,
+        gpsLng: fix?.lng,
+      ).toJson(),
       photos: [if (photo != null) OutboxPhoto(id: photo.id, kind: photo.kind, path: photo.path)],
     ));
     patrol = ActivePatrol(sessionId: p.sessionId, route: p.route, startedAt: p.startedAt, scans: [...p.scans, LocalScan(checkpointId: cp.id, scannedAt: at, method: method)]);
@@ -318,7 +316,7 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: p.route.name,
-      body: {'ended_at': _now.toIso8601String(), 'abandoned': abandoned},
+      body: EndSessionBody(endedAt: _now, abandoned: abandoned).toJson(),
     ));
     patrol = null;
     await db.put(CacheKeys.patrol(_guardId), null);
@@ -337,17 +335,17 @@ class FieldActions extends ChangeNotifier {
         guardId: _guardId,
         guardToken: _token,
         label: type,
-        body: {
-          'id': _uuid.v4(),
-          'type': type,
-          'severity': severity,
-          if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
-          if (locationText != null && locationText.trim().isNotEmpty) 'location': locationText.trim(),
-          'photo_object_keys': photos.map((p) => p.objectKey).toList(),
-          'occurred_at': _now.toIso8601String(),
-          if (fix != null) 'gps_lat': fix.lat,
-          if (fix != null) 'gps_lng': fix.lng,
-        },
+        body: IncidentBody(
+          id: _uuid.v4(),
+          type: type,
+          severity: severity,
+          description: description != null && description.trim().isNotEmpty ? description.trim() : null,
+          location: locationText != null && locationText.trim().isNotEmpty ? locationText.trim() : null,
+          photoObjectKeys: photos.map((p) => p.objectKey).toList(),
+          occurredAt: _now,
+          gpsLat: fix?.lat,
+          gpsLng: fix?.lng,
+        ).toJson(),
         photos: photos.map((p) => OutboxPhoto(id: p.id, kind: p.kind, path: p.path)).toList(),
       ));
 
@@ -359,14 +357,14 @@ class FieldActions extends ChangeNotifier {
         guardId: _guardId,
         guardToken: _token,
         label: type,
-        body: {
-          'id': _uuid.v4(),
-          'defect_type': type.trim(),
-          if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
-          if (locationText != null && locationText.trim().isNotEmpty) 'location': locationText.trim(),
-          if (photo != null) 'photo_object_key': photo.objectKey,
-          'reported_at': _now.toIso8601String(),
-        },
+        body: DefectBody(
+          id: _uuid.v4(),
+          defectType: type.trim(),
+          description: description != null && description.trim().isNotEmpty ? description.trim() : null,
+          location: locationText != null && locationText.trim().isNotEmpty ? locationText.trim() : null,
+          photoObjectKey: photo?.objectKey,
+          reportedAt: _now,
+        ).toJson(),
         photos: [if (photo != null) OutboxPhoto(id: photo.id, kind: photo.kind, path: photo.path)],
       ));
 
@@ -382,17 +380,17 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: name,
-      body: {
-        'id': id,
-        'visitor_name': name.trim(),
-        if (clean(idType) != null) 'id_type': clean(idType),
-        if (clean(idNumber) != null) 'id_number': clean(idNumber),
-        if (clean(plate) != null) 'plate': clean(plate)!.toUpperCase(),
-        if (clean(host) != null) 'host_name': clean(host),
-        if (clean(purpose) != null) 'purpose': clean(purpose),
-        if (photo != null) 'photo_object_key': photo.objectKey,
-        'entry_at': at.toIso8601String(),
-      },
+      body: VisitorBody(
+        id: id,
+        visitorName: name.trim(),
+        idType: clean(idType),
+        idNumber: clean(idNumber),
+        plate: clean(plate)?.toUpperCase(),
+        hostName: clean(host),
+        purpose: clean(purpose),
+        photoObjectKey: photo?.objectKey,
+        entryAt: at,
+      ).toJson(),
       photos: [if (photo != null) OutboxPhoto(id: photo.id, kind: photo.kind, path: photo.path)],
     ));
     visitors = [LocalVisitor(id: id, name: name.trim(), entryAt: at, plate: clean(plate)?.toUpperCase(), host: clean(host), purpose: clean(purpose)), ...visitors];
@@ -410,7 +408,7 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: v.name,
-      body: {'exit_at': at.toIso8601String()},
+      body: VisitorExitBody(exitAt: at).toJson(),
     ));
     visitors = [for (final x in visitors) x.id == v.id ? x.exited(at) : x];
     await db.put(CacheKeys.visitors, visitors.map((v) => v.toJson()).toList());
@@ -450,12 +448,7 @@ class FieldActions extends ChangeNotifier {
         guardToken: token,
         priority: 0,
         label: guardName,
-        body: {
-          'id': id,
-          'fired_at': firedAt.toIso8601String(),
-          if (quick != null) 'gps_lat': quick.lat,
-          if (quick != null) 'gps_lng': quick.lng,
-        },
+        body: SosBody(id: id, firedAt: firedAt, gpsLat: quick?.lat, gpsLng: quick?.lng).toJson(),
       );
       try {
         // Persist first (survives a crash); without a position the first

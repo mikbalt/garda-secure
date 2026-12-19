@@ -16,6 +16,7 @@ import (
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // ── /me ──────────────────────────────────────────────────────────────────────
@@ -532,9 +533,7 @@ func (h *Handler) resetDevice(c *fiber.Ctx) error {
 // ── Tablet bootstrap ─────────────────────────────────────────────────────────
 
 func (h *Handler) registerDevice(c *fiber.Ctx) error {
-	var b struct {
-		Name string `json:"name"`
-	}
+	var b wire.RegisterDeviceBody
 	if err := parse(c, &b); err != nil {
 		return h.fail(c, err)
 	}

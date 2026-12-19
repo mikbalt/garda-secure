@@ -9,7 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` — e.g. `muhamhad-pc1/claude`.
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
-| TAQ-94/104: apigen + wire types + golden contract (PR 1 of 4: `ClockInBody`, `ClientOrg`); PR 2 the other tablet bodies, PR 3 the other web types, PR 4 coverage gates | `mikbalt/taq-94-apigen` | 2026-12-19 | D-149 |
+| TAQ-94/104: apigen + wire types + golden contract. PR 1 (#208, merged): `ClockInBody`, `ClientOrg`. PR 2 (`mikbalt/taq-94-tablet-bodies`): the other 12 tablet bodies. Next: PR 3 the other web types, PR 4 coverage gates. Left out on purpose: telemetry, SOS ack, media | `mikbalt/taq-94-tablet-bodies` | 2026-12-19 | D-149 |
 
 ## Migration numbers
 

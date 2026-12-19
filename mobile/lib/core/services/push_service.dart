@@ -11,6 +11,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/strings.dart';
+import '../../shared/models/wire.g.dart';
 import '../api/api_client.dart';
 import '../auth/auth_provider.dart';
 
@@ -567,7 +568,7 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final token = _token ??= await t.token();
       if (token == null || token.isEmpty) throw StateError('no FCM token');
-      await session.api.put('/device/push-token', body: {'token': token, 'platform': platform});
+      await session.api.put('/device/push-token', body: PushTokenBody(token: token, platform: platform).toJson());
       _registeredToken = token;
       _attempt = 0;
       lastError = null;

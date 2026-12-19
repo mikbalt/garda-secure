@@ -1,0 +1,13 @@
+{
+  "id": "00000000-0000-4000-8000-000000000009",
+  "type": "theft",
+  "severity": "high",
+  "description": "Test description",
+  "location": "Test gate",
+  "photo_object_keys": [
+    "test/incidents/00000000-0000-4000-8000-00000000000a.jpg"
+  ],
+  "occurred_at": "2026-01-02T03:04:05.123Z",
+  "gps_lat": -6.2,
+  "gps_lng": 106.8
+}

@@ -1,0 +1,11 @@
+{
+  "id": "00000000-0000-4000-8000-00000000000d",
+  "visitor_name": "Test Visitor",
+  "id_type": "ktp",
+  "id_number": "0000000000000000",
+  "plate": "B 0000 TST",
+  "host_name": "Test Host",
+  "entry_at": "2026-01-02T03:04:05.123Z",
+  "purpose": "Test purpose",
+  "photo_object_key": "test/visitors/00000000-0000-4000-8000-00000000000e.jpg"
+}
