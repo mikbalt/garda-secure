@@ -160,6 +160,10 @@ func (d *Doc) Table(cols []Column, rows [][]any) {
 				h = lh
 			}
 		}
+		// Header and first row start together on a fresh page; otherwise the auto page break splits the header one cell per page.
+		if p.GetY()+h+lineH > pageH-bottom {
+			p.AddPage()
+		}
 		d.row(lines, widths, h, true, cols)
 	}
 	header()
