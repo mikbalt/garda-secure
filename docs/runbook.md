@@ -1602,7 +1602,11 @@ Metric contract with the backend (alert rules and dashboards depend on it):
   `sp_job_last_success_timestamp_seconds{job}`,
   `sp_backup_last_success_timestamp_seconds` (0 = no successful backup yet),
   `sp_push_sent_total{kind=webpush|fcm,event,result=sent|retry|failed|gone}`
-  (push is not counted in `sp_notifications_total`; the API exports it for test pushes).
+  (push is not counted in `sp_notifications_total`; the API exports it for test pushes),
+  `sp_chain_verify_runs_total{realm}`, `sp_chain_break_detected{realm}` (1 = the last hourly
+  `chain_verify` found a break in a site of the realm; which site and record is in the app's
+  Audit page, never in metrics or logs), `sp_chain_last_verified_timestamp_seconds{realm}`
+  (last run in which every site of the realm verified).
 - Off-site job (node-exporter textfile): `sp_offsite_backup_last_result`,
   `sp_offsite_backup_last_success_timestamp_seconds`, `sp_offsite_check_last_result`,
   `sp_offsite_check_last_success_timestamp_seconds`.
