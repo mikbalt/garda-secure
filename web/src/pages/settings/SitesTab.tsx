@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Clock, Globe2, MapPin, Pencil, Plus, Power, RotateCcw, Tablet } from 'lucide-react'
 import apiClient, { apiGet } from '../../api/client'
+import { devices as devicesApi } from '../../api/resources/devices'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -15,7 +16,7 @@ import { storedSiteConfig } from '../../lib/siteConfig'
 import { formatTime } from '../../lib/time'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import { SiteModal } from './SiteModal'
-import type { Device, Site, SiteConfig } from '../../types'
+import type { Site, SiteConfig } from '../../types'
 
 const DEFAULTS: Omit<SiteConfig, 'language' | 'scan_radius_m'> = {
   clock_window_minutes: 15,
@@ -147,7 +148,7 @@ export function SitesTab() {
     },
   })
 
-  const devices = useQuery({ queryKey: ['devices'], queryFn: () => apiGet<Device[]>('/devices') })
+  const devices = useQuery(devicesApi.list())
   const tabletsAt = (id: string) => (devices.data ?? []).filter((d) => d.site_id === id && d.status === 'active').length
 
   return (

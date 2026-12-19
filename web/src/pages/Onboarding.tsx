@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, KeyRound, ListChecks, Plus, Printer } from 'lucide-react'
 import apiClient, { apiErrorCode, apiGet } from '../api/client'
 import { clients as clientsApi } from '../api/resources/clients'
+import { devices as devicesApi } from '../api/resources/devices'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
 import { Field, FormError, Input, Select } from '../components/ui/Form'
@@ -22,7 +23,7 @@ import { RouteEditor } from './patrol/RouteEditor'
 import { DeviceAccounts } from './settings/DeviceAccounts'
 import { PendingRow } from './settings/DevicesTab'
 import { SiteModal } from './settings/SiteModal'
-import type { ClientOrg, Device, Guard, PatrolRoute, SessionSummary, Site } from '../types'
+import type { ClientOrg, Guard, PatrolRoute, SessionSummary, Site } from '../types'
 
 /** The tablet and the test patrol happen elsewhere, so look again often. */
 const POLL_MS = 5_000
@@ -156,7 +157,7 @@ export default function Onboarding() {
   const clientsQ = useQuery({ ...clientsApi.list(), retry: false })
   const routesQ = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...on })
   const guardsQ = useQuery({ queryKey: ['guards', siteId], queryFn: () => apiGet<Guard[]>('/guards', { site_id: siteId }), ...on })
-  const devicesQ = useQuery({ queryKey: ['devices'], queryFn: () => apiGet<Device[]>('/devices'), refetchInterval: POLL_MS, ...on })
+  const devicesQ = useQuery({ ...devicesApi.list(), refetchInterval: POLL_MS, ...on })
   const sessionsQ = useQuery({
     queryKey: ['patrol-sessions', siteId, 'onboarding'],
     queryFn: () => {

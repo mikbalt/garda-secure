@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Plus, Tablet, UserRoundCog } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { deviceAccounts } from '../../api/resources/devices'
 import { SecretOnce } from '../../components/SecretOnce'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -68,9 +68,9 @@ function CreateModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const [secret, setSecret] = useState<DeviceAccountSecret | null>(null)
   const create = useMutation({
-    mutationFn: () => apiClient.post<DeviceAccountSecret>('/device-accounts', { name: name.trim() }).then((r) => r.data),
+    mutationFn: () => deviceAccounts.create(name.trim()),
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['device-accounts'] })
+      qc.invalidateQueries({ queryKey: deviceAccounts.key })
       setSecret(res)
     },
   })
@@ -127,13 +127,10 @@ export function DeviceAccounts() {
 
   useNewParam(() => setCreating(true))
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['device-accounts'],
-    queryFn: () => apiGet<DeviceAccount[]>('/device-accounts'),
-  })
+  const { data, isLoading, error, refetch } = useQuery(deviceAccounts.list())
 
   const reset = useMutation({
-    mutationFn: (a: DeviceAccount) => apiClient.post<DeviceAccountSecret>(`/device-accounts/${a.id}/reset-password`).then((r) => r.data),
+    mutationFn: (a: DeviceAccount) => deviceAccounts.resetPassword(a.id),
     onSuccess: (res) => {
       setResetting(null)
       setSecret(res)
@@ -141,10 +138,10 @@ export function DeviceAccounts() {
     onError,
   })
   const setEnabled = useMutation({
-    mutationFn: ({ a, enabled }: { a: DeviceAccount; enabled: boolean }) => apiClient.put(`/device-accounts/${a.id}`, { enabled }),
+    mutationFn: ({ a, enabled }: { a: DeviceAccount; enabled: boolean }) => deviceAccounts.setEnabled(a.id, enabled),
     onSuccess: (_r, { a, enabled }) => {
       toast.success(enabled ? t('acc.dev.enabledToast', { name: a.name }) : t('acc.dev.disabledToast', { name: a.name }))
-      qc.invalidateQueries({ queryKey: ['device-accounts'] })
+      qc.invalidateQueries({ queryKey: deviceAccounts.key })
       setDisabling(null)
     },
     onError,

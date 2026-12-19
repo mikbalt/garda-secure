@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { apiGet } from '../../api/client'
+import { system } from '../../api/resources/system'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, type Tone } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -35,7 +35,7 @@ export function SystemStatusTab() {
   const { site } = useSite()
   const auth = useAuth()
   const tz = site?.timezone ?? 'Asia/Jakarta'
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ['system-status'], queryFn: () => apiGet<SystemStatus>('/system/status') })
+  const { data, isLoading, error, refetch } = useQuery(system.status())
   const [updateTarget, setUpdateTarget] = useState<string | undefined>()
 
   const now = Date.now()

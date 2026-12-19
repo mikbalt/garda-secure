@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, CheckCircle2, DatabaseBackup, HardDrive, Loader2, ShieldCheck, XCircle } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { backups } from '../../api/resources/system'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -25,17 +25,16 @@ export function BackupsTab() {
   const tz = site?.timezone ?? 'Asia/Jakarta'
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['backups'],
-    queryFn: () => apiGet<Backup[]>('/backups'),
+    ...backups.list(),
     // Poll while a backup is queued or running.
     refetchInterval: (q) => (q.state.data?.some(busy) ? 3_000 : false),
   })
 
   const run = useMutation({
-    mutationFn: () => apiClient.post('/backups'),
+    mutationFn: () => backups.create(),
     onSuccess: () => {
       toast.success(t('bk.queued'))
-      qc.invalidateQueries({ queryKey: ['backups'] })
+      qc.invalidateQueries({ queryKey: backups.key })
     },
     onError,
   })
