@@ -267,3 +267,20 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: More than 6 % of SOS deliveries over 6 h took longer than 60 s
+
+  # Record chain (docs/observability.md §4.3, §10). Metrics carry the realm only;
+  # site and record details stay in the app (GARDA -> Audit).
+  - name: securepatrol-integrity
+    rules:
+      - alert: ChainBreakDetected
+        expr: max by (realm) (sp_chain_break_detected) == 1
+        labels: {severity: critical}
+        annotations:
+          summary: "Chain break detected in realm {{ $labels.realm }}. Open GARDA -> Audit to see which site and record."
+      - alert: ChainVerifyStale
+        expr: time() - min by (realm) (sp_chain_last_verified_timestamp_seconds) > 3*3600
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "No intact chain verify in realm {{ $labels.realm }} for {{ $value | humanizeDuration }}"
+          description: The hourly chain_verify job is not running or a site of the realm does not verify. Open GARDA -> Audit.

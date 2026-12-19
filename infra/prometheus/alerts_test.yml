@@ -56,3 +56,41 @@ tests:
           - exp_labels: {severity: warning}
             exp_annotations:
               summary: More than 6 % of SOS deliveries over 6 h took longer than 60 s
+
+  # Chain break in one realm only: critical for that realm, at once.
+  - interval: 1m
+    input_series:
+      - series: 'sp_chain_break_detected{realm="acme"}'
+        values: '0x10'
+      - series: 'sp_chain_break_detected{realm="globex"}'
+        values: '0 0 0 1x7'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ChainBreakDetected
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: ChainBreakDetected
+        exp_alerts:
+          - exp_labels: {severity: critical, realm: globex}
+            exp_annotations:
+              summary: "Chain break detected in realm globex. Open GARDA -> Audit to see which site and record."
+
+  # Verified hourly: quiet. A realm whose last good verify is older than 3 h
+  # (plus 15 m for:) warns.
+  - interval: 1m
+    input_series:
+      - series: 'sp_chain_last_verified_timestamp_seconds{realm="acme"}'
+        values: '0+60x300'
+      - series: 'sp_chain_last_verified_timestamp_seconds{realm="globex"}'
+        values: '0x300'
+    alert_rule_test:
+      - eval_time: 3h
+        alertname: ChainVerifyStale
+        exp_alerts: []
+      - eval_time: 3h16m
+        alertname: ChainVerifyStale
+        exp_alerts:
+          - exp_labels: {severity: warning, realm: globex}
+            exp_annotations:
+              summary: "No intact chain verify in realm globex for 3h 16m 0s"
+              description: The hourly chain_verify job is not running or a site of the realm does not verify. Open GARDA -> Audit.
