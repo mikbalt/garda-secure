@@ -64,7 +64,7 @@ void main() {
     await b.send();
     final call = h.api.calls.single;
     expect(call.path, HealthBeacon.path);
-    expect(call.json['sos_pending'], 2);
-    expect(call.json.containsKey('push'), isFalse);
+    // Exactly the typed payload: nothing is added on the way out (sent_at is the clock).
+    expect(call.json..remove('sent_at'), equals(b.payload().toJson()..remove('sent_at')));
   });
 }
