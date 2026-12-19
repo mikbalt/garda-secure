@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import apiClient from '../../../api/client'
+import { payrollReport } from '../../../api/resources/reports'
 import { Button } from '../../../components/ui/Button'
 import { Field, FormError, Input, Textarea } from '../../../components/ui/Form'
 import { Modal } from '../../../components/ui/Modal'
@@ -9,7 +9,7 @@ import { useI18n } from '../../../i18n/context'
 import { errorText } from '../../../i18n/errors'
 import { formatMonth } from '../format'
 import { FIGURES } from './columns'
-import type { PayrollMonthly, PayrollOverride } from '../../../types'
+import type { PayrollMonthly } from '../../../types'
 
 interface Props {
   report: PayrollMonthly
@@ -28,7 +28,7 @@ export function OverrideModal({ report, guardName, onClose }: Props) {
 
   const save = useMutation({
     mutationFn: () =>
-      apiClient.post<PayrollOverride>('/reports/payroll/override', {
+      payrollReport.override({
         recap_run_id: report.recap_run_id,
         reason: reason.trim(),
         after_lines: report.lines.map((l, i) => ({ ...l, ...Object.fromEntries(FIGURES.map((f, j) => [f.key, Number(figures[i][j])])) })),
@@ -38,7 +38,7 @@ export function OverrideModal({ report, guardName, onClose }: Props) {
       onClose()
     },
     // Also after a refusal: the report behind the dialog may be out of date.
-    onSettled: () => qc.invalidateQueries({ queryKey: ['report-payroll', report.site_id] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: payrollReport.site(report.site_id) }),
   })
 
   const submit = (e: FormEvent) => {

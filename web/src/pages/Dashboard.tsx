@@ -21,17 +21,17 @@ import { Badge, Dot, SeverityBadge, StatusBadge } from '../components/ui/Badge'
 import { buttonClass, type Tone } from '../components/ui/styles'
 import { SegmentedBar } from './patrol/kit'
 import { isGraphiteRoute } from '../lib/graphite'
-import { apiGet } from '../api/client'
 import { devices as devicesApi } from '../api/resources/devices'
 import { incidents as incidentsApi } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
 import { patrolLive } from '../api/resources/patrol'
+import { reports } from '../api/resources/reports'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
-import type { ComplianceReport, Site } from '../types'
+import type { Site } from '../types'
 
 // recharts is ~100 KB gzip: keep it out of the landing chunk (WEB-9).
 const WeeklyChart = lazy(() => import('./dashboard/WeeklyChart'))
@@ -158,8 +158,7 @@ function Today({ site }: { site: Site }) {
   })
   // Scheduled patrols not started today (D-038): one small report request.
   const compliance = useQuery({
-    queryKey: ['report-compliance', site.id, today, today],
-    queryFn: () => apiGet<ComplianceReport>('/reports/patrol-compliance', { site_id: site.id, from: today, to: today }),
+    ...reports.compliance(site.id, today, today),
     enabled: can('manageIncidents'),
     refetchInterval: 120_000,
   })

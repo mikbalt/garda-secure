@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CalendarX2, Download, PencilLine, Wallet } from 'lucide-react'
-import { apiGet, downloadFile } from '../../../api/client'
+import { downloadFile } from '../../../api/client'
+import { payrollTemplates } from '../../../api/resources/payroll'
+import { payrollReport } from '../../../api/resources/reports'
 import { useDownloadErrorToast } from '../../../components/toast/context'
 import { RequireSite } from '../../../components/RequireSite'
 import { Button } from '../../../components/ui/Button'
@@ -24,16 +26,9 @@ function PayrollExport({ site, month, disabled }: { site: Site; month: string; d
   const { t, lang } = useI18n()
   const onError = useDownloadErrorToast()
   const [chosen, setChosen] = useState('')
-  const { data: templates = [], error } = useQuery({
-    queryKey: ['payroll-export-templates', site.id],
-    queryFn: () => apiGet<PayrollExportTemplate[]>('/payroll/export-templates', { site_id: site.id }),
-  })
+  const { data: templates = [], error } = useQuery(payrollTemplates.list(site.id))
   const template = templates.find((x) => x.id === chosen) ?? templates[0]
-  const file = (tmpl: PayrollExportTemplate): Parameters<typeof downloadFile> => [
-    '/reports/payroll/export',
-    { site_id: site.id, period: month, template_id: tmpl.id },
-    `payroll-${month}.${tmpl.format}`,
-  ]
+  const file = (tmpl: PayrollExportTemplate) => payrollReport.exportFile(site.id, month, tmpl)
   const download = useMutation({
     mutationFn: (tmpl: PayrollExportTemplate) => downloadFile(...file(tmpl)),
     onError,
@@ -79,8 +74,7 @@ function PayrollForSite({ site }: { site: Site }) {
   // pair the admin's figures with a newer run.
   const [editing, setEditing] = useState<PayrollMonthly | null>(null)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-payroll', site.id, month],
-    queryFn: () => apiGet<PayrollMonthly>('/reports/payroll/monthly', { site_id: site.id, period: month }),
+    ...payrollReport.month(site.id, month),
     enabled: /^\d{4}-\d{2}$/.test(month),
   })
 

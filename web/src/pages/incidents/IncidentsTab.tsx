@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Camera, ChevronRight, Clock4, MapPin, ShieldAlert, SlidersHorizontal, UserRound, X } from 'lucide-react'
 import { flattenPages } from '../../api/paging'
 import { incidents, type IncidentFilter } from '../../api/resources/incidents'
+import { reportPaths } from '../../api/resources/reports'
 import { AmendedBadge } from '../../components/AmendedBadge'
 import { ExportButton } from '../../components/DownloadButton'
 import { PageFooter } from '../../components/PageInfo'
@@ -99,7 +100,7 @@ export function IncidentsTab({ site }: { site: Site }) {
         <DateRangeFilter from={filter.from} to={filter.to} tz={tz} onChange={(r) => set(r)} />
         <div className="order-last sm:order-none sm:ml-auto">
           <ExportButton
-            path="/reports/incidents"
+            path={reportPaths.incidents}
             params={{ site_id: site.id, ...filter }}
             filename={`incidents-${filter.from}-${filter.to}`}
             formats={['xlsx', 'csv', 'pdf']}

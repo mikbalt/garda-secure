@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import apiClient from '../../../api/client'
+import { payrollTemplates } from '../../../api/resources/payroll'
 import { useToast } from '../../../components/toast/context'
 import { Button } from '../../../components/ui/Button'
 import { Field, FormError, Input } from '../../../components/ui/Form'
@@ -37,12 +37,12 @@ export function TemplateEditor({ clientId, draft, onClose }: { clientId: string;
 
   const save = useMutation({
     mutationFn: async () => {
-      if (draft.id) await apiClient.put(`/payroll/export-templates/${draft.id}`, { name, column_mapping: used })
-      else await apiClient.post('/payroll/export-templates', { client_id: clientId, name, format, column_mapping: used })
+      if (draft.id) await payrollTemplates.update(draft.id, { name, column_mapping: used })
+      else await payrollTemplates.create({ client_id: clientId, name, format, column_mapping: used })
     },
     onSuccess: () => {
       toast.success(t('payroll.templates.saved'))
-      qc.invalidateQueries({ queryKey: ['payroll-export-templates'] })
+      qc.invalidateQueries({ queryKey: payrollTemplates.key })
       onClose()
     },
   })

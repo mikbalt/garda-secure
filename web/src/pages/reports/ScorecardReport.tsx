@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Printer, Target } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
+import { scorecard } from '../../api/resources/reports'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { useToast } from '../../components/toast/context'
 import { Badge } from '../../components/ui/Badge'
@@ -15,7 +15,7 @@ import { errorText } from '../../i18n/errors'
 import { formatNumber, monthIn } from '../../lib/time'
 import { addMonths, formatMonth } from './format'
 import { MonthPicker } from './ReportKit'
-import type { Scorecard, ScorecardSite, ScorecardTargets, Site } from '../../types'
+import type { ScorecardSite, ScorecardTargets, Site } from '../../types'
 
 type Measure = keyof ScorecardTargets
 
@@ -69,11 +69,11 @@ function TargetsForm({ site, targets, onClose }: { site: Site; targets: Scorecar
   const save = useMutation({
     mutationFn: () => {
       const body = Object.fromEntries(MEASURES.map((m) => [m.key, values[m.key] === '' ? null : Number(values[m.key])]))
-      return apiClient.put('/reports/scorecard/targets', body, { params: { site_id: site.id } })
+      return scorecard.setTargets(site.id, body)
     },
     onSuccess: () => {
       toast.success(t('sc.saved'))
-      qc.invalidateQueries({ queryKey: ['report-scorecard'] })
+      qc.invalidateQueries({ queryKey: scorecard.key })
       onClose()
     },
   })
@@ -127,8 +127,7 @@ export function ScorecardReport({ site }: { site: Site }) {
   const [editing, setEditing] = useState(false)
   const valid = /^\d{4}-\d{2}$/.test(month)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-scorecard', site.id, month],
-    queryFn: () => apiGet<Scorecard>('/reports/scorecard', { site_id: site.id, month }),
+    ...scorecard.month(site.id, month),
     enabled: valid,
   })
 

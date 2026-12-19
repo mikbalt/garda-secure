@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Share2 } from 'lucide-react'
-import apiClient, { fetchFile, saveFile } from '../../api/client'
+import { fetchFile, saveFile } from '../../api/client'
+import { shareFile, type FileRequest, type ShareAuditBody } from '../../api/resources/reports'
 import { useDownloadErrorToast } from '../../components/toast/context'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
@@ -11,14 +12,14 @@ import type { Site } from '../../types'
 interface Props {
   site: Site
   /** What the share audit records; the dates are site-local and inclusive. */
-  report: 'daily' | 'monthly' | 'patrol' | 'compliance' | 'incidents' | 'kpi' | 'proofpack' | 'payroll'
+  report: ShareAuditBody['report']
   from: string
   to: string
   /** Report name and period as shown on the page; they prefill the WhatsApp message. */
   title: string
   period: string
   /** Path, parameters and fallback name, as for downloadFile. */
-  file: Parameters<typeof fetchFile>
+  file: FileRequest
 }
 
 export type ShareInfo = Pick<Props, 'report' | 'from' | 'to'>
@@ -48,7 +49,7 @@ function ShareDialog({ site, report, from, to, title, period, file: request, onC
   // Fetched when the dialog opens, not on confirm: browsers allow a share sheet or
   // a new tab only within seconds of the click, and a report can take longer.
   const { data: file } = useQuery({
-    queryKey: ['share-file', ...request],
+    queryKey: shareFile.of(request),
     queryFn: () =>
       fetchFile(...request).catch(async (err) => {
         await onError(err)
@@ -65,7 +66,7 @@ function ShareDialog({ site, report, from, to, title, period, file: request, onC
   const share = useMutation({
     mutationFn: async (f: File) => {
       // Recorded before it leaves: no row, no share.
-      await apiClient.post('/reports/share-audit', { site_id: site.id, report, from, to })
+      await shareFile.audit({ site_id: site.id, report, from, to })
       if (native) {
         await navigator.share({ files: [f] }).catch((err: Error) => {
           if (err.name !== 'AbortError') throw err // closing the share sheet is not an error

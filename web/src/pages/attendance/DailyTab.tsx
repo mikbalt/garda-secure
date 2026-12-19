@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarX2, Flag, History, Info, Moon, Pencil, Search } from 'lucide-react'
 import { attendanceDaily } from '../../api/resources/people'
+import { reportPaths } from '../../api/resources/reports'
 import { DownloadCsvButton } from '../../components/DownloadButton'
 import { FlagBadges } from '../../components/FlagBadges'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
@@ -285,7 +286,7 @@ export function DailyTab({ site, date, today, onDateChange, totalReviewCount }: 
               {t('ppl.att.pickDate')}
             </label>
             <Input id="att-date" type="date" value={date} onChange={(e) => e.target.value && onDateChange(e.target.value)} className="!w-auto" />
-            <DownloadCsvButton path="/reports/attendance/daily" params={{ site_id: site.id, date }} filename={`attendance-${date}.csv`} />
+            <DownloadCsvButton path={reportPaths.daily} params={{ site_id: site.id, date }} filename={`attendance-${date}.csv`} />
           </div>
         </div>
         {all.length > 0 && (

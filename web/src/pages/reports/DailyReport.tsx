@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarX2, Clock4, UserCheck, UserX, Timer } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { reportPaths, reports } from '../../api/resources/reports'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Table, type Column } from '../../components/ui/Table'
 import { useAuth } from '../../hooks/useAuth'
@@ -10,7 +10,7 @@ import { formatDay, formatNumber, formatTime, todayIn } from '../../lib/time'
 import { ratio } from './format'
 import { DayPicker, ReportEmpty, Stat, StatRow } from './ReportKit'
 import { ReportShell } from './ReportShell'
-import type { DailyAttendance, DailyAttendanceRow, Site } from '../../types'
+import type { DailyAttendanceRow, Site } from '../../types'
 
 export function DailyReport({ site, title }: { site: Site; title: string }) {
   const { t, lang } = useI18n()
@@ -19,8 +19,7 @@ export function DailyReport({ site, title }: { site: Site; title: string }) {
   const today = todayIn(tz)
   const [date, setDate] = useState(today)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-daily', site.id, date],
-    queryFn: () => apiGet<DailyAttendance>('/reports/attendance/daily', { site_id: site.id, date }),
+    ...reports.daily(site.id, date),
     enabled: !!date,
   })
 
@@ -74,7 +73,7 @@ export function DailyReport({ site, title }: { site: Site; title: string }) {
       site={site}
       title={title}
       period={date ? formatDay(date, lang) : ''}
-      csv={{ path: '/reports/attendance/daily', params: { site_id: site.id, date }, filename: `attendance-${date}.csv`, disabled: !date }}
+      csv={{ path: reportPaths.daily, params: { site_id: site.id, date }, filename: `attendance-${date}.csv`, disabled: !date }}
       share={{ report: 'daily', from: date, to: date }}
       filters={<DayPicker value={date} onChange={setDate} today={today} />}
       stats={
