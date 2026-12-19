@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { CalendarClock, CalendarX2, Flag, History, Info, Moon, Pencil, Search } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { attendanceDaily } from '../../api/resources/people'
 import { DownloadCsvButton } from '../../components/DownloadButton'
 import { FlagBadges } from '../../components/FlagBadges'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
@@ -20,7 +20,7 @@ import { FilterChips, PeriodStepper, PersonCell, type ChipItem } from '../guards
 import { formatLongDay } from '../guards/peopleUtil'
 import { OverrideModal } from './OverrideModal'
 import { HistoryDrawer } from './HistoryDrawer'
-import type { DailyAttendance, DailyAttendanceRow, Site } from '../../types'
+import type { DailyAttendanceRow, Site } from '../../types'
 
 type Filter = 'all' | 'present' | 'late' | 'absent' | 'pending' | 'review' | 'flagged'
 
@@ -45,8 +45,7 @@ export function DailyTab({ site, date, today, onDateChange, totalReviewCount }: 
   const canOverride = can('overrideAttendance')
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['attendance-daily', site.id, date],
-    queryFn: () => apiGet<DailyAttendance>('/attendance/daily', { site_id: site.id, date }),
+    ...attendanceDaily.day(site.id, date),
     enabled: !!date,
     refetchInterval: date === today ? 60_000 : false,
   })

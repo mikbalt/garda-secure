@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { CalendarPlus, Moon, Plus, UserPlus, Users } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { shifts } from '../../api/resources/people'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorState } from '../../components/ui/States'
@@ -37,10 +37,7 @@ export function RosterTab({ site, canEdit, onAdd, onEdit, onNewPattern }: Props)
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(from, i)), [from])
 
   const guardsQ = useGuards(site.id)
-  const shiftsQ = useQuery({
-    queryKey: ['shifts', site.id, from, to],
-    queryFn: () => apiGet<Shift[]>('/shifts', { site_id: site.id, from, to }),
-  })
+  const shiftsQ = useQuery(shifts.range(site.id, from, to))
 
   const { rows, cells, perDay, totalHours, idle } = useMemo(() => {
     const shifts = shiftsQ.data ?? []

@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { Building2, CalendarClock, BellRing, QrCode, Tablet, UserPlus, type LucideIcon } from 'lucide-react'
 import { apiGet } from '../api/client'
 import { deviceAccounts, devices as devicesApi } from '../api/resources/devices'
+import { guards as guardsApi, shiftTemplates } from '../api/resources/people'
 import { useSite } from '../context/site'
 import { useAuth } from './useAuth'
 import type { Key, Vars } from '../i18n/context'
-import type { Guard, NotificationRule, PatrolRoute, ShiftTemplate } from '../types'
+import type { NotificationRule, PatrolRoute } from '../types'
 
 export type StepState = 'done' | 'partial' | 'todo'
 
@@ -31,8 +32,8 @@ export function useSetupProgress() {
   const enabled = can('viewSetup') && !!siteId
   const opts = { enabled, staleTime: 15_000 }
 
-  const guards = useQuery({ queryKey: ['guards', siteId], queryFn: () => apiGet<Guard[]>('/guards', { site_id: siteId }), ...opts })
-  const templates = useQuery({ queryKey: ['shift-templates', siteId], queryFn: () => apiGet<ShiftTemplate[]>('/shift-templates', { site_id: siteId }), ...opts })
+  const guards = useQuery({ ...guardsApi.list(siteId), ...opts })
+  const templates = useQuery({ ...shiftTemplates.list(siteId), ...opts })
   const routes = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...opts })
   const devices = useQuery({ ...devicesApi.list(), ...opts })
   const accounts = useQuery({ ...deviceAccounts.list(), ...opts })

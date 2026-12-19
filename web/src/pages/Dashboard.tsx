@@ -24,11 +24,12 @@ import { isGraphiteRoute } from '../lib/graphite'
 import { apiGet } from '../api/client'
 import { devices as devicesApi } from '../api/resources/devices'
 import { dashboard } from '../api/resources/org'
+import { attendanceDaily } from '../api/resources/people'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
-import type { ComplianceReport, DailyAttendance, Incident, LivePatrol, Site } from '../types'
+import type { ComplianceReport, Incident, LivePatrol, Site } from '../types'
 
 // recharts is ~100 KB gzip: keep it out of the landing chunk (WEB-9).
 const WeeklyChart = lazy(() => import('./dashboard/WeeklyChart'))
@@ -133,16 +134,14 @@ function Today({ site }: { site: Site }) {
     refetchInterval: 30_000,
   })
   const daily = useQuery({
-    queryKey: ['attendance-daily', site.id, today],
-    queryFn: () => apiGet<DailyAttendance>('/attendance/daily', { site_id: site.id, date: today }),
+    ...attendanceDaily.day(site.id, today),
     refetchInterval: 60_000,
   })
   // A shift belongs to the day it starts on, so a night shift that is still
   // running after midnight is in yesterday's list.
   const yesterday = addDays(today, -1)
   const dailyBefore = useQuery({
-    queryKey: ['attendance-daily', site.id, yesterday],
-    queryFn: () => apiGet<DailyAttendance>('/attendance/daily', { site_id: site.id, date: yesterday }),
+    ...attendanceDaily.day(site.id, yesterday),
     refetchInterval: 60_000,
   })
   const live = useQuery({

@@ -8,11 +8,11 @@ import { MaybeTabPanel, Tabs } from '../components/ui/Tabs'
 import { useAuth } from '../hooks/useAuth'
 import { useTabParam } from '../hooks/useTabParam'
 import { useT } from '../i18n/context'
-import { apiGet } from '../api/client'
+import { attendanceReview } from '../api/resources/people'
 import { todayIn } from '../lib/time'
 import { DailyTab } from './attendance/DailyTab'
 import { ReviewTab } from './attendance/ReviewTab'
-import type { AttendanceRecord, Site } from '../types'
+import type { Site } from '../types'
 
 type TabKey = 'daily' | 'review'
 
@@ -45,8 +45,7 @@ function AttendanceContent({ site }: { site: Site }) {
   )
 
   const review = useQuery({
-    queryKey: ['attendance-review', site.id],
-    queryFn: () => apiGet<AttendanceRecord[]>('/attendance/review', { site_id: site.id }),
+    ...attendanceReview.list(site.id),
     enabled: canReview,
   })
 

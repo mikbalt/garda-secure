@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarRange, Moon, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
-import apiClient, { apiGet } from '../../api/client'
 import { dashboard } from '../../api/resources/org'
+import { attendanceDaily, shifts, shiftTemplates } from '../../api/resources/people'
 import { CardSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -68,19 +68,16 @@ export function TemplatesTab({ site, canEdit, onNew, onEdit }: Props) {
   const [deleting, setDeleting] = useState<ShiftTemplate | null>(null)
   const today = todayIn(site.timezone)
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['shift-templates', site.id],
-    queryFn: () => apiGet<ShiftTemplate[]>('/shift-templates', { site_id: site.id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(shiftTemplates.list(site.id))
 
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`/shift-templates/${id}`),
+    mutationFn: (id: string) => shiftTemplates.remove(id),
     onSuccess: () => {
       toast.success(t('sch.templateDeleted'))
-      qc.invalidateQueries({ queryKey: ['shift-templates', site.id] })
-      qc.invalidateQueries({ queryKey: ['shifts', site.id] })
+      qc.invalidateQueries({ queryKey: shiftTemplates.site(site.id) })
+      qc.invalidateQueries({ queryKey: shifts.site(site.id) })
       // Later shifts of today are deleted too.
-      qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
+      qc.invalidateQueries({ queryKey: attendanceDaily.site(site.id) })
       qc.invalidateQueries({ queryKey: dashboard.site(site.id) })
       setDeleting(null)
     },

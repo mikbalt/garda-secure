@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Moon } from 'lucide-react'
-import apiClient from '../../api/client'
+import { attendanceDaily, shifts, shiftTemplates } from '../../api/resources/people'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, FormError, Input, Select } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -12,7 +12,7 @@ import { useI18n, type Key } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
 import { todayIn, weekdayName } from '../../lib/time'
 import { periodDot, periodOf } from '../guards/peopleUtil'
-import type { ShiftTemplate, ShiftTemplateInput, ShiftTemplateResult, Site } from '../../types'
+import type { ShiftTemplate, ShiftTemplateInput, Site } from '../../types'
 
 interface Props {
   site: Site
@@ -73,17 +73,14 @@ export function TemplateModal({ site, template, onClose }: Props) {
         valid_until: validUntil || null,
         active,
       }
-      const res = template
-        ? await apiClient.put<ShiftTemplateResult>(`/shift-templates/${template.id}`, body)
-        : await apiClient.post<ShiftTemplateResult>('/shift-templates', { ...body, site_id: site.id })
-      return res.data
+      return template ? shiftTemplates.update(template.id, body) : shiftTemplates.create({ ...body, site_id: site.id })
     },
     onSuccess: (res) => {
       const skipped = res.skipped_shifts ? ` ${t('sch.skipped', { n: res.skipped_shifts })}` : ''
       toast.success(`${t('common.saved')} ${t('sch.generated', { n: res.generated_shifts })}${skipped}`)
-      qc.invalidateQueries({ queryKey: ['shift-templates', site.id] })
-      qc.invalidateQueries({ queryKey: ['shifts', site.id] })
-      qc.invalidateQueries({ queryKey: ['attendance-daily', site.id] })
+      qc.invalidateQueries({ queryKey: shiftTemplates.site(site.id) })
+      qc.invalidateQueries({ queryKey: shifts.site(site.id) })
+      qc.invalidateQueries({ queryKey: attendanceDaily.site(site.id) })
       onClose()
     },
   })
