@@ -5,7 +5,10 @@ package integration
 import (
 	"bytes"
 	"context"
+	"errors"
+	"net"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -193,11 +196,57 @@ func TestChainVerifyJobTreatsDeletedSignedHeadsAsBreak(t *testing.T) {
 	}
 }
 
-// chainMetrics returns one realm's chain_verify counters ("runs <result>") and break gauge ("break").
+// TAQ-118: the signer is configured but unreachable. A proven break is still
+// broken; an intact site is an error, keeps its break gauge and is not marked verified.
+func TestChainVerifyJobSignerUnreachable(t *testing.T) {
+	ctx := context.Background()
+	pool := chainPool(t)
+	sg, _ := newSigner(t)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close() // nothing listens there now
+	good, _ := seedChain(t, pool, "cv nosigner")
+	bad, inc := seedChain(t, pool, "cv nosigner bad")
+	for site, realm := range map[string]string{good.site: "cv-nosigner", bad.site: "cv-nosigner-bad"} {
+		if _, err := pool.Exec(ctx, `UPDATE sites SET keycloak_realm = $2 WHERE id = $1`, site, realm); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sg.SignSite(ctx, site, "hourly"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rewriteAndRechain(t, pool, bad.site, inc)
+	metrics.ChainBreakDetected.WithLabelValues("cv-nosigner").Set(1) // a break seen in an earlier run
+	metrics.ChainLastVerified.WithLabelValues("cv-nosigner").Set(12345)
+
+	// Other tests share the global metrics: assert deltas.
+	goodBefore, badBefore := chainMetrics(t, "cv-nosigner"), chainMetrics(t, "cv-nosigner-bad")
+	sch := jobs.NewScheduler(pool, nil, nil, nil, &config.Config{}, zerolog.Nop())
+	sch.UseHeadSource(signer.NewClient("http://"+addr, time.Second))
+	runErr := sch.VerifyChains(ctx)
+	var urlErr *url.Error
+	if runErr == nil || !strings.Contains(runErr.Error(), "signer record: ") || !errors.As(runErr, &urlErr) {
+		t.Fatalf("VerifyChains err = %v, want it to wrap the signer record's connection error", runErr)
+	}
+	goodGot, badGot := chainMetrics(t, "cv-nosigner"), chainMetrics(t, "cv-nosigner-bad")
+	if goodGot["runs error"]-goodBefore["runs error"] != 1 || goodGot["runs valid"] != goodBefore["runs valid"] ||
+		goodGot["break"] != 1 || goodGot["verified"] != 12345 {
+		t.Errorf("intact site: %v -> %v, want error +1, valid +0, break kept at 1, verified kept at 12345", goodBefore, goodGot)
+	}
+	if badGot["runs broken"]-badBefore["runs broken"] != 1 || badGot["runs error"] != badBefore["runs error"] || badGot["break"] != 1 {
+		t.Errorf("rewritten site: %v -> %v, want broken +1, error +0, break=1", badBefore, badGot)
+	}
+}
+
+// chainMetrics returns one realm's chain_verify counters ("runs <result>"), break gauge ("break")
+// and last-verified time ("verified").
 func chainMetrics(t *testing.T, realm string) map[string]float64 {
 	t.Helper()
 	reg := prometheus.NewRegistry()
-	reg.MustRegister(metrics.ChainVerifyRuns, metrics.ChainBreakDetected)
+	reg.MustRegister(metrics.ChainVerifyRuns, metrics.ChainBreakDetected, metrics.ChainLastVerified)
 	families, err := reg.Gather()
 	if err != nil {
 		t.Fatal(err)
@@ -217,6 +266,8 @@ func chainMetrics(t *testing.T, realm string) map[string]float64 {
 				got["runs "+labels["result"]] += m.GetCounter().GetValue()
 			case "sp_chain_break_detected":
 				got["break"] = m.GetGauge().GetValue()
+			case "sp_chain_last_verified_timestamp_seconds":
+				got["verified"] = m.GetGauge().GetValue()
 			}
 		}
 	}

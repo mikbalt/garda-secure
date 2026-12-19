@@ -134,19 +134,8 @@ export interface SiteInput {
   config_json: SiteConfig
 }
 
-/** Client company (TAQ-25, D-097). Mirrors model.ClientOrg. */
-export interface ClientOrg {
-  id: string
-  name: string
-  /** Dedicated realm of the client; absent/null = lives in the vendor realm. */
-  home_realm?: string | null
-  active: boolean
-  created_at: string
-  brand_name?: string
-  brand_primary_hex?: string
-  /** Pre-signed, 15 min. */
-  brand_logo_url?: string
-}
+/** Client company (TAQ-25, D-097). Generated from model.ClientOrg (TAQ-104). */
+export type { ClientOrg } from './generated'
 
 /** Preview of what grouping a dedicated realm would yield (GET /clients/preview). */
 export interface ClientRealmPreview {

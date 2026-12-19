@@ -6,11 +6,17 @@ on:
       - 'backend/**'
       - '.golangci.yml'
       - '.github/workflows/ci-backend.yml'
+      - 'testdata/api_contracts/**'
+      - 'mobile/lib/shared/models/wire.g.dart'
+      - 'web/src/types/generated.ts'
   pull_request:
     paths:
       - 'backend/**'
       - '.golangci.yml'
       - '.github/workflows/ci-backend.yml'
+      - 'testdata/api_contracts/**'
+      - 'mobile/lib/shared/models/wire.g.dart'
+      - 'web/src/types/generated.ts'
 
 permissions:
   contents: read
@@ -69,6 +75,9 @@ jobs:
           MINIO_TEST_ACCESS_KEY: testuser
           MINIO_TEST_SECRET_KEY: testpassword123
         run: go test ./... -race -coverprofile=coverage.out
+      # TAQ-94/104: the generated Dart and TS types match the Go wire types.
+      - name: Generated client types are current (apigen)
+        run: go run ./cmd/apigen -check
       - name: Install poppler-utils (pdftotext)
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Run integration tests (embedded Postgres 16)

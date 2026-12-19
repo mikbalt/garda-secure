@@ -11,6 +11,7 @@ import '../core/services/clock.dart';
 import '../core/services/location_service.dart';
 import '../core/services/photo_service.dart';
 import '../shared/models/models.dart';
+import '../shared/models/wire.g.dart';
 import 'patrol/progress.dart';
 
 /// Local clock-in state of a guard (what this tablet recorded).
@@ -210,13 +211,7 @@ class FieldActions extends ChangeNotifier {
       guardId: _guardId,
       guardToken: _token,
       label: session.guard!.name,
-      body: {
-        'id': id,
-        'clock_in_at': at.toIso8601String(),
-        if (selfie != null) 'selfie_object_key': selfie.objectKey,
-        if (fix != null) 'gps_lat': fix.lat,
-        if (fix != null) 'gps_lng': fix.lng,
-      },
+      body: ClockInBody(id: id, clockInAt: at, selfieObjectKey: selfie?.objectKey, gpsLat: fix?.lat, gpsLng: fix?.lng).toJson(),
       photos: [if (selfie != null) OutboxPhoto(id: selfie.id, kind: selfie.kind, path: selfie.path)],
     ));
     clock = ClockState(attendanceId: id, clockInAt: at);
