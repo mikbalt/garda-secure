@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
@@ -15,6 +14,7 @@ import (
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 var (
@@ -116,17 +116,7 @@ func (h *Handler) getIncident(c *fiber.Ctx) error {
 
 // POST /incidents (tablet) {id?, type, severity, description?, location?, photo_object_keys[], occurred_at?, gps_lat?, gps_lng?}
 func (h *Handler) createIncident(c *fiber.Ctx) error {
-	var b struct {
-		ID              *string    `json:"id"`
-		Type            string     `json:"type"`
-		Severity        string     `json:"severity"`
-		Description     *string    `json:"description"`
-		Location        *string    `json:"location"`
-		PhotoObjectKeys []string   `json:"photo_object_keys"`
-		OccurredAt      *time.Time `json:"occurred_at"`
-		GPSLat          *float64   `json:"gps_lat"`
-		GPSLng          *float64   `json:"gps_lng"`
-	}
+	var b wire.IncidentBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -311,12 +301,7 @@ func (h *Handler) listSos(c *fiber.Ctx) error {
 // POST /sos (tablet) {id?, fired_at?, gps_lat?, gps_lng?} — tablets retry every
 // 10 s until they get a 2xx; repeats with the same id return the same alert.
 func (h *Handler) createSos(c *fiber.Ctx) error {
-	var b struct {
-		ID      *string    `json:"id"`
-		FiredAt *time.Time `json:"fired_at"`
-		GPSLat  *float64   `json:"gps_lat"`
-		GPSLng  *float64   `json:"gps_lng"`
-	}
+	var b wire.SosBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -453,14 +438,7 @@ func (h *Handler) listDefects(c *fiber.Ctx) error {
 
 // POST /defects (tablet) {id?, defect_type, location?, description?, photo_object_key?, reported_at?}
 func (h *Handler) createDefect(c *fiber.Ctx) error {
-	var b struct {
-		ID             *string    `json:"id"`
-		DefectType     *string    `json:"defect_type"`
-		Location       *string    `json:"location"`
-		Description    *string    `json:"description"`
-		PhotoObjectKey *string    `json:"photo_object_key"`
-		ReportedAt     *time.Time `json:"reported_at"`
-	}
+	var b wire.DefectBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -573,17 +551,7 @@ func (h *Handler) listVisitors(c *fiber.Ctx) error {
 
 // POST /visitors (tablet)
 func (h *Handler) createVisitor(c *fiber.Ctx) error {
-	var b struct {
-		ID             *string    `json:"id"`
-		VisitorName    string     `json:"visitor_name"`
-		IDType         *string    `json:"id_type"`
-		IDNumber       *string    `json:"id_number"`
-		Plate          *string    `json:"plate"`
-		HostName       *string    `json:"host_name"`
-		EntryAt        *time.Time `json:"entry_at"`
-		Purpose        *string    `json:"purpose"`
-		PhotoObjectKey *string    `json:"photo_object_key"`
-	}
+	var b wire.VisitorBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -641,9 +609,7 @@ func (h *Handler) visitorExit(c *fiber.Ctx) error {
 	if _, err := h.siteFor(c, v.SiteID); err != nil {
 		return err
 	}
-	var b struct {
-		ExitAt *time.Time `json:"exit_at"`
-	}
+	var b wire.VisitorExitBody
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
 			return err

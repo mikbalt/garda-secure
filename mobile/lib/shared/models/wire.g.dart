@@ -26,7 +26,283 @@ final class ClockInBody implements WireBody {
       };
 }
 
+final class ClockOutBody implements WireBody {
+  const ClockOutBody({this.attendanceId, this.clockOutAt, this.gpsLat, this.gpsLng});
+  factory ClockOutBody.fromJson(Map<String, dynamic> j) => ClockOutBody(
+        attendanceId: j['attendance_id'] as String?,
+        clockOutAt: j['clock_out_at'] == null ? null : DateTime.parse(j['clock_out_at'] as String),
+        gpsLat: (j['gps_lat'] as num?)?.toDouble(),
+        gpsLng: (j['gps_lng'] as num?)?.toDouble(),
+      );
+  final String? attendanceId;
+  final DateTime? clockOutAt;
+  final double? gpsLat;
+  final double? gpsLng;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (attendanceId != null) 'attendance_id': attendanceId,
+        if (clockOutAt != null) 'clock_out_at': clockOutAt!.toUtc().toIso8601String(),
+        if (gpsLat != null) 'gps_lat': gpsLat,
+        if (gpsLng != null) 'gps_lng': gpsLng,
+      };
+}
+
+final class DefectBody implements WireBody {
+  const DefectBody({this.id, this.defectType, this.location, this.description, this.photoObjectKey, this.reportedAt});
+  factory DefectBody.fromJson(Map<String, dynamic> j) => DefectBody(
+        id: j['id'] as String?,
+        defectType: j['defect_type'] as String?,
+        location: j['location'] as String?,
+        description: j['description'] as String?,
+        photoObjectKey: j['photo_object_key'] as String?,
+        reportedAt: j['reported_at'] == null ? null : DateTime.parse(j['reported_at'] as String),
+      );
+  final String? id;
+  final String? defectType;
+  final String? location;
+  final String? description;
+  final String? photoObjectKey;
+  final DateTime? reportedAt;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        if (defectType != null) 'defect_type': defectType,
+        if (location != null) 'location': location,
+        if (description != null) 'description': description,
+        if (photoObjectKey != null) 'photo_object_key': photoObjectKey,
+        if (reportedAt != null) 'reported_at': reportedAt!.toUtc().toIso8601String(),
+      };
+}
+
+final class EndSessionBody implements WireBody {
+  const EndSessionBody({this.endedAt, required this.abandoned});
+  factory EndSessionBody.fromJson(Map<String, dynamic> j) => EndSessionBody(
+        endedAt: j['ended_at'] == null ? null : DateTime.parse(j['ended_at'] as String),
+        abandoned: j['abandoned'] as bool,
+      );
+  final DateTime? endedAt;
+  final bool abandoned;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+        'abandoned': abandoned,
+      };
+}
+
+final class GuardSessionBody implements WireBody {
+  const GuardSessionBody({required this.guardId, required this.pin});
+  factory GuardSessionBody.fromJson(Map<String, dynamic> j) => GuardSessionBody(
+        guardId: j['guard_id'] as String,
+        pin: j['pin'] as String,
+      );
+  final String guardId;
+  final String pin;
+  @override
+  Map<String, dynamic> toJson() => {
+        'guard_id': guardId,
+        'pin': pin,
+      };
+}
+
+final class IncidentBody implements WireBody {
+  const IncidentBody({this.id, required this.type, required this.severity, this.description, this.location, required this.photoObjectKeys, this.occurredAt, this.gpsLat, this.gpsLng});
+  factory IncidentBody.fromJson(Map<String, dynamic> j) => IncidentBody(
+        id: j['id'] as String?,
+        type: j['type'] as String,
+        severity: j['severity'] as String,
+        description: j['description'] as String?,
+        location: j['location'] as String?,
+        photoObjectKeys: (j['photo_object_keys'] as List? ?? const []).map((e) => e as String).toList(),
+        occurredAt: j['occurred_at'] == null ? null : DateTime.parse(j['occurred_at'] as String),
+        gpsLat: (j['gps_lat'] as num?)?.toDouble(),
+        gpsLng: (j['gps_lng'] as num?)?.toDouble(),
+      );
+  final String? id;
+  final String type;
+  final String severity;
+  final String? description;
+  final String? location;
+  final List<String> photoObjectKeys;
+  final DateTime? occurredAt;
+  final double? gpsLat;
+  final double? gpsLng;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        'type': type,
+        'severity': severity,
+        if (description != null) 'description': description,
+        if (location != null) 'location': location,
+        'photo_object_keys': photoObjectKeys,
+        if (occurredAt != null) 'occurred_at': occurredAt!.toUtc().toIso8601String(),
+        if (gpsLat != null) 'gps_lat': gpsLat,
+        if (gpsLng != null) 'gps_lng': gpsLng,
+      };
+}
+
+final class PushTokenBody implements WireBody {
+  const PushTokenBody({required this.token, required this.platform});
+  factory PushTokenBody.fromJson(Map<String, dynamic> j) => PushTokenBody(
+        token: j['token'] as String,
+        platform: j['platform'] as String,
+      );
+  final String token;
+  final String platform;
+  @override
+  Map<String, dynamic> toJson() => {
+        'token': token,
+        'platform': platform,
+      };
+}
+
+final class RegisterDeviceBody implements WireBody {
+  const RegisterDeviceBody({required this.name});
+  factory RegisterDeviceBody.fromJson(Map<String, dynamic> j) => RegisterDeviceBody(
+        name: j['name'] as String,
+      );
+  final String name;
+  @override
+  Map<String, dynamic> toJson() => {
+        'name': name,
+      };
+}
+
+final class ScanBody implements WireBody {
+  const ScanBody({this.id, required this.checkpointId, required this.qrCode, required this.qrPayload, required this.method, this.photoObjectKey, this.scannedAt, this.gpsLat, this.gpsLng});
+  factory ScanBody.fromJson(Map<String, dynamic> j) => ScanBody(
+        id: j['id'] as String?,
+        checkpointId: j['checkpoint_id'] as String? ?? '',
+        qrCode: j['qr_code'] as String? ?? '',
+        qrPayload: j['qr_payload'] as String? ?? '',
+        method: j['method'] as String,
+        photoObjectKey: j['photo_object_key'] as String?,
+        scannedAt: j['scanned_at'] == null ? null : DateTime.parse(j['scanned_at'] as String),
+        gpsLat: (j['gps_lat'] as num?)?.toDouble(),
+        gpsLng: (j['gps_lng'] as num?)?.toDouble(),
+      );
+  final String? id;
+  final String checkpointId;
+  final String qrCode;
+  final String qrPayload;
+  final String method;
+  final String? photoObjectKey;
+  final DateTime? scannedAt;
+  final double? gpsLat;
+  final double? gpsLng;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        if (checkpointId.isNotEmpty) 'checkpoint_id': checkpointId,
+        if (qrCode.isNotEmpty) 'qr_code': qrCode,
+        if (qrPayload.isNotEmpty) 'qr_payload': qrPayload,
+        'method': method,
+        if (photoObjectKey != null) 'photo_object_key': photoObjectKey,
+        if (scannedAt != null) 'scanned_at': scannedAt!.toUtc().toIso8601String(),
+        if (gpsLat != null) 'gps_lat': gpsLat,
+        if (gpsLng != null) 'gps_lng': gpsLng,
+      };
+}
+
+final class SosBody implements WireBody {
+  const SosBody({this.id, this.firedAt, this.gpsLat, this.gpsLng});
+  factory SosBody.fromJson(Map<String, dynamic> j) => SosBody(
+        id: j['id'] as String?,
+        firedAt: j['fired_at'] == null ? null : DateTime.parse(j['fired_at'] as String),
+        gpsLat: (j['gps_lat'] as num?)?.toDouble(),
+        gpsLng: (j['gps_lng'] as num?)?.toDouble(),
+      );
+  final String? id;
+  final DateTime? firedAt;
+  final double? gpsLat;
+  final double? gpsLng;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        if (firedAt != null) 'fired_at': firedAt!.toUtc().toIso8601String(),
+        if (gpsLat != null) 'gps_lat': gpsLat,
+        if (gpsLng != null) 'gps_lng': gpsLng,
+      };
+}
+
+final class StartSessionBody implements WireBody {
+  const StartSessionBody({this.id, required this.routeId, this.startedAt});
+  factory StartSessionBody.fromJson(Map<String, dynamic> j) => StartSessionBody(
+        id: j['id'] as String?,
+        routeId: j['route_id'] as String,
+        startedAt: j['started_at'] == null ? null : DateTime.parse(j['started_at'] as String),
+      );
+  final String? id;
+  final String routeId;
+  final DateTime? startedAt;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        'route_id': routeId,
+        if (startedAt != null) 'started_at': startedAt!.toUtc().toIso8601String(),
+      };
+}
+
+final class VisitorBody implements WireBody {
+  const VisitorBody({this.id, required this.visitorName, this.idType, this.idNumber, this.plate, this.hostName, this.entryAt, this.purpose, this.photoObjectKey});
+  factory VisitorBody.fromJson(Map<String, dynamic> j) => VisitorBody(
+        id: j['id'] as String?,
+        visitorName: j['visitor_name'] as String,
+        idType: j['id_type'] as String?,
+        idNumber: j['id_number'] as String?,
+        plate: j['plate'] as String?,
+        hostName: j['host_name'] as String?,
+        entryAt: j['entry_at'] == null ? null : DateTime.parse(j['entry_at'] as String),
+        purpose: j['purpose'] as String?,
+        photoObjectKey: j['photo_object_key'] as String?,
+      );
+  final String? id;
+  final String visitorName;
+  final String? idType;
+  final String? idNumber;
+  final String? plate;
+  final String? hostName;
+  final DateTime? entryAt;
+  final String? purpose;
+  final String? photoObjectKey;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
+        'visitor_name': visitorName,
+        if (idType != null) 'id_type': idType,
+        if (idNumber != null) 'id_number': idNumber,
+        if (plate != null) 'plate': plate,
+        if (hostName != null) 'host_name': hostName,
+        if (entryAt != null) 'entry_at': entryAt!.toUtc().toIso8601String(),
+        if (purpose != null) 'purpose': purpose,
+        if (photoObjectKey != null) 'photo_object_key': photoObjectKey,
+      };
+}
+
+final class VisitorExitBody implements WireBody {
+  const VisitorExitBody({this.exitAt});
+  factory VisitorExitBody.fromJson(Map<String, dynamic> j) => VisitorExitBody(
+        exitAt: j['exit_at'] == null ? null : DateTime.parse(j['exit_at'] as String),
+      );
+  final DateTime? exitAt;
+  @override
+  Map<String, dynamic> toJson() => {
+        if (exitAt != null) 'exit_at': exitAt!.toUtc().toIso8601String(),
+      };
+}
+
 /// Every generated body by Go type name; the contract test looks goldens up here.
 const wireDecoders = <String, WireBody Function(Map<String, dynamic>)>{
   'ClockInBody': ClockInBody.fromJson,
+  'ClockOutBody': ClockOutBody.fromJson,
+  'DefectBody': DefectBody.fromJson,
+  'EndSessionBody': EndSessionBody.fromJson,
+  'GuardSessionBody': GuardSessionBody.fromJson,
+  'IncidentBody': IncidentBody.fromJson,
+  'PushTokenBody': PushTokenBody.fromJson,
+  'RegisterDeviceBody': RegisterDeviceBody.fromJson,
+  'ScanBody': ScanBody.fromJson,
+  'SosBody': SosBody.fromJson,
+  'StartSessionBody': StartSessionBody.fromJson,
+  'VisitorBody': VisitorBody.fromJson,
+  'VisitorExitBody': VisitorExitBody.fromJson,
 };

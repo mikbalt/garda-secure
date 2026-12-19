@@ -19,6 +19,7 @@ import (
 	"github.com/securepatrol/backend/internal/push"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // Push limits.
@@ -343,10 +344,7 @@ func (h *Handler) putDevicePushToken(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var b struct {
-		Token    string `json:"token"`
-		Platform string `json:"platform"`
-	}
+	var b wire.PushTokenBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}

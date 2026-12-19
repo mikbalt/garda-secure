@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:securepatrol/core/api/api_client.dart';
 import 'package:securepatrol/core/database/local_db.dart';
 import 'package:securepatrol/core/database/sync_service.dart';
+import 'package:securepatrol/shared/models/wire.g.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/fake_api.dart';
@@ -153,6 +154,19 @@ void main() {
     await o.amendBody('s-1', {'gps_lat': -6.2, 'gps_lng': 106.8});
     final queued = await only(o);
     expect(queued.body, {'id': 's-1', 'gps_lat': -6.2, 'gps_lng': 106.8});
+    o.dispose();
+  });
+
+  test('late GPS patched into a typed SosBody still parses as one', () async {
+    final o = outboxWith(FakeApi());
+    final firedAt = DateTime.utc(2026, 1, 2, 3, 4, 5, 123);
+    await o.enqueue(op('s-1', 'sos', priority: 0, body: SosBody(id: 's-1', firedAt: firedAt).toJson()), send: false);
+    await o.amendBody('s-1', {'gps_lat': -6.2, 'gps_lng': 106.8});
+    final sos = SosBody.fromJson((await only(o)).body);
+    expect(sos.id, 's-1');
+    expect(sos.firedAt, firedAt);
+    expect(sos.gpsLat, -6.2);
+    expect(sos.gpsLng, 106.8);
     o.dispose();
   });
 

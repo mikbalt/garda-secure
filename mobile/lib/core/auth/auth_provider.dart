@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../config/env.dart';
 import '../../shared/models/models.dart';
+import '../../shared/models/wire.g.dart';
 import '../api/api_client.dart';
 import '../database/local_db.dart';
 import '../services/clock.dart';
@@ -160,7 +161,7 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
   /// Signs in with the device account and registers the tablet.
   Future<void> login(String username, String password, String deviceName) async {
     await auth.login(config!, username, password);
-    final res = await api.post('/device/register', body: {'name': deviceName.trim()});
+    final res = await api.post('/device/register', body: RegisterDeviceBody(name: deviceName.trim()).toJson());
     device = Device.fromJson((res as Map).cast<String, dynamic>());
     await db.put(CacheKeys.device, device!.toJson());
     onRegistered?.call();
@@ -204,7 +205,7 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
       if (e.code == 'device_unregistered' && device != null) {
         // Registration was deleted on the server: register again.
         try {
-          await api.post('/device/register', body: {'name': device!.name});
+          await api.post('/device/register', body: RegisterDeviceBody(name: device!.name).toJson());
           onRegistered?.call();
         } catch (_) {}
       }

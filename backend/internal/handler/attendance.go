@@ -233,12 +233,7 @@ func (h *Handler) clockIn(c *fiber.Ctx) error {
 
 // POST /attendance/clock-out {attendance_id?, clock_out_at?, gps_lat?, gps_lng?}
 func (h *Handler) clockOut(c *fiber.Ctx) error {
-	var b struct {
-		AttendanceID *string    `json:"attendance_id"`
-		ClockOutAt   *time.Time `json:"clock_out_at"`
-		GPSLat       *float64   `json:"gps_lat"`
-		GPSLng       *float64   `json:"gps_lng"`
-	}
+	var b wire.ClockOutBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}

@@ -19,6 +19,9 @@ const goldenDir = "../../../testdata/api_contracts"
 
 func ptr[T any](v T) *T { return &v }
 
+// at has millisecond precision with no trailing zero: Go and Dart print it identically.
+var at = time.Date(2026, 1, 2, 3, 4, 5, 123_000_000, time.UTC)
+
 // samples holds a full (every field set) and a minimal (only required fields)
 // value per type in Tablet. Synthetic values only.
 var samples = map[string]struct{ full, min any }{
@@ -32,6 +35,106 @@ var samples = map[string]struct{ full, min any }{
 			GPSLng:          ptr(106.8),
 		},
 		min: ClockInBody{},
+	},
+	"ClockOutBody": {
+		full: ClockOutBody{
+			AttendanceID: ptr("00000000-0000-4000-8000-000000000003"),
+			ClockOutAt:   ptr(at),
+			GPSLat:       ptr(-6.2),
+			GPSLng:       ptr(106.8),
+		},
+		min: ClockOutBody{},
+	},
+	"StartSessionBody": {
+		full: StartSessionBody{
+			ID:        ptr("00000000-0000-4000-8000-000000000004"),
+			RouteID:   "00000000-0000-4000-8000-000000000005",
+			StartedAt: ptr(at),
+		},
+		min: StartSessionBody{RouteID: "00000000-0000-4000-8000-000000000005"},
+	},
+	"ScanBody": {
+		full: ScanBody{
+			ID:             ptr("00000000-0000-4000-8000-000000000006"),
+			CheckpointID:   "00000000-0000-4000-8000-000000000007",
+			QRCode:         "TEST-CP-1",
+			QRPayload:      "SP2:test-payload",
+			Method:         "qr",
+			PhotoObjectKey: ptr("test/scans/00000000-0000-4000-8000-000000000008.jpg"),
+			ScannedAt:      ptr(at),
+			GPSLat:         ptr(-6.2),
+			GPSLng:         ptr(106.8),
+		},
+		min: ScanBody{Method: "manual"},
+	},
+	"EndSessionBody": {
+		full: EndSessionBody{EndedAt: ptr(at), Abandoned: true},
+		min:  EndSessionBody{},
+	},
+	"IncidentBody": {
+		full: IncidentBody{
+			ID:              ptr("00000000-0000-4000-8000-000000000009"),
+			Type:            "theft",
+			Severity:        "high",
+			Description:     ptr("Test description"),
+			Location:        ptr("Test gate"),
+			PhotoObjectKeys: []string{"test/incidents/00000000-0000-4000-8000-00000000000a.jpg"},
+			OccurredAt:      ptr(at),
+			GPSLat:          ptr(-6.2),
+			GPSLng:          ptr(106.8),
+		},
+		// The tablet always sends the list, empty when there are no photos.
+		min: IncidentBody{Type: "theft", Severity: "low", PhotoObjectKeys: []string{}},
+	},
+	"DefectBody": {
+		full: DefectBody{
+			ID:             ptr("00000000-0000-4000-8000-00000000000b"),
+			DefectType:     ptr("lamp"),
+			Location:       ptr("Test corridor"),
+			Description:    ptr("Test description"),
+			PhotoObjectKey: ptr("test/defects/00000000-0000-4000-8000-00000000000c.jpg"),
+			ReportedAt:     ptr(at),
+		},
+		min: DefectBody{},
+	},
+	"VisitorBody": {
+		full: VisitorBody{
+			ID:             ptr("00000000-0000-4000-8000-00000000000d"),
+			VisitorName:    "Test Visitor",
+			IDType:         ptr("ktp"),
+			IDNumber:       ptr("0000000000000000"),
+			Plate:          ptr("B 0000 TST"),
+			HostName:       ptr("Test Host"),
+			EntryAt:        ptr(at),
+			Purpose:        ptr("Test purpose"),
+			PhotoObjectKey: ptr("test/visitors/00000000-0000-4000-8000-00000000000e.jpg"),
+		},
+		min: VisitorBody{VisitorName: "Test Visitor"},
+	},
+	"VisitorExitBody": {
+		full: VisitorExitBody{ExitAt: ptr(at)},
+		min:  VisitorExitBody{},
+	},
+	"SosBody": {
+		full: SosBody{
+			ID:      ptr("00000000-0000-4000-8000-00000000000f"),
+			FiredAt: ptr(at),
+			GPSLat:  ptr(-6.2),
+			GPSLng:  ptr(106.8),
+		},
+		min: SosBody{},
+	},
+	"RegisterDeviceBody": {
+		full: RegisterDeviceBody{Name: "Test Tablet"},
+		min:  RegisterDeviceBody{Name: "Test Tablet"},
+	},
+	"GuardSessionBody": {
+		full: GuardSessionBody{GuardID: "00000000-0000-4000-8000-000000000010", Pin: "0000"},
+		min:  GuardSessionBody{GuardID: "00000000-0000-4000-8000-000000000010", Pin: "0000"},
+	},
+	"PushTokenBody": {
+		full: PushTokenBody{Token: "test-fcm-token-0000", Platform: "android"},
+		min:  PushTokenBody{Token: "test-fcm-token-0000", Platform: "android"},
 	},
 }
 

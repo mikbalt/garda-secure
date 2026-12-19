@@ -10,6 +10,7 @@ import (
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // ── Routes (route editor) ────────────────────────────────────────────────────
@@ -218,11 +219,7 @@ func (h *Handler) getSession(c *fiber.Ctx) error {
 
 // POST /patrol/sessions {id?, route_id, started_at?}
 func (h *Handler) startSession(c *fiber.Ctx) error {
-	var b struct {
-		ID        *string    `json:"id"`
-		RouteID   string     `json:"route_id"`
-		StartedAt *time.Time `json:"started_at"`
-	}
+	var b wire.StartSessionBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -253,17 +250,7 @@ func (h *Handler) startSession(c *fiber.Ctx) error {
 
 // POST /patrol/sessions/:id/scans {id?, checkpoint_id | qr_code | qr_payload, method, photo_object_key?, scanned_at?, gps_lat?, gps_lng?}
 func (h *Handler) recordScan(c *fiber.Ctx) error {
-	var b struct {
-		ID             *string    `json:"id"`
-		CheckpointID   string     `json:"checkpoint_id"`
-		QRCode         string     `json:"qr_code"`
-		QRPayload      string     `json:"qr_payload"`
-		Method         string     `json:"method"`
-		PhotoObjectKey *string    `json:"photo_object_key"`
-		ScannedAt      *time.Time `json:"scanned_at"`
-		GPSLat         *float64   `json:"gps_lat"`
-		GPSLng         *float64   `json:"gps_lng"`
-	}
+	var b wire.ScanBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
@@ -298,10 +285,7 @@ func (h *Handler) recordScan(c *fiber.Ctx) error {
 
 // POST /patrol/sessions/:id/end {ended_at?, abandoned?}
 func (h *Handler) endSession(c *fiber.Ctx) error {
-	var b struct {
-		EndedAt   *time.Time `json:"ended_at"`
-		Abandoned bool       `json:"abandoned"`
-	}
+	var b wire.EndSessionBody
 	if len(c.Body()) > 0 {
 		if err := parse(c, &b); err != nil {
 			return err

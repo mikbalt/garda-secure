@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../shared/models/wire.g.dart';
 import '../api/api_client.dart';
 import '../services/clock.dart';
 import '../storage/secure_store.dart';
@@ -66,7 +67,7 @@ class GuardSessions {
   /// Asks the server to verify [pin] for [guardId].
   Future<GuardCheckResult> verify(String guardId, String pin, {Duration timeout = const Duration(seconds: 8)}) async {
     try {
-      final res = await _api.post('/device/guard-sessions', body: {'guard_id': guardId, 'pin': pin}, timeout: timeout);
+      final res = await _api.post('/device/guard-sessions', body: GuardSessionBody(guardId: guardId, pin: pin).toJson(), timeout: timeout);
       final m = res is Map ? res.cast<String, dynamic>() : const <String, dynamic>{};
       final token = GuardToken.fromJson(m);
       if (token == null) return const GuardCheckResult(GuardCheck.unavailable);

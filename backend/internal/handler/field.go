@@ -15,6 +15,7 @@ import (
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
+	"github.com/securepatrol/backend/internal/wire"
 )
 
 // Server-side PIN checks (D-035).
@@ -36,10 +37,7 @@ type pinResult struct {
 // POST /device/guard-sessions {guard_id, pin} — the tablet verifies a guard's
 // PIN with the server and gets a guard token for X-Guard-Token.
 func (h *Handler) createGuardSession(c *fiber.Ctx) error {
-	var b struct {
-		GuardID string `json:"guard_id"`
-		Pin     string `json:"pin"`
-	}
+	var b wire.GuardSessionBody
 	if err := parse(c, &b); err != nil {
 		return err
 	}
