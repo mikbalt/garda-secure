@@ -26,6 +26,6 @@ describe('clients requests', () => {
     { name: 'clients.update', call: () => clients.update('c1', { name: 'Acme' }), method: 'PUT', url: '/clients/c1', body: { name: 'Acme' } },
     { name: 'clients.setActive(true)', call: () => clients.setActive('c1', true), method: 'PATCH', url: '/clients/c1/activate' },
     { name: 'clients.setActive(false)', call: () => clients.setActive('c1', false), method: 'PATCH', url: '/clients/c1/deactivate' },
-    { name: 'clients.setBrand', call: () => clients.setBrand('c1', form), method: 'PUT', url: '/clients/c1/brand', body: form },
+    { name: 'clients.setBrand', call: () => clients.setBrand('c1', form), method: 'PUT', url: '/clients/c1/brand', body: [['name', 'Acme']] },
   ])
 })

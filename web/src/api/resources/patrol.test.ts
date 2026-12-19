@@ -83,7 +83,7 @@ describe('patrol requests', () => {
       url: '/sites/s1/floorplans',
       params: {},
     },
-    { name: 'floorplans.upload', call: () => floorplans.upload('s1', form), method: 'POST', url: '/sites/s1/floorplans', body: form },
+    { name: 'floorplans.upload', call: () => floorplans.upload('s1', form), method: 'POST', url: '/sites/s1/floorplans', body: [['name', 'Lobby']] },
     { name: 'floorplans.remove', call: () => floorplans.remove('s1', 'f1'), method: 'DELETE', url: '/sites/s1/floorplans/f1' },
   ])
 })
