@@ -19,6 +19,8 @@ backend/vendor/
 backend/tmp/
 backend/*.test
 backend/coverage.out
+# Local garda-verify builds; CI builds it (ci-garda-verify.yml, TAQ-73)
+backend/garda-verify
 
 # Node / React
 web/node_modules/
