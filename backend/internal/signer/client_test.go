@@ -1,6 +1,7 @@
 package signer
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/http/httptest"
@@ -147,5 +148,43 @@ func TestLatestHeadsRejectsBadAnswers(t *testing.T) {
 				t.Errorf("error names a seq or site: %v", err)
 			}
 		})
+	}
+}
+
+// A body past the 16 MiB read limit is refused, even when it is valid JSON.
+func TestLatestHeadsRejectsOversizedAnswer(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"format":"garda-latest-heads/v1","heads":[`))
+		_, _ = w.Write(bytes.Repeat([]byte(" "), 16<<20))
+		_, _ = w.Write([]byte(`]}`))
+	}))
+	defer srv.Close()
+	got, err := NewClient(srv.URL, 10*time.Second).LatestHeads(context.Background())
+	if err == nil || got != nil {
+		t.Fatalf("LatestHeads = %v, %v; want nil heads and an error", got, err)
+	}
+}
+
+// The grace cutoff is inclusive: a head signed exactly grace ago is served, one
+// a second younger is not, and a site with only young heads is left out.
+func TestLatestHeadsGraceWindow(t *testing.T) {
+	now := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	grace := 3*time.Minute + 30*time.Second // 3*SIGNER_INTERVAL + 30s at a 1m interval
+	cutoff := now.Add(-grace)
+	const young = "22222222-2222-4333-8444-555555555555"
+	s := &Signer{Now: func() time.Time { return now }, State: &HighWater{loaded: true, heads: []SignedHead{
+		{SiteID: site, Seq: 1, SignedAt: cutoff.Add(-time.Hour)},
+		{SiteID: site, Seq: 2, SignedAt: cutoff},
+		{SiteID: site, Seq: 3, SignedAt: cutoff.Add(time.Second)},
+		{SiteID: young, Seq: 1, SignedAt: cutoff.Add(time.Second)},
+	}}}
+	srv := httptest.NewServer(LatestHeadsHandler(s, grace, func() bool { return true }))
+	defer srv.Close()
+	got, err := NewClient(srv.URL, time.Second).LatestHeads(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].SiteID != site || got[0].Seq != 2 || !got[0].SignedAt.Equal(cutoff) {
+		t.Errorf("LatestHeads = %+v, want only %s seq 2 signed at %s", got, site, cutoff)
 	}
 }
