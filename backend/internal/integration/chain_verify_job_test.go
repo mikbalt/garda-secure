@@ -109,3 +109,70 @@ func TestChainVerifyJobReportsBreaksByRealmOnly(t *testing.T) {
 		}
 	}
 }
+
+// TAQ-71: a site the signer has not signed yet whose chain is also broken
+// (a record edited in place) is broken, not unproven: the missing signed head
+// must not hide the hash break.
+func TestChainVerifyJobBreakOnUnsignedSiteIsBroken(t *testing.T) {
+	ctx := context.Background()
+	pool := chainPool(t)
+	s, inc := seedChain(t, pool, "cv unsigned tampered")
+	if _, err := pool.Exec(ctx, `UPDATE incidents SET description = 'nothing happened' WHERE id = $1`, inc); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE sites SET keycloak_realm = 'cv-unsigned-tampered' WHERE id = $1`, s.site); err != nil {
+		t.Fatal(err)
+	}
+	_ = jobs.NewScheduler(pool, nil, nil, nil, &config.Config{}, zerolog.Nop()).VerifyChains(ctx)
+
+	got := chainMetrics(t, "cv-unsigned-tampered")
+	if got["runs broken"] != 1 || got["runs unproven"] != 0 || got["break"] != 1 {
+		t.Errorf("tampered unsigned site: %v, want runs broken=1, unproven=0, break=1", got)
+	}
+}
+
+// TAQ-71: an untampered site with no signed head yet is unproven and raises no break.
+func TestChainVerifyJobUnsignedIntactSiteIsUnproven(t *testing.T) {
+	ctx := context.Background()
+	pool := chainPool(t)
+	s, _ := seedChain(t, pool, "cv unsigned intact")
+	if _, err := pool.Exec(ctx, `UPDATE sites SET keycloak_realm = 'cv-unsigned-intact' WHERE id = $1`, s.site); err != nil {
+		t.Fatal(err)
+	}
+	_ = jobs.NewScheduler(pool, nil, nil, nil, &config.Config{}, zerolog.Nop()).VerifyChains(ctx)
+
+	got := chainMetrics(t, "cv-unsigned-intact")
+	if got["runs unproven"] != 1 || got["runs broken"] != 0 || got["break"] != 0 {
+		t.Errorf("intact unsigned site: %v, want runs unproven=1, broken=0, break=0", got)
+	}
+}
+
+// chainMetrics returns one realm's chain_verify counters ("runs <result>") and break gauge ("break").
+func chainMetrics(t *testing.T, realm string) map[string]float64 {
+	t.Helper()
+	reg := prometheus.NewRegistry()
+	reg.MustRegister(metrics.ChainVerifyRuns, metrics.ChainBreakDetected)
+	families, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]float64{}
+	for _, f := range families {
+		for _, m := range f.GetMetric() {
+			labels := map[string]string{}
+			for _, l := range m.GetLabel() {
+				labels[l.GetName()] = l.GetValue()
+			}
+			if labels["realm"] != realm {
+				continue
+			}
+			switch f.GetName() {
+			case "sp_chain_verify_runs_total":
+				got["runs "+labels["result"]] += m.GetCounter().GetValue()
+			case "sp_chain_break_detected":
+				got["break"] = m.GetGauge().GetValue()
+			}
+		}
+	}
+	return got
+}

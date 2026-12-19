@@ -3,7 +3,6 @@ package jobs
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/securepatrol/backend/internal/metrics"
 	"github.com/securepatrol/backend/internal/model"
@@ -51,7 +50,7 @@ func (s *Scheduler) verifySites(ctx context.Context, sites []model.Site) error {
 				firstErr = err
 			}
 		case b == nil:
-		case strings.HasPrefix(b.Reason, "signed head "+signer.StatusUnsigned):
+		case b.Unproven:
 			// Entries but no signed head yet (new site, signer not running): not proven, not broken.
 			t.unproven, result = true, "unproven"
 		default:
