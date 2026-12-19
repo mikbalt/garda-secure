@@ -12,6 +12,7 @@ Go 1.26 + Fiber v2. Conventions (layers, auth, tenancy, time, errors) are in
 | `signer` | Chain-head signer with its own process, key and database role (`signer run`, `keygen`, `rotate`, `verify`, `export`, …; D-071). |
 | `garda-host-agent` | Host-side updater daemon outside Docker that will carry out the `/system/update/*` requests the API drops in its request directory (D-118). Still a skeleton: it watches the directory and serves `/healthz`, but plan and apply return "not implemented". |
 | `garda-verify` | Offline checker for a chain export bundle: no database, network or account needed (D-073). |
+| `apigen` | Writes the client types from the Go wire types; see [Contracts](#contracts). Dev tool, not deployed. |
 
 ### Getting `garda-verify`
 
@@ -103,3 +104,28 @@ go test -tags integration ./...   # embedded Postgres 16, no Docker needed
 
 Lint and security scans (`golangci-lint`, `gosec`, `govulncheck`) are listed in
 [../CLAUDE.md](../CLAUDE.md#build--test).
+
+## Contracts
+
+`cmd/apigen` reads Go types through `reflect` and writes the client side of the
+JSON contract: `mobile/lib/shared/models/wire.g.dart` (the bodies the tablet sends,
+listed in `internal/wire.Tablet`) and `web/src/types/generated.ts` (the types the web
+reads, listed in `webRoots` in `cmd/apigen/main.go`). Both files are checked in; never
+edit them by hand. CI runs `go run ./cmd/apigen -check`, which fails when either file
+differs from what apigen would write. apigen refuses `any`, custom JSON marshalling,
+non-string map keys, `,string` and two types with the same name.
+
+To add a tablet body:
+
+1. Declare it as a named struct in `internal/wire` and switch the handler to it
+   (`var b wire.FooBody`), keeping the handler's validation.
+2. Add `FooBody{}` to `wire.Tablet`.
+3. Add a full and a minimal sample to `samples` in `internal/wire/golden_test.go`
+   (synthetic values only) and write the goldens:
+   `go test ./internal/wire -run TestGoldenContracts -update`.
+4. Run `go run ./cmd/apigen` and use `FooBody(...).toJson()` at the tablet call site.
+
+`TestGoldenContracts` pins the Go encoding in `testdata/api_contracts/` at the repo root;
+`mobile/test/api_contract_test.dart` checks each golden round-trips through the generated
+Dart class. A web type is one line in `webRoots` plus `go run ./cmd/apigen`, re-exported by
+name from `web/src/types/index.ts`.
