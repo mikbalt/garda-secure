@@ -24,6 +24,21 @@ func TestRenderLanguagesAndPlaceholders(t *testing.T) {
 	}
 }
 
+// TAQ-93: a cp1252 round trip turned the em dash in these subjects into three junk characters.
+func TestRenderSubjectsKeepEmDash(t *testing.T) {
+	params := map[string]string{"month": "2026-11", "site": "Gudang A"}
+	for lang, want := range map[string]string{
+		"en": "Monthly attendance recap 2026-11 — Gudang A",
+		"id": "Rekap absensi bulanan 2026-11 — Gudang A",
+	} {
+		subj, _ := Render(EventMonthlyRecap, lang, params)
+		t.Logf("%s subject: %s", lang, subj)
+		if subj != want {
+			t.Errorf("%s subject = %q, want %q", lang, subj, want)
+		}
+	}
+}
+
 func TestEveryEventHasTemplates(t *testing.T) {
 	for _, lang := range []string{"id", "en"} {
 		for _, ev := range append(append([]string{}, EventTypes...), OpsEventTypes...) {

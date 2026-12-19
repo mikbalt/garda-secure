@@ -62,7 +62,7 @@ const (
 	EventOpsSOSUndelivered = "ops_sos_undelivered" // an SOS delivery gave up, or a site has no SOS recipients
 	EventOpsJobFailing     = "ops_job_failing"     // a scheduled job keeps failing
 	// EventOpsUpdateStuck fires when the host-agent's update state machine
-	// (TAQ-37 Part 2, D-114 Â§2.1.5) lands in the Needs_Human terminal state â€”
+	// (TAQ-37 Part 2, D-114 §2.1.5) lands in the Needs_Human terminal state —
 	// rollback itself failed or a lossy-down migration refused auto-rollback.
 	// The alert is raised by the agent; this constant lets operators add an
 	// ops_alert_rule to route it. Resolves Architect TBD #3 (D-118).
@@ -321,7 +321,7 @@ func Enqueue(ctx context.Context, rdb *redis.Client, _ string) error {
 	return wake(ctx, rdb)
 }
 
-// â”€â”€ Message templates â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Message templates ────────────────────────────────────────────────────────
 
 type template struct{ subject, body string }
 
@@ -341,7 +341,7 @@ var templates = map[string]map[string]template{
 			"Insiden baru ({severity}) dilaporkan oleh {guard} di {site} pada {time}.\nKategori: {type}\nLokasi: {location}\n{description}"},
 		EventDefectOpened: {"[Kerusakan] {defect} di {site}",
 			"Laporan kerusakan baru dari {guard} di {site}.\nJenis: {defect}\nLokasi: {location}\n{description}"},
-		EventMonthlyRecap: {"Rekap absensi bulanan {month} â€” {site}", "Rekap absensi {month} untuk {site}."},
+		EventMonthlyRecap: {"Rekap absensi bulanan {month} — {site}", "Rekap absensi {month} untuk {site}."},
 		EventPatrolNotStarted: {"[Patroli] {route} belum dimulai di {site}",
 			"Patroli terjadwal rute {route} di {site} seharusnya dimulai pukul {due} ({date}) dan belum dimulai hingga {grace_until}. Hubungi petugas jaga."},
 		EventSOSUnacknowledged: {"[SOS] Belum ditanggapi: {guard} di {site}",
@@ -361,12 +361,12 @@ var templates = map[string]map[string]template{
 			"Backup {backup} ({trigger}) gagal pada {time}: {error}. Periksa log worker dan ruang penyimpanan MinIO."},
 		EventOpsBackupStale: {"[OPS] Tidak ada backup berhasil sejak {last}",
 			"Backup database terakhir yang berhasil: {last}. Backup harian (jam {hour}) tidak berjalan atau gagal. Periksa worker."},
-		EventOpsSOSUndelivered: {"[OPS] SOS tidak terkirim â€” {site}",
+		EventOpsSOSUndelivered: {"[OPS] SOS tidak terkirim — {site}",
 			"SOS dari {guard} di {site} ({time}) tidak terkirim ke {recipient}: {reason}. Hubungi lokasi secara langsung dan periksa pengaturan notifikasi."},
 		EventOpsJobFailing: {"[OPS] Job {job} terus gagal",
 			"Job terjadwal {job} gagal {failures} kali berturut-turut. Error terakhir: {error}."},
-		EventOpsUpdateStuck: {"[OPS] Pembaruan macet â€” perlu intervensi",
-			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook Â§7)."},
+		EventOpsUpdateStuck: {"[OPS] Pembaruan macet — perlu intervensi",
+			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook §7)."},
 		EventOpsTenancyInconsistent: {"[OPS] Data perusahaan klien tidak konsisten",
 			"{count} data perusahaan klien atau lokasi tidak cocok dengan VENDOR_REALM / KEYCLOAK_REALMS. Pengguna yang terdampak ditolak aksesnya. Rinciannya ada di log API (runbook: perusahaan klien)."},
 	},
@@ -385,7 +385,7 @@ var templates = map[string]map[string]template{
 			"New incident ({severity}) reported by {guard} at {site} at {time}.\nCategory: {type}\nLocation: {location}\n{description}"},
 		EventDefectOpened: {"[Defect] {defect} at {site}",
 			"New defect report from {guard} at {site}.\nType: {defect}\nLocation: {location}\n{description}"},
-		EventMonthlyRecap: {"Monthly attendance recap {month} â€” {site}", "Attendance recap {month} for {site}."},
+		EventMonthlyRecap: {"Monthly attendance recap {month} — {site}", "Attendance recap {month} for {site}."},
 		EventPatrolNotStarted: {"[Patrol] {route} not started at {site}",
 			"The scheduled patrol on route {route} at {site} was due at {due} ({date}) and had not been started by {grace_until}. Contact the guard on duty."},
 		EventSOSUnacknowledged: {"[SOS] Not acknowledged: {guard} at {site}",
@@ -405,12 +405,12 @@ var templates = map[string]map[string]template{
 			"Backup {backup} ({trigger}) failed at {time}: {error}. Check the worker logs and MinIO storage."},
 		EventOpsBackupStale: {"[OPS] No successful backup since {last}",
 			"The newest successful database backup is from {last}. The daily backup ({hour}:00) is not running or failing. Check the worker."},
-		EventOpsSOSUndelivered: {"[OPS] SOS not delivered â€” {site}",
+		EventOpsSOSUndelivered: {"[OPS] SOS not delivered — {site}",
 			"SOS from {guard} at {site} ({time}) could not be delivered to {recipient}: {reason}. Contact the site directly and check the notification settings."},
 		EventOpsJobFailing: {"[OPS] Job {job} keeps failing",
 			"Scheduled job {job} failed {failures} times in a row. Last error: {error}."},
-		EventOpsUpdateStuck: {"[OPS] Update stuck â€” needs a human",
-			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook Â§7)."},
+		EventOpsUpdateStuck: {"[OPS] Update stuck — needs a human",
+			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook §7)."},
 		EventOpsTenancyInconsistent: {"[OPS] Client company data is inconsistent",
 			"{count} stored client company or site values do not match VENDOR_REALM / KEYCLOAK_REALMS. Affected users are refused access. The details are in the API log (runbook: client companies)."},
 	},

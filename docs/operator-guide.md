@@ -98,7 +98,7 @@ Write the date, the dump file names and the result in your operations log.
 **Full disaster recovery drill.** Different and heavier: install on a spare
 machine from scratch, restore everything, start the stack, log in. Do it
 **once per quarter** and before go-live. Step by step:
-[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery-4-h).
+[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery--4-h).
 Target: service back within 4 hours; at most one day of data lost.
 
 ## 4. Upgrades — safe vs maintenance window
