@@ -234,14 +234,19 @@ func (h *Handler) clockIn(c *fiber.Ctx) error {
 // POST /attendance/clock-out {attendance_id?, clock_out_at?, gps_lat?, gps_lng?}
 func (h *Handler) clockOut(c *fiber.Ctx) error {
 	var b wire.ClockOutBody
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	if err := optionalUUID(b.AttendanceID); err != nil {
-		return err
-	}
+	perr := parse(c, &b)
 	site, err := h.deviceSite(c)
 	if err != nil {
+		return err
+	}
+	// A guard who may not act here is refused before their body is judged.
+	if err := h.onDuty(c, site, b.ClockOutAt); err != nil {
+		return err
+	}
+	if perr != nil {
+		return perr
+	}
+	if err := optionalUUID(b.AttendanceID); err != nil {
 		return err
 	}
 	rec, _, err := service.ClockOut(c.Context(), h.DB, service.ClockOutInput{
