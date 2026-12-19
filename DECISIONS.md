@@ -3,7 +3,7 @@
 Append-only. To change a decision, add a new entry that supersedes the old one
 and mark the old one `Superseded by D-xxx`. Product-level questions also appear
 in PRD §9 (OQ-x). New entries go at the bottom with the next free number
-(currently D-147). D-054 to D-057 were never used (numbers skipped when work was
+(currently D-149). D-054 to D-057 were never used (numbers skipped when work was
 renumbered); nothing in the repo refers to them.
 
 ---
@@ -2063,6 +2063,22 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   applied (no base pay rate yet, D-134); they stay, because their kinds are applied.
 - **References.** `backend/migrations/028_payroll_rule_kinds.up.sql`, `backend/internal/payroll/{payroll,ruleset}.go`,
   `TestEveryAcceptedRuleKindIsApplied` in `backend/internal/payroll/compute_test.go`, D-133, D-134, D-136.
+
+### D-148 - chain_verify checks each site against the signer's own record (TAQ-118)
+- **Status.** accepted (2026-12-19).
+- **Decision.** Deleting every `signed_heads` row of an intact site made the hourly `chain_verify` report it `unproven`, never a
+  break. The signer now serves `GET /heads/latest` (internal network only): the newest head per site from its authenticated
+  record on its volume, leaving out heads younger than `3 x SIGNER_INTERVAL + 30 s`, and 503 until its first tick ran (that
+  tick repairs a head lost between the file append and the insert). The worker fetches it once per run through
+  `signer.Client` (`SIGNER_URL`) and passes it to `signer.Verify` as `Local`, so a head the signer recorded and the database
+  lacks is `broken` and sets `sp_chain_break_detected`. The signing key stays out of the worker (no `signer_keys` mount).
+  Per site: a proven break is `broken`; else, when the record could not be fetched, `error`; else `valid` or `unproven`.
+  No `SIGNER_URL` keeps the old behaviour.
+- **Not covered.** Deleting older rows while each site's newest head survives (the newest head plus intact links prove the
+  prefix; `reconcile` still refuses with `ErrHeadsLost`); an attacker controlling both the database and the signer
+  volume (offline anchoring, TAQ-22); a deletion of a head inside the grace window until the next hourly run.
+- **References.** `signer/client.go` (`LatestHeadsHandler`, `Client.LatestHeads`), `signer/highwater.go` (`Latest`),
+  `jobs/chainverify.go`, `cmd/signer/main.go`. Links D-071, TAQ-71.
 
 ### D-149 - Handlers return their error; one renderer writes the response (TAQ-76)
 - **Status.** accepted (2026-12-19).

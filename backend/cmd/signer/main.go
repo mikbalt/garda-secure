@@ -1,7 +1,7 @@
 // Command signer is the chain-head signer (TAQ-56, D-071): its own process,
 // key and database role. Commands:
 //
-//	signer run          sign due heads every SIGNER_INTERVAL; serves /health and POST /sign
+//	signer run          sign due heads every SIGNER_INTERVAL; serves /health, POST /sign and GET /heads/latest
 //	signer keygen       create the key file (0400); prints the public key and its fingerprint
 //	signer rotate       --old-key f --new-key f: new key joins the current epoch (both sign)
 //	signer new-epoch    --new-key f --reason "...": start a new epoch after loss or compromise
@@ -176,6 +176,7 @@ func run(keyFile string) error {
 		return errors.New("SIGNER_INTERVAL: not a duration")
 	}
 	var lastOK atomic.Int64 // unix seconds of the last tick that reached the database
+	var ready atomic.Bool   // set after the first tick: its SignDue repairs a head lost in a crash (reconcile)
 	lastOK.Store(time.Now().Unix())
 
 	mux := http.NewServeMux()
@@ -199,6 +200,8 @@ func run(keyFile string) error {
 	mux.HandleFunc("POST /sign", signer.SignHandler(s, func(msg, site string, err error) {
 		log.Error(msg, "site_id", site, "err", err)
 	}))
+	// The worker's chain_verify reads the signer's own record here (TAQ-118). Internal network only.
+	mux.HandleFunc("GET /heads/latest", signer.LatestHeadsHandler(s, 3*interval+30*time.Second, ready.Load))
 	srv := &http.Server{Addr: env("SIGNER_ADDR", ":9092"), Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -229,6 +232,7 @@ func run(keyFile string) error {
 		} else if pool.Ping(ctx) == nil {
 			lastOK.Store(time.Now().Unix())
 		}
+		ready.Store(true)
 	}
 	tick()
 	t := time.NewTicker(interval)

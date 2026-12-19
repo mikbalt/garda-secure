@@ -214,6 +214,21 @@ func (hw *HighWater) ForSite(site string) []SignedHead {
 	return out
 }
 
+// Latest returns the newest head of each site signed at or before cutoff.
+func (hw *HighWater) Latest(cutoff time.Time) []SignedHead {
+	newest := map[string]SignedHead{}
+	for _, h := range hw.Heads() {
+		if !h.SignedAt.After(cutoff) {
+			newest[h.SiteID] = h
+		}
+	}
+	out := make([]SignedHead, 0, len(newest))
+	for _, h := range newest {
+		out = append(out, h)
+	}
+	return out
+}
+
 // Append writes a head to the file and syncs it to disk before returning.
 func (hw *HighWater) Append(h SignedHead) error {
 	hw.mu.Lock()

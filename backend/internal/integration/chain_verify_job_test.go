@@ -5,9 +5,11 @@ package integration
 import (
 	"bytes"
 	"context"
+	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
@@ -15,6 +17,7 @@ import (
 	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/jobs"
 	"github.com/securepatrol/backend/internal/metrics"
+	"github.com/securepatrol/backend/internal/signer"
 )
 
 // The hourly chain_verify job on real chains: a signed intact site, a signed
@@ -144,6 +147,49 @@ func TestChainVerifyJobUnsignedIntactSiteIsUnproven(t *testing.T) {
 	got := chainMetrics(t, "cv-unsigned-intact")
 	if got["runs unproven"] != 1 || got["runs broken"] != 0 || got["break"] != 0 {
 		t.Errorf("intact unsigned site: %v, want runs unproven=1, broken=0, break=0", got)
+	}
+}
+
+// TAQ-118: the owner deletes every signed_heads row of an intact, signed site.
+// Without the signer's record the job can only call it unproven; with the record
+// (GET /heads/latest) it is a break.
+func TestChainVerifyJobTreatsDeletedSignedHeadsAsBreak(t *testing.T) {
+	ctx := context.Background()
+	pool := chainPool(t)
+	s, _, _ := newStateSigner(t)
+	wiped, _ := seedChain(t, pool, "cv wiped")
+	kept, _ := seedChain(t, pool, "cv kept")
+	for site, realm := range map[string]string{wiped.site: "cv-wiped", kept.site: "cv-kept"} {
+		if _, err := pool.Exec(ctx, `UPDATE sites SET keycloak_realm = $2 WHERE id = $1`, site, realm); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.SignSite(ctx, site, "hourly"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wipeSignedHeads(t, pool, wiped.site)
+	srv := httptest.NewServer(signer.LatestHeadsHandler(s, 0, func() bool { return true }))
+	t.Cleanup(srv.Close)
+
+	// Other tests share the global metrics: assert deltas.
+	sch := jobs.NewScheduler(pool, nil, nil, nil, &config.Config{}, zerolog.Nop())
+	before := chainMetrics(t, "cv-wiped")
+	_ = sch.VerifyChains(ctx)
+	gap := chainMetrics(t, "cv-wiped")
+	if gap["runs unproven"]-before["runs unproven"] != 1 || gap["runs broken"] != before["runs broken"] {
+		t.Fatalf("without a head source: %v -> %v, want unproven +1 (the old gap)", before, gap)
+	}
+
+	sch.UseHeadSource(signer.NewClient(srv.URL, 5*time.Second))
+	keptBefore := chainMetrics(t, "cv-kept")
+	_ = sch.VerifyChains(ctx)
+	got := chainMetrics(t, "cv-wiped")
+	if got["runs broken"]-gap["runs broken"] != 1 || got["runs unproven"] != gap["runs unproven"] || got["break"] != 1 {
+		t.Errorf("with the signer's record: %v -> %v, want broken +1, unproven +0, break=1", gap, got)
+	}
+	keptGot := chainMetrics(t, "cv-kept")
+	if keptGot["runs valid"]-keptBefore["runs valid"] != 1 || keptGot["break"] != 0 {
+		t.Errorf("intact site: %v -> %v, want valid +1, break=0", keptBefore, keptGot)
 	}
 }
 

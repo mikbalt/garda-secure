@@ -1764,7 +1764,10 @@ appending a false change: that appears as a new chain entry with its origin. The
   site's local midnight) and *on_demand*: `POST http://signer:9092/sign?site_id=<uuid>`
   from inside the compose network (for a proof-pack export). Refuses a lower seq, a different
   hash at a signed seq, a changed entry at the last signed seq and broken links since then
-  (logged as errors; the signer stays up). `GET /health`, `GET /pubkey`.
+  (logged as errors; the signer stays up). `GET /health`, `GET /pubkey`, and `GET /heads/latest`
+  (newest head per site from its own record, for the worker's hourly `chain_verify`; 503 until the
+  first tick ran). While the worker cannot reach it, every site without a proven break reads `error`
+  and "chain verification stale" fires after 3 hours (D-148).
 * **Key generation (install time).** `make signer-key` (`make up` and `deploy.sh` run it):
   creates `/keys/signer.key` if missing, prints the **fingerprint**. Record the fingerprint
   somewhere that is not this server (owner's safe, the client contract): verifiers pin it.
