@@ -47,7 +47,7 @@ func main() {
 		}
 		want := t.emit(types)
 		if !*check {
-			if err := os.WriteFile(t.out, want, 0o644); err != nil { //nolint:gosec // generated source, checked in
+			if err := os.WriteFile(t.out, want, 0o600); err != nil {
 				fmt.Fprintf(os.Stderr, "apigen: %v\n", err)
 				os.Exit(1)
 			}

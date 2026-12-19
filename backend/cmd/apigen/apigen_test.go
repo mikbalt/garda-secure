@@ -37,7 +37,7 @@ type Mapping struct {
 	P    *Inner          `json:"p"`
 	ZO   string          `json:"zo,omitempty"`
 	Skip string          `json:"-"`
-	low  string
+	low  string          //nolint:unused // proves apigen skips unexported fields
 }
 
 func generated(t *testing.T, roots ...any) (dart, ts string) {
