@@ -99,7 +99,7 @@ Catat tanggal, nama file dump dan hasilnya di log operasi Anda.
 **Latihan pemulihan bencana penuh.** Berbeda dan lebih berat: install di
 mesin cadangan dari nol, restore semuanya, jalankan stack, login. Lakukan
 **sekali per kuartal** dan sebelum go-live. Langkah per langkah:
-[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery-4-h).
+[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery--4-h).
 Target: layanan kembali dalam 4 jam; paling banyak satu hari data hilang.
 
 ## 4. Upgrade — aman vs butuh jendela perawatan
