@@ -39,8 +39,8 @@ banner at the top. If any of those is wrong, see §6 below.
 
 **E-mail alerts.** If the installer set `ALERT_EMAIL_TO`, Alertmanager also
 e-mails you when something breaks. Critical alerts repeat every hour until the
-problem is fixed. Full list of alert rules and metric names:
-[runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1).
+problem is fixed. What each alert means and what to check first:
+[alert catalogue](alerts.md). Metric names: [runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1).
 
 ## 2. Backups — what runs, where it lives
 
