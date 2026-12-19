@@ -5,7 +5,8 @@
 //   dart run tool/check_wire_bodies.dart   (from mobile/, CI: ci-mobile.yml)
 import 'dart:io';
 
-final _call = RegExp(r'\b(?:OutboxOp|[aA]pi\.(?:post|put|send))\(');
+// Any receiver ending in api/Api: api, _api, session.api.
+final _call = RegExp(r'\b(?:OutboxOp|\w*[aA]pi\.(?:post|put|send))\(');
 final _mapBody = RegExp(r'\bbody:\s*(?:const\s+)?(?:<[^>]*>\s*)?\{');
 
 // The allowlist, and nothing else. Outbox.amendBody (a map patch on a persisted

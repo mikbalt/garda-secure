@@ -13,9 +13,11 @@ void f() {
     body: <String, dynamic>{'x': 1},
   ));
   api.post('/a', body: const {'b': 2});
+  _api.put('/p', body: {'x': 1});
 }
 ''';
-    expect(violations('lib/a.dart', src), [startsWith('lib/a.dart:5: '), startsWith('lib/a.dart:7: ')]);
+    expect(violations('lib/a.dart', src),
+        [startsWith('lib/a.dart:5: '), startsWith('lib/a.dart:7: '), startsWith('lib/a.dart:8: ')]);
   });
 
   test('passes typed bodies, non-request `body:` and the allowlist', () {
