@@ -4,6 +4,7 @@
  * when the app runs without a backend — never in a normal deployment.
  */
 import type {
+  AttendanceOverride,
   AttendanceRecord,
   AuditRow,
   Backup,
@@ -11,9 +12,12 @@ import type {
   ChannelSettings,
   DefectReport,
   Device,
+  DeviceAccount,
+  Floorplan,
   Guard,
   Incident,
   IncidentAmendment,
+  ManagedUser,
   NotificationLogEntry,
   NotificationRule,
   OpsRule,
@@ -22,6 +26,7 @@ import type {
   PayrollRule,
   PatrolRoute,
   PatrolSession,
+  RouteSchedule,
   Shift,
   ShiftTemplate,
   Site,
@@ -39,7 +44,11 @@ export interface Scan {
   flags?: string[]
 }
 
-export interface World {
+/** A stored patrol schedule window (D-038). */
+export type DemoSchedule = RouteSchedule & { id: string; route_id: string }
+
+/** The demo data set, kept in sessionStorage (mockApi/core.ts). */
+export interface DemoWorld {
   sites: Site[]
   /** Client companies (TAQ-25); absent until the first is created. */
   clients?: ClientOrg[]
@@ -71,6 +80,20 @@ export interface World {
   opsLog: NotificationLogEntry[]
   /** Audit log of the demo realm, newest last. */
   audit: AuditRow[]
+  /** Floor plans (D-048), seeded by patrolDemo.ts. */
+  floorplans?: Floorplan[]
+  /** Patrol schedule windows by route ID (D-038). */
+  route_schedules?: Record<string, DemoSchedule[]>
+  /** Set once patrolDemo.ts added its sample data. */
+  p2_seeded?: boolean
+  /** Realm users (F1), seeded on first use by mockPeople.ts. */
+  users?: ManagedUser[]
+  /** Tablet accounts (F1), seeded on first use by mockPeople.ts. */
+  device_accounts?: DeviceAccount[]
+  /** Attendance override history (F6). */
+  attendance_overrides?: AttendanceOverride[]
+  /** Set once mockPeople.ts added its sample overrides. */
+  people_seeded?: boolean
 }
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -116,7 +139,7 @@ const emptyChannels: ChannelSettings = {
 
 // ── world ────────────────────────────────────────────────────────────────────
 
-export function emptyWorld(): World {
+export function emptyWorld(): DemoWorld {
   return {
     sites: [], guards: [], devices: [], templates: [], shifts: [], attendance: [], routes: [], sessions: [],
     scans: [], incidents: [], amendments: [], sos: [], defects: [], visitors: [], rules: [], log: [], backups: [],
@@ -124,7 +147,7 @@ export function emptyWorld(): World {
   }
 }
 
-export function seedWorld(): World {
+export function seedWorld(): DemoWorld {
   const w = emptyWorld()
   const rand = rng(42)
   const now = new Date()
