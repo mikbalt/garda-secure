@@ -55,6 +55,8 @@ jobs:
       # shortcut: --no-fatal-infos over the Flutter 3.50 material->material_ui
       # deprecation sweep; upgrade when the migration lands.
       - run: flutter analyze --no-fatal-infos
+      # TAQ-94: tablet request bodies are typed classes from wire.g.dart, not map literals.
+      - run: dart run tool/check_wire_bodies.dart
 
   test:
     name: Test
