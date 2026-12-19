@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Clock4, Route as RouteIcon, UserCheck, Users } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { reportPaths, reports } from '../../api/resources/reports'
 import { Table, type Column } from '../../components/ui/Table'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/context'
@@ -9,7 +9,7 @@ import { addDays, daysBetween, formatDay, formatNumber, todayIn } from '../../li
 import { average } from './format'
 import { PctCell, RangePicker, ReportEmpty, Stat, StatRow, type Range } from './ReportKit'
 import { ReportShell } from './ReportShell'
-import type { GuardKpiRow, RowsReport, Site } from '../../types'
+import type { GuardKpiRow, Site } from '../../types'
 
 const MAX_DAYS = 366
 
@@ -24,8 +24,7 @@ export function KpiReport({ site, title }: { site: Site; title: string }) {
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-kpi', site.id, from, to],
-    queryFn: () => apiGet<RowsReport<GuardKpiRow>>('/reports/guards/kpi', { site_id: site.id, from, to }),
+    ...reports.kpi(site.id, from, to),
     enabled: valid,
   })
 
@@ -63,7 +62,7 @@ export function KpiReport({ site, title }: { site: Site; title: string }) {
       site={site}
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
-      csv={{ path: '/reports/guards/kpi', params: { site_id: site.id, from, to }, filename: `guard-kpi-${from}-${to}`, disabled: !valid }}
+      csv={{ path: reportPaths.kpi, params: { site_id: site.id, from, to }, filename: `guard-kpi-${from}-${to}`, disabled: !valid }}
       share={{ report: 'kpi', from, to }}
       filters={<RangePicker value={range} onChange={setRange} today={today} />}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}

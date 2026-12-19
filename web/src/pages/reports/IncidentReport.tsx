@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleDot, ShieldAlert, ShieldCheck, Siren } from 'lucide-react'
-import { apiGetPage } from '../../api/paging'
+import { reportPaths, reports, type IncidentReportParams } from '../../api/resources/reports'
 import { AmendedBadge } from '../../components/AmendedBadge'
 import { SeverityBadge, StatusBadge } from '../../components/ui/Badge'
 import { Notice } from '../../components/ui/States'
@@ -17,9 +17,6 @@ const MAX_DAYS = 366
 const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const
 const STATUSES = ['open', 'in_progress', 'resolved'] as const
 
-/** JSON rows shown on screen (the API maximum); downloads always contain every row. */
-const SCREEN_LIMIT = 1000
-
 /** Incident log (FR-REP-03): effective (amended) values, Excel / CSV / PDF download. */
 export function IncidentReport({ site, title }: { site: Site; title: string }) {
   const { t, lang } = useI18n()
@@ -31,11 +28,10 @@ export function IncidentReport({ site, title }: { site: Site; title: string }) {
   const [type, setType] = useState('')
   const { from, to } = range
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
-  const params = { site_id: site.id, from, to, type, severity, status }
+  const params: IncidentReportParams = { site_id: site.id, from, to, type, severity, status }
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-incidents', site.id, params],
-    queryFn: () => apiGetPage<Incident>('/reports/incidents', { ...params, limit: SCREEN_LIMIT }),
+    ...reports.incidents(params),
     enabled: valid,
   })
   const rows = useMemo(() => data?.rows ?? [], [data])
@@ -81,7 +77,7 @@ export function IncidentReport({ site, title }: { site: Site; title: string }) {
       site={site}
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
-      csv={{ path: '/reports/incidents', params, filename: `incidents-${from}-${to}`, disabled: !valid, formats: ['xlsx', 'csv', 'pdf'] }}
+      csv={{ path: reportPaths.incidents, params, filename: `incidents-${from}-${to}`, disabled: !valid, formats: ['xlsx', 'csv', 'pdf'] }}
       share={{ report: 'incidents', from, to }}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}
       filters={

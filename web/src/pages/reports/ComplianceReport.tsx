@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock, CalendarX2, CheckCircle2, Clock4, Hourglass } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { reportPaths, reports } from '../../api/resources/reports'
 import { Table, type Column } from '../../components/ui/Table'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/context'
 import { addDays, daysBetween, formatDay, formatNumber, todayIn } from '../../lib/time'
 import { PctCell, RangePicker, ReportEmpty, Stat, StatRow, type Range } from './ReportKit'
 import { ReportShell } from './ReportShell'
-import type { ComplianceReport as Report, ComplianceRow, Site } from '../../types'
+import type { ComplianceRow, Site } from '../../types'
 
 const MAX_DAYS = 92
 
@@ -25,8 +25,7 @@ export function ComplianceReport({ site, title }: { site: Site; title: string })
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-compliance', site.id, from, to],
-    queryFn: () => apiGet<Report>('/reports/patrol-compliance', { site_id: site.id, from, to }),
+    ...reports.compliance(site.id, from, to),
     enabled: valid,
   })
 
@@ -55,7 +54,7 @@ export function ComplianceReport({ site, title }: { site: Site; title: string })
       site={site}
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
-      csv={{ path: '/reports/patrol-compliance', params: { site_id: site.id, from, to }, filename: `patrol-compliance-${from}-${to}`, disabled: !valid }}
+      csv={{ path: reportPaths.compliance, params: { site_id: site.id, from, to }, filename: `patrol-compliance-${from}-${to}`, disabled: !valid }}
       share={{ report: 'compliance', from, to }}
       filters={<RangePicker value={range} onChange={setRange} today={today} />}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}

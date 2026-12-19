@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { exportAudit, type ExportAuditFilter } from '../../api/resources/reports'
 import { Badge, type Tone } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, Input, Select } from '../../components/ui/Form'
@@ -10,9 +10,8 @@ import { Table, type Column } from '../../components/ui/Table'
 import { translateMaybe, useI18n } from '../../i18n/context'
 import { formatBytes, formatDateTime, localDateOf } from '../../lib/time'
 import { signingLevel, type Level } from '../../lib/exportSigning'
-import type { ExportAuditPage, ExportAuditRow, ExportKind, Site } from '../../types'
+import type { ExportAuditRow, ExportKind, Site } from '../../types'
 
-const PAGE_SIZE = 50
 const KINDS: ExportKind[] = ['bundle', 'proof_pack', 'scheduled', 'payroll', 'share_whatsapp']
 
 const levelTone: Record<Level, Tone> = { ok: 'green', info: 'gray', warn: 'orange' }
@@ -22,20 +21,12 @@ const resultTone: Record<ExportAuditRow['result'], Tone> = { ok: 'green', too_la
 export function ExportAuditReport({ site }: { site: Site }) {
   const { t, lang } = useI18n()
   const tz = site.timezone
-  const [draft, setDraft] = useState({ actor: '', kind: '', system: false })
+  const [draft, setDraft] = useState<ExportAuditFilter>({ actor: '', kind: '', system: false })
   const [applied, setApplied] = useState(draft)
   const [offset, setOffset] = useState(0)
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ['export-audit', site.id, applied, offset],
-    queryFn: () =>
-      apiGet<ExportAuditPage>(`/sites/${site.id}/chain/exports`, {
-        actor: applied.actor.trim(),
-        kind: applied.kind,
-        include_system: applied.system ? 'true' : undefined,
-        limit: PAGE_SIZE,
-        offset,
-      }),
+    ...exportAudit.page(site.id, applied, offset),
     placeholderData: keepPreviousData,
   })
   const rows = data?.rows ?? []
@@ -124,14 +115,14 @@ export function ExportAuditReport({ site }: { site: Site }) {
       />
       {(offset > 0 || data?.has_more) && (
         <nav aria-label={t('aud.pages')} className="mt-4 flex items-center justify-between gap-3">
-          <Button variant="secondary" disabled={offset === 0 || isFetching} onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}>
+          <Button variant="secondary" disabled={offset === 0 || isFetching} onClick={() => setOffset((o) => Math.max(0, o - exportAudit.pageSize))}>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             {t('aud.prev')}
           </Button>
           <span className="text-sm text-gray-700" aria-live="polite">
-            {t('aud.page', { n: Math.floor(offset / PAGE_SIZE) + 1 })}
+            {t('aud.page', { n: Math.floor(offset / exportAudit.pageSize) + 1 })}
           </span>
-          <Button variant="secondary" disabled={!data?.has_more || isFetching} onClick={() => setOffset((o) => o + PAGE_SIZE)}>
+          <Button variant="secondary" disabled={!data?.has_more || isFetching} onClick={() => setOffset((o) => o + exportAudit.pageSize)}>
             {t('aud.next')}
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>

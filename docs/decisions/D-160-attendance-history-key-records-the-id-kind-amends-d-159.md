@@ -4,7 +4,7 @@ date: 2026-12-20
 supersedes: []
 superseded_by: []
 amends: [D-159]
-amended_by: []
+amended_by: [D-161]
 ---
 # D-160 - The attendance history key records the id kind (amends D-159)
 - **Status.** accepted (2026-12-20).

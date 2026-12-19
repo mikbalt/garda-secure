@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
-import apiClient, { apiGet } from '../../../api/client'
+import { payrollTemplates } from '../../../api/resources/payroll'
 import { useToast } from '../../../components/toast/context'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
@@ -25,15 +25,12 @@ export function TemplatesList({ site }: { site: Site }) {
   const [removing, setRemoving] = useState<PayrollExportTemplate | null>(null)
   const clientId = site.client_org_id
 
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['payroll-export-templates', site.id],
-    queryFn: () => apiGet<PayrollExportTemplate[]>('/payroll/export-templates', { site_id: site.id }),
-  })
+  const { data, isLoading, error, refetch } = useQuery(payrollTemplates.list(site.id))
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`/payroll/export-templates/${id}`),
+    mutationFn: (id: string) => payrollTemplates.remove(id),
     onSuccess: () => {
       toast.success(t('payroll.templates.deleted'))
-      qc.invalidateQueries({ queryKey: ['payroll-export-templates'] })
+      qc.invalidateQueries({ queryKey: payrollTemplates.key })
       setRemoving(null)
     },
   })

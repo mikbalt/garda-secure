@@ -38,7 +38,7 @@ export const notifications = {
   /** Channel registry with set-up state (D-047, admin only). */
   channels: () => queryOptions({ queryKey: ['notification-channels'] as const, queryFn: () => apiGet<ChannelInfo[]>('/notifications/channels') }),
   /** Prefix of every log query of the scope, for invalidation. */
-  logKey: (s: NotificationScope) => (isOps(s) ? ['ops-log'] : ['notification-log']),
+  logKey: (s: NotificationScope) => (isOps(s) ? (['ops-log'] as const) : (['notification-log'] as const)),
   /** The latest 200 deliveries. */
   log: (s: NotificationScope) =>
     queryOptions({

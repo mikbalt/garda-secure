@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, MapPinOff, Route as RouteIcon, TimerOff } from 'lucide-react'
-import { apiGet } from '../../api/client'
+import { reportPaths, reports } from '../../api/resources/reports'
 import { Badge, StatusBadge } from '../../components/ui/Badge'
 import { FlagBadges } from '../../components/FlagBadges'
 import { Table, type Column } from '../../components/ui/Table'
@@ -11,7 +11,7 @@ import { addDays, daysBetween, formatDateTime, formatDay, formatNumber, formatTi
 import { average } from './format'
 import { PctCell, RangePicker, ReportEmpty, Stat, StatRow, type Range } from './ReportKit'
 import { ReportShell } from './ReportShell'
-import type { RowsReport, SessionSummary, Site } from '../../types'
+import type { SessionSummary, Site } from '../../types'
 
 const MAX_DAYS = 92
 
@@ -26,8 +26,7 @@ export function PatrolReport({ site, title }: { site: Site; title: string }) {
   const valid = !!from && !!to && from <= to && daysBetween(from, to) <= MAX_DAYS
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-patrol', site.id, from, to],
-    queryFn: () => apiGet<RowsReport<SessionSummary>>('/reports/patrol/sessions', { site_id: site.id, from, to }),
+    ...reports.patrol(site.id, from, to),
     enabled: valid,
   })
 
@@ -115,7 +114,7 @@ export function PatrolReport({ site, title }: { site: Site; title: string }) {
       site={site}
       title={title}
       period={from && to ? `${formatDay(from, lang, false)} – ${formatDay(to, lang, false)}` : ''}
-      csv={{ path: '/reports/patrol/sessions', params: { site_id: site.id, from, to }, filename: `patrol-sessions-${from}-${to}`, disabled: !valid }}
+      csv={{ path: reportPaths.patrol, params: { site_id: site.id, from, to }, filename: `patrol-sessions-${from}-${to}`, disabled: !valid }}
       share={{ report: 'patrol', from, to }}
       filters={<RangePicker value={range} onChange={setRange} today={today} />}
       invalid={valid ? undefined : t('adm.rep.badRange', { n: MAX_DAYS })}

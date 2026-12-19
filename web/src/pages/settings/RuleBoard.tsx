@@ -36,9 +36,8 @@ interface RuleBoardProps {
   /** Warning under an event nobody is told about, if that event needs one. */
   emptyStateHint: (eventType: string) => Key | undefined
 }
-type Scope = NotificationScope
 
-function useAddRule(scope: Scope, onDone: () => void) {
+function useAddRule(scope: NotificationScope, onDone: () => void) {
   const { t } = useI18n()
   const qc = useQueryClient()
   const toast = useToast()
@@ -85,7 +84,7 @@ function recipientHint(t: ReturnType<typeof useI18n>['t'], ch: string) {
 }
 
 /** Inline "add recipient" form inside one event card. */
-function InlineAdd({ scope, eventType, channels, onClose }: { scope: Scope; eventType: string; channels: string[]; onClose: () => void }) {
+function InlineAdd({ scope, eventType, channels, onClose }: { scope: NotificationScope; eventType: string; channels: string[]; onClose: () => void }) {
   const { t, lang } = useI18n()
   const [channel, setChannel] = useState<string>(eventType === 'sos' && channels.includes('whatsapp') ? 'whatsapp' : channels.includes('email') ? 'email' : (channels[0] ?? 'email'))
   const [recipient, setRecipient] = useState('')
@@ -141,7 +140,7 @@ function InlineAdd({ scope, eventType, channels, onClose }: { scope: Scope; even
 }
 
 /** Full "add recipient" dialog (header button and ?new=1 deep link). */
-function AddRuleModal({ scope, events, channels, onClose }: { scope: Scope; events: string[]; channels: string[]; onClose: () => void }) {
+function AddRuleModal({ scope, events, channels, onClose }: { scope: NotificationScope; events: string[]; channels: string[]; onClose: () => void }) {
   const { t, lang } = useI18n()
   const [eventType, setEventType] = useState(events[0] ?? 'sos')
   const [channel, setChannel] = useState<string>(channels.includes('whatsapp') ? 'whatsapp' : (channels[0] ?? 'email'))
@@ -249,7 +248,7 @@ export function RecipientChip({ rule, onToggle, onRemove, busy }: { rule: ChipRu
  * rules add the "add" dialog, the channel strip and the coverage summary.
  */
 export function RuleBoard({ site, emptyStateHint }: RuleBoardProps) {
-  const scope: Scope = site ? { siteId: site.id } : { ops: true }
+  const scope: NotificationScope = site ? { siteId: site.id } : { ops: true }
   const { t, lang } = useI18n()
   const qc = useQueryClient()
   const toast = useToast()

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarCheck2, CalendarClock, CalendarX2, Route as RouteIcon, Timer, UserCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { apiGet } from '../../api/client'
+import { reportPaths, reports } from '../../api/resources/reports'
 import { Table, type Column } from '../../components/ui/Table'
 import { useAuth } from '../../hooks/useAuth'
 import { useI18n } from '../../i18n/context'
@@ -11,7 +11,7 @@ import { formatNumber, monthIn } from '../../lib/time'
 import { formatMonth, monthEnd, ratio } from './format'
 import { MonthPicker, PctCell, ReportEmpty, Stat, StatRow } from './ReportKit'
 import { ReportShell } from './ReportShell'
-import type { MonthlyRecapRow, RowsReport, Site } from '../../types'
+import type { MonthlyRecapRow, Site } from '../../types'
 
 /**
  * Monthly recap per guard — the payroll export (CSV) for HR. Attendance is
@@ -25,8 +25,7 @@ export function MonthlyReport({ site, title }: { site: Site; title: string }) {
   const [month, setMonth] = useState(current)
   const valid = /^\d{4}-\d{2}$/.test(month)
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['report-monthly', site.id, month],
-    queryFn: () => apiGet<RowsReport<MonthlyRecapRow>>('/reports/attendance/monthly', { site_id: site.id, month }),
+    ...reports.monthly(site.id, month),
     enabled: valid,
   })
 
@@ -80,7 +79,7 @@ export function MonthlyReport({ site, title }: { site: Site; title: string }) {
       site={site}
       title={title}
       period={valid ? formatMonth(month, lang) : month}
-      csv={{ path: '/reports/attendance/monthly', params: { site_id: site.id, month }, filename: `monthly-recap-${month}`, disabled: !valid }}
+      csv={{ path: reportPaths.monthly, params: { site_id: site.id, month }, filename: `monthly-recap-${month}`, disabled: !valid }}
       share={{ report: 'monthly', from: `${month}-01`, to: valid ? monthEnd(month) : '' }}
       filters={<MonthPicker value={month} onChange={setMonth} current={current} />}
       stats={

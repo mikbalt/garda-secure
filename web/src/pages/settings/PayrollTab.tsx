@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import apiClient, { apiGet } from '../../api/client'
+import { payrollRules } from '../../api/resources/payroll'
 import { RequireSite } from '../../components/RequireSite'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Button } from '../../components/ui/Button'
@@ -84,7 +84,7 @@ function AddRuleModal({ site, onClose }: { site: Site; onClose: () => void }) {
 
   const add = useMutation({
     mutationFn: () =>
-      apiClient.post('/payroll/rules', {
+      payrollRules.create({
         site_id: site.id,
         scope,
         guard_group_id: scope === 'guard_group' ? groupID : undefined,
@@ -95,7 +95,7 @@ function AddRuleModal({ site, onClose }: { site: Site; onClose: () => void }) {
       }),
     onSuccess: () => {
       toast.success(t('adm.pay.added'))
-      qc.invalidateQueries({ queryKey: ['payroll-rules', site.id] })
+      qc.invalidateQueries({ queryKey: payrollRules.site(site.id) })
       onClose()
     },
   })
@@ -211,15 +211,14 @@ function PayrollForSite({ site }: { site: Site }) {
   const [removing, setRemoving] = useState<PayrollRule | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['payroll-rules', site.id],
-    queryFn: () => apiGet<PayrollRule[]>('/payroll/rules', { site_id: site.id }),
+    ...payrollRules.list(site.id),
     enabled: !!site.client_org_id,
   })
   const del = useMutation({
-    mutationFn: (id: string) => apiClient.delete(`/payroll/rules/${id}`),
+    mutationFn: (id: string) => payrollRules.remove(id),
     onSuccess: () => {
       toast.success(t('adm.pay.removed'))
-      qc.invalidateQueries({ queryKey: ['payroll-rules', site.id] })
+      qc.invalidateQueries({ queryKey: payrollRules.site(site.id) })
       setRemoving(null)
     },
     onError,
