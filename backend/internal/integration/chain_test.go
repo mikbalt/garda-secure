@@ -85,7 +85,7 @@ func (s chainSite) attendance(t *testing.T, pool *pgxpool.Pool) string {
 		RETURNING id`, s.guard, s.site).Scan(&shift); err != nil {
 		t.Fatal(err)
 	}
-	r, err := repository.InsertClockIn(ctx, pool, repository.ClockInParams{
+	r, _, err := repository.InsertClockIn(ctx, pool, repository.ClockInParams{
 		ShiftID: shift, GuardID: s.guard, SiteID: s.site, ClockInAt: time.Now(), Status: "present", ReceivedAt: time.Now(),
 	})
 	if err != nil {

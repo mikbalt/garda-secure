@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-157 - Web API calls and query keys live in `src/api/resources` (TAQ-100)
+# D-158 - Web API calls and query keys live in `src/api/resources` (TAQ-100)
 - **Status.** accepted (2026-12-19).
 - **Context.** Components retyped the same URL, response type and query key (`['clients']` in 5 files,
   `['devices']` in 6), and invalidations retyped keys by hand. One key could carry two types: Onboarding read
