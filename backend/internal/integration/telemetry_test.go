@@ -6,6 +6,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
+
+	"github.com/securepatrol/backend/internal/metrics"
 )
 
 func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
@@ -17,7 +22,14 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		"outbox_pending": 3, "outbox_failed": 1, "sos_pending": 0, "clock_offset_ms": -1200,
 		"private_ca": true, "errors": []string{"sync: timeout"}, "sent_at": rfc(time.Now()),
 	}
+	beacons := func() float64 { return metricValue(metrics.DeviceBeacons.WithLabelValues(realm4)) }
+	pendingSum := func() float64 { return metricValue(metrics.DeviceOutboxPendingSum.WithLabelValues(realm4)) }
+	beaconsBefore := beacons()
 	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon), 204, "telemetry")
+	if n := beacons() - beaconsBefore; n != 1 {
+		t.Fatalf("sp_device_beacons_total{realm} += %v, want 1", n)
+	}
+	pendingAfterFirst := pendingSum()
 	if r := e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon); r.status != 429 {
 		t.Fatalf("second beacon within a minute: %d %s", r.status, r.raw)
 	}
@@ -49,6 +61,13 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		"sent_at": rfc(time.Now()),
 	}
 	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", flutter), 204, "flutter-shaped telemetry")
+	// Same tablet, backlog 3 -> 2; rejected beacons in between are not counted.
+	if n := beacons() - beaconsBefore; n != 2 {
+		t.Fatalf("sp_device_beacons_total{realm} += %v after two stored beacons, want 2", n)
+	}
+	if d := pendingSum() - pendingAfterFirst; d != -1 {
+		t.Fatalf("sp_device_outbox_pending_sum{realm} moved by %v, want -1", d)
+	}
 	var stored map[string]any
 	for _, d := range e.expect(e.do("GET", "/api/v1/devices", admin, "", nil), 200, "devices").list() {
 		if m := d.(map[string]any); m["name"] == "Telemetry Site" {
@@ -83,4 +102,10 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 	if !strings.Contains(string(csv), "-6.200000,106.800000") {
 		t.Fatalf("csv lacks gps: %s", csv)
 	}
+}
+
+func metricValue(m prometheus.Metric) float64 {
+	var out dto.Metric
+	_ = m.Write(&out)
+	return out.GetCounter().GetValue() + out.GetGauge().GetValue()
 }

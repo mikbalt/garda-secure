@@ -2007,6 +2007,11 @@ Tailwind 3.4.19 → 4.3.5 on `web/`. `web/src/index.css` now starts with `@impor
   (recent)") and guard IDs do not belong in telemetry; an object to its `error` text (compact JSON if it has none).
   Each legacy field adds to `sp_device_beacon_legacy_fields_total{field}` and logs a WARN once per field per process.
   Each stored beacon logs one `device beacon` info line with counts only.
+- **Metrics.** `sp_device_beacons_total{realm}` counts stored beacons. `sp_device_outbox_pending_sum{realm}` (the backlog
+  last reported by the realm's active tablets, recomputed from `devices.health` on each beacon) replaces the per-device
+  gauge `sp_device_outbox_pending{device}` of D-049, whose one series per tablet was never deleted. Realm is the site's
+  realm; no device or guard ID is a label. The design's `result=ok|rejected` label on the beacon counter is left out:
+  realm only, by owner decision.
 - **Lost in the conversion.** Which pause code, which guards, and the entry's `at`, `src` and `stack`. The app's `push`
   field is not part of the contract and is still dropped.
 - **Consequences.** Next the app sends the documented shape; once the counter stays at zero across the fleet, a later
