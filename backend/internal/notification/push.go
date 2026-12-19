@@ -217,15 +217,9 @@ func tabletTypeFor(event string) string {
 
 // ── Staging ──────────────────────────────────────────────────────────────────
 
-// defaultAudienceMaxAge applies when UsePush got no maximum age.
-const defaultAudienceMaxAge = 30 * 24 * time.Hour
-
 // UsePush enables push staging. Users whose snapshot is older than maxAge
 // receive no pushes.
 func (n *Notifier) UsePush(s *push.Service, maxAge time.Duration) {
-	if maxAge <= 0 {
-		maxAge = defaultAudienceMaxAge
-	}
 	n.push, n.audienceMaxAge = s, maxAge
 }
 

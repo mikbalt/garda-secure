@@ -27,23 +27,6 @@ const (
 	backupLockName = "backups:run"
 )
 
-func (s *Scheduler) backupTimeout() time.Duration {
-	if s.cfg != nil && s.cfg.BackupTimeout > 0 {
-		return s.cfg.BackupTimeout
-	}
-	return time.Hour
-}
-
-func (s *Scheduler) backupLocation() *time.Location {
-	if s.cfg != nil && s.cfg.BackupLocation != nil {
-		return s.cfg.BackupLocation
-	}
-	if loc, err := time.LoadLocation("Asia/Jakarta"); err == nil {
-		return loc
-	}
-	return time.UTC
-}
-
 // backupDue reports whether the daily backup of now's calendar day (in now's
 // location) is due, and that day's start.
 func backupDue(now time.Time, hour int) (time.Time, bool) {
@@ -82,7 +65,7 @@ func (s *Scheduler) Backups(ctx context.Context) error {
 		s.log.Warn().Int64("backups", n).Msg("marked interrupted backups as failed")
 	}
 
-	now := service.Now().In(s.backupLocation())
+	now := service.Now().In(s.cfg.BackupLocation)
 	if dayStart, due := backupDue(now, s.cfg.BackupHour); due {
 		done, err := repository.HasScheduledBackupSince(ctx, s.pool, dayStart)
 		if err != nil {
@@ -155,7 +138,7 @@ func (s *Scheduler) runBackup(ctx context.Context, b *model.Backup) error {
 			Type: notification.EventOpsBackupFailed, DedupeKey: "ops:backup_failed:" + b.ID,
 			Params: map[string]string{
 				"backup": b.ObjectKey, "trigger": b.Trigger, "error": *res.Err,
-				"time": time.Now().In(s.backupLocation()).Format("2006-01-02 15:04 MST"),
+				"time": time.Now().In(s.cfg.BackupLocation).Format("2006-01-02 15:04 MST"),
 			},
 		})
 		if perr != nil {
@@ -183,7 +166,7 @@ func (s *Scheduler) checkBackupHealth(ctx context.Context) error {
 	if since == nil || now.Sub(*since) < backupStaleAfter || s.notifier == nil {
 		return nil
 	}
-	loc := s.backupLocation()
+	loc := s.cfg.BackupLocation
 	last := "never"
 	if h.LastSuccess != nil {
 		last = h.LastSuccess.In(loc).Format("2006-01-02 15:04 MST")
@@ -212,7 +195,7 @@ func (s *Scheduler) dump(ctx context.Context, databaseURL, key string) (int64, e
 	if err != nil {
 		return 0, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, s.backupTimeout())
+	ctx, cancel := context.WithTimeout(ctx, s.cfg.BackupTimeout)
 	defer cancel()
 	// #nosec G204 -- fixed binary; the connection string comes from our own config.
 	cmd := exec.CommandContext(ctx, "pg_dump", "--format=custom", "--no-owner", "--no-privileges",
@@ -238,7 +221,7 @@ func (s *Scheduler) dump(ctx context.Context, databaseURL, key string) (int64, e
 	}
 	if err := cmd.Wait(); err != nil {
 		if ctx.Err() != nil {
-			return 0, fmt.Errorf("pg_dump: %w (timeout %s)", ctx.Err(), s.backupTimeout())
+			return 0, fmt.Errorf("pg_dump: %w (timeout %s)", ctx.Err(), s.cfg.BackupTimeout)
 		}
 		return 0, fmt.Errorf("pg_dump: %w: %s", err, strings.TrimSpace(stderr.String()))
 	}

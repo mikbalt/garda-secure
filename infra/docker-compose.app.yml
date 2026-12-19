@@ -32,12 +32,15 @@ x-app-hardening: &app-hardening
     - no-new-privileges:true
 
 # Passwords are embedded in URLs: preflight requires URL-safe secrets (INF-D6).
+# A key without a value (`LOG_LEVEL:`) passes the variable through only when
+# .env or the shell sets it; otherwise the backend default applies
+# (config.Defaults(), TAQ-106). Do not add `:-default` fallbacks for them.
 x-backend-env: &backend-env
   # Runtime role: table DML only, no ownership (D-071). The API applies
   # migrations as the owner (APP_DB_USER) through MIGRATION_DATABASE_URL.
   DATABASE_URL: postgres://sp_runtime:${SP_RUNTIME_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
-  DB_MAX_CONNS: ${DB_MAX_CONNS:-20}
-  DB_STATEMENT_TIMEOUT: ${DB_STATEMENT_TIMEOUT:-30s}
+  DB_MAX_CONNS:
+  DB_STATEMENT_TIMEOUT:
   REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
   MINIO_ENDPOINT: minio:9000
   MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT}
@@ -50,61 +53,56 @@ x-backend-env: &backend-env
   KEYCLOAK_URL: http://keycloak:8080/auth
   KEYCLOAK_PUBLIC_URL: ${KEYCLOAK_PUBLIC_URL}
   KEYCLOAK_REALMS: ${KEYCLOAK_REALMS}
-  # Roles only count in tokens of these clients (client IDs of the realm files).
-  KEYCLOAK_WEB_CLIENT: securepatrol-web
-  KEYCLOAK_TABLET_CLIENT: securepatrol-tablet
   PLATFORM_ADMIN_REALMS: ${PLATFORM_ADMIN_REALMS:-}
   VENDOR_REALM: ${VENDOR_REALM:-}
   # User and tablet-account management via the Keycloak Admin REST API (F1):
   # client secrets per realm, written by `make keycloak-config` to
   # infra/secrets/keycloak-admin-clients and mounted as a secret (api only).
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
-  KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-securepatrol-admin-api}
+  KEYCLOAK_ADMIN_CLIENT_ID:
   KEYCLOAK_ADMIN_CLIENT_SECRETS_FILE: /run/secrets/keycloak_admin_clients
-  # Data retention in days (BE-S9, UU PDP; 0 = keep). Defaults: visitors 365,
-  # selfies 365, attendance/scan GPS 365, notification contents 180,
-  # evidence photos 0 (kept).
-  RETENTION_VISITOR_DAYS: ${RETENTION_VISITOR_DAYS:-365}
-  RETENTION_SELFIE_DAYS: ${RETENTION_SELFIE_DAYS:-365}
-  RETENTION_GPS_DAYS: ${RETENTION_GPS_DAYS:-365}
-  RETENTION_NOTIFICATION_DAYS: ${RETENTION_NOTIFICATION_DAYS:-180}
-  RETENTION_EVIDENCE_PHOTO_DAYS: ${RETENTION_EVIDENCE_PHOTO_DAYS:-0}
+  # Data retention in days (BE-S9, UU PDP; 0 = keep).
+  RETENTION_VISITOR_DAYS:
+  RETENTION_SELFIE_DAYS:
+  RETENTION_GPS_DAYS:
+  RETENTION_NOTIFICATION_DAYS:
+  RETENTION_EVIDENCE_PHOTO_DAYS:
   APP_PUBLIC_URL: ${PUBLIC_URL}
   CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
   # Only nginx (inside this network) may set X-Real-IP.
-  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.28.0.0/24}
-  # Per-minute limits; empty = backend default (120 / 600 / 5 / 30), 0 = off.
-  RATE_LIMIT_USER_WRITES_PER_MIN: ${RATE_LIMIT_USER_WRITES_PER_MIN:-}
-  RATE_LIMIT_DEVICE_WRITES_PER_MIN: ${RATE_LIMIT_DEVICE_WRITES_PER_MIN:-}
-  RATE_LIMIT_SOS_PER_MIN: ${RATE_LIMIT_SOS_PER_MIN:-}
-  RATE_LIMIT_AUTH_FAILURES_PER_MIN: ${RATE_LIMIT_AUTH_FAILURES_PER_MIN:-}
-  RATE_LIMIT_GUARD_SESSIONS_PER_MIN: ${RATE_LIMIT_GUARD_SESSIONS_PER_MIN:-}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-${SP_DOCKER_SUBNET:-172.28.0.0/24}}
+  # Per-minute limits; unset = backend default, 0 = off.
+  RATE_LIMIT_USER_WRITES_PER_MIN:
+  RATE_LIMIT_DEVICE_WRITES_PER_MIN:
+  RATE_LIMIT_SOS_PER_MIN:
+  RATE_LIMIT_AUTH_FAILURES_PER_MIN:
+  RATE_LIMIT_GUARD_SESSIONS_PER_MIN:
   SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY}
   # Guard tokens and signed checkpoint QR codes (D-035); empty secrets are
   # derived from SETTINGS_ENCRYPTION_KEY.
   GUARD_TOKEN_SECRET: ${GUARD_TOKEN_SECRET:-}
   QR_SIGNING_SECRET: ${QR_SIGNING_SECRET:-}
-  GUARD_SESSION_TTL: ${GUARD_SESSION_TTL:-12h}
-  GUARD_TOKEN_GRACE: ${GUARD_TOKEN_GRACE:-168h}
-  QR_WINDOW: ${QR_WINDOW:-720h}
+  GUARD_SESSION_TTL:
+  GUARD_TOKEN_GRACE:
+  QR_WINDOW:
   # Exports ask the signer (inside this network only) for a fresh signed head first (TAQ-58, D-075).
   SIGNER_URL: ${SIGNER_URL:-http://signer:9092}
   # Signer key fingerprints the per-record chain check trusts, kept outside the database (D-086).
   CHAIN_KEY_PINS: ${CHAIN_KEY_PINS:-}
   SMTP_HOST: ${SMTP_HOST:-}
-  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_PORT:
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   SMTP_FROM: ${SMTP_FROM:-}
   # Private IPs/CIDRs an SMTP host entered in the UI may resolve to.
   SMTP_ALLOWED_PRIVATE_NETS: ${SMTP_ALLOWED_PRIVATE_NETS:-}
-  WHATSAPP_API_URL: ${WHATSAPP_API_URL:-https://graph.facebook.com/v18.0}
+  WHATSAPP_API_URL:
   WHATSAPP_API_TOKEN: ${WHATSAPP_API_TOKEN:-}
   WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
   WHATSAPP_TEMPLATE_NAME: ${WHATSAPP_TEMPLATE_NAME:-}
-  WHATSAPP_TEMPLATE_LANG: ${WHATSAPP_TEMPLATE_LANG:-id}
-  # Allowed WhatsApp API URL prefixes; empty = https://graph.facebook.com/ only.
-  WHATSAPP_API_URL_ALLOWLIST: ${WHATSAPP_API_URL_ALLOWLIST:-}
+  WHATSAPP_TEMPLATE_LANG:
+  # Allowed WhatsApp API URL prefixes; unset = https://graph.facebook.com/ only.
+  WHATSAPP_API_URL_ALLOWLIST:
   # Push notifications (optional): browsers via VAPID keys, tablets via the
   # Firebase service-account key mounted as a secret (empty file = off).
   WEBPUSH_VAPID_PUBLIC_KEY: ${WEBPUSH_VAPID_PUBLIC_KEY:-}
@@ -112,12 +110,12 @@ x-backend-env: &backend-env
   WEBPUSH_SUBJECT: ${WEBPUSH_SUBJECT:-}
   WEBPUSH_ALLOWED_HOSTS: ${WEBPUSH_ALLOWED_HOSTS:-}
   FCM_CREDENTIALS_FILE: /run/secrets/fcm_service_account
-  SOS_ESCALATE_AFTER: ${SOS_ESCALATE_AFTER:-3m}
-  SOS_ESCALATE_EVERY: ${SOS_ESCALATE_EVERY:-5m}
-  BACKUP_HOUR: ${BACKUP_HOUR:-2}
-  BACKUP_TZ: ${BACKUP_TZ:-Asia/Jakarta}
+  SOS_ESCALATE_AFTER:
+  SOS_ESCALATE_EVERY:
+  BACKUP_HOUR:
+  BACKUP_TZ:
   TZ: ${TZ:-Asia/Jakarta}
-  LOG_LEVEL: ${LOG_LEVEL:-info}
+  LOG_LEVEL:
 
 # Created empty by `make preflight`, filled by `make keycloak-config`
 # (keycloak-admin-clients) or by the operator (fcm-service-account.json,
@@ -148,7 +146,7 @@ services:
       # update check (empty = GitHub tags of this repository, "off" = never)
       # and the result file of the off-site job (volume below).
       APP_VERSION: ${VERSION:-dev}
-      UPDATE_CHECK_URL: ${UPDATE_CHECK_URL:-}
+      UPDATE_CHECK_URL:
       MIGRATION_DATABASE_URL: postgres://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
     secrets:
       - keycloak_admin_clients
@@ -208,8 +206,8 @@ services:
       # /health (dispatch loop + scheduler ticked < 60 s ago) and /metrics.
       WORKER_HTTP_ADDR: ":9091"
       WORKER_SHUTDOWN_TIMEOUT: 40s
-      NOTIFY_WORKERS: ${NOTIFY_WORKERS:-4}
-      BACKUP_TIMEOUT: ${BACKUP_TIMEOUT:-1h}
+      NOTIFY_WORKERS:
+      BACKUP_TIMEOUT:
       # Keycloak DB is dumped with its own (owner) credentials.
       BACKUP_KEYCLOAK_DATABASE_URL: postgres://${KC_DB_USER}:${KC_DB_PASSWORD}@postgres:5432/${KC_DB_NAME}?sslmode=disable
     # The worker sends the tablet pushes (FCM).
@@ -244,7 +242,7 @@ services:
       SIGNER_DATABASE_URL: postgres://sp_signer:${SP_SIGNER_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       SIGNER_KEY_FILE: /keys/signer.key
       SIGNER_ADDR: ":9092"
-      SIGNER_INTERVAL: ${SIGNER_INTERVAL:-1m}
+      SIGNER_INTERVAL:
       TZ: ${TZ:-Asia/Jakarta}
     volumes:
       - signer_keys:/keys

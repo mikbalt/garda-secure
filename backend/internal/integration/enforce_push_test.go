@@ -27,7 +27,7 @@ func pushWorld(t *testing.T, opts ...func(*config.Config)) *world {
 		t.Fatal(err)
 	}
 	e := clientsEnv(t, append([]func(*config.Config){func(c *config.Config) {
-		c.Push = config.Push{VAPIDPublicKey: pub, VAPIDPrivateKey: priv, Subject: "mailto:ops@garda.test"}
+		c.Push.VAPIDPublicKey, c.Push.VAPIDPrivateKey, c.Push.Subject = pub, priv, "mailto:ops@garda.test"
 	}}, opts...)...)
 	e.push.Web.UseHTTPClient(newFakeWebPush(t).client(), "push.test")
 	ownerExec(t, e.pool, `DELETE FROM push_users`) // the audience is per realm, and realms are shared
