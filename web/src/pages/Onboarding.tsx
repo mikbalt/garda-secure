@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, KeyRound, ListChecks, Plus, Printer } from 'lucide-react'
 import apiClient, { apiErrorCode, apiGet } from '../api/client'
+import { clients as clientsApi } from '../api/resources/clients'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
 import { Field, FormError, Input, Select } from '../components/ui/Form'
@@ -21,14 +22,7 @@ import { RouteEditor } from './patrol/RouteEditor'
 import { DeviceAccounts } from './settings/DeviceAccounts'
 import { PendingRow } from './settings/DevicesTab'
 import { SiteModal } from './settings/SiteModal'
-import type { Device, Guard, PatrolRoute, SessionSummary, Site } from '../types'
-
-interface Client {
-  id: string
-  name: string
-  home_realm?: string
-  active: boolean
-}
+import type { ClientOrg, Device, Guard, PatrolRoute, SessionSummary, Site } from '../types'
 
 /** The tablet and the test patrol happen elsewhere, so look again often. */
 const POLL_MS = 5_000
@@ -55,7 +49,7 @@ function Row({ children, action }: { children: ReactNode; action?: ReactNode }) 
   )
 }
 
-function ClientForm({ clients, onChoose, onNone }: { clients: Client[]; onChoose: (id: string) => void; onNone?: () => void }) {
+function ClientForm({ clients, onChoose, onNone }: { clients: ClientOrg[]; onChoose: (id: string) => void; onNone?: () => void }) {
   const { t, lang } = useI18n()
   const qc = useQueryClient()
   const [picked, setPicked] = useState('')
@@ -63,9 +57,9 @@ function ClientForm({ clients, onChoose, onNone }: { clients: Client[]; onChoose
   // A client with its own realm cannot take a location created here (D-097).
   const choices = clients.filter((c) => c.active && !c.home_realm)
   const create = useMutation({
-    mutationFn: () => apiClient.post<Client>('/clients', { name: name.trim() }).then((r) => r.data),
+    mutationFn: () => clientsApi.create({ name: name.trim() }),
     onSuccess: (c) => {
-      void qc.invalidateQueries({ queryKey: ['clients'] })
+      void qc.invalidateQueries({ queryKey: clientsApi.key })
       onChoose(c.id)
     },
   })
@@ -159,7 +153,7 @@ export default function Onboarding() {
   const siteId = site?.id ?? ''
   const on = { enabled: !!site }
 
-  const clientsQ = useQuery({ queryKey: ['clients'], queryFn: () => apiGet<Client[]>('/clients'), retry: false })
+  const clientsQ = useQuery({ ...clientsApi.list(), retry: false })
   const routesQ = useQuery({ queryKey: ['patrol-routes', siteId], queryFn: () => apiGet<PatrolRoute[]>('/patrol/routes', { site_id: siteId }), ...on })
   const guardsQ = useQuery({ queryKey: ['guards', siteId], queryFn: () => apiGet<Guard[]>('/guards', { site_id: siteId }), ...on })
   const devicesQ = useQuery({ queryKey: ['devices'], queryFn: () => apiGet<Device[]>('/devices'), refetchInterval: POLL_MS, ...on })

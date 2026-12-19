@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import apiClient from '../../api/client'
+import { clients } from '../../api/resources/clients'
 import { Button } from '../../components/ui/Button'
 import { Checkbox, Field, FormError, Input } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
@@ -31,11 +31,11 @@ export function ClientBrandModal({ client, onClose }: { client: ClientOrg; onClo
       form.append('brand_primary_hex', color.trim())
       if (logo) form.append('logo', logo)
       else if (removeLogo) form.append('remove_logo', 'true')
-      return apiClient.put<ClientOrg>(`/clients/${client.id}/brand`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+      return clients.setBrand(client.id, form)
     },
     onSuccess: () => {
       toast.success(t('common.saved'))
-      void qc.invalidateQueries({ queryKey: ['clients'] })
+      void qc.invalidateQueries({ queryKey: clients.key })
       onClose()
     },
   })
