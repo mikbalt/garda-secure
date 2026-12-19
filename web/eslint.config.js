@@ -4,25 +4,6 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
-// Files that still call the API inline. Each TAQ-100 conversion PR deletes its lines; the last one deletes this list and its block.
-const UNCONVERTED = [
-  'src/pages/Dashboard.tsx',
-  'src/pages/reports/ComplianceReport.tsx',
-  'src/pages/reports/DailyReport.tsx',
-  'src/pages/reports/ExportAuditReport.tsx',
-  'src/pages/reports/IncidentReport.tsx',
-  'src/pages/reports/KpiReport.tsx',
-  'src/pages/reports/MonthlyReport.tsx',
-  'src/pages/reports/PatrolReport.tsx',
-  'src/pages/reports/ScorecardReport.tsx',
-  'src/pages/reports/ShareButton.tsx',
-  'src/pages/reports/payroll/MonthlyPayrollReport.tsx',
-  'src/pages/reports/payroll/OverrideModal.tsx',
-  'src/pages/settings/PayrollTab.tsx',
-  'src/pages/settings/payroll/TemplateEditor.tsx',
-  'src/pages/settings/payroll/TemplatesList.tsx',
-]
-
 // Direct API helpers; only src/api/resources may import them.
 const API_HELPER_PATTERNS = [{
   group: ['**/api/client', '**/api/client.ts', '**/api/client.js', '**/api/paging', '**/api/paging.ts', '**/api/paging.js'],
@@ -72,5 +53,4 @@ export default tseslint.config(
   },
   // Uses axios.isAxiosError as a value to map API errors: exempt from the axios ban only.
   { files: ['src/i18n/errors.ts'], rules: { 'no-restricted-imports': ['error', { patterns: API_HELPER_PATTERNS }] } },
-  { files: UNCONVERTED, rules: { 'no-restricted-imports': 'off', 'no-restricted-syntax': 'off' } },
 )
