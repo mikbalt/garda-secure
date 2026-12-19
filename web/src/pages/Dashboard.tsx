@@ -182,7 +182,7 @@ function Today({ site }: { site: Site }) {
 
   const actions: ActionItem[] = []
   for (const p of live.data ?? []) {
-    for (const cp of p.progress.checkpoints.filter((c) => c.status === 'overdue')) {
+    for (const cp of (p.progress.checkpoints ?? []).filter((c) => c.status === 'overdue')) {
       actions.push({
         id: `overdue-${p.progress.session.id}-${cp.id}`, tone: 'orange', icon: TimerOff,
         title: t('today.act.overdue', { cp: cp.name }), hint: t('today.act.overdueHint', { guard: p.guard_name, route: p.progress.route_name }),
@@ -314,8 +314,8 @@ function Today({ site }: { site: Site }) {
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
                   {(live.data ?? []).map((p) => {
-                    const next = p.progress.next_index !== undefined ? p.progress.checkpoints[p.progress.next_index] : undefined
-                    const overdue = p.progress.checkpoints.some((c) => c.status === 'overdue')
+                    const next = p.progress.next_index !== undefined ? p.progress.checkpoints?.[p.progress.next_index] : undefined
+                    const overdue = (p.progress.checkpoints ?? []).some((c) => c.status === 'overdue')
                     return (
                       <div key={p.progress.session.id} className="rounded-xl border border-gray-200/80 px-4 py-3">
                         <div className="flex items-center justify-between gap-2">
@@ -326,7 +326,7 @@ function Today({ site }: { site: Site }) {
                           {overdue && <StatusBadge status="overdue" />}
                         </div>
                         <div className="mt-2.5">
-                          <SegmentedBar checkpoints={p.progress.checkpoints} label={t('today.checkpoints', { a: p.progress.scanned, n: p.progress.total })} />
+                          <SegmentedBar checkpoints={p.progress.checkpoints ?? []} label={t('today.checkpoints', { a: p.progress.scanned, n: p.progress.total })} />
                         </div>
                         <p className="mt-2 truncate text-xs text-gray-500">
                           <span className="num text-gray-700">{p.progress.scanned}/{p.progress.total}</span>

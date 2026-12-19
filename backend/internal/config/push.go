@@ -78,10 +78,10 @@ func (c *Config) loadPush() error {
 		}
 	}
 	var err error
-	if p.SOSEscalateAfter, err = envDuration("SOS_ESCALATE_AFTER", 3*time.Minute); err != nil {
+	if p.SOSEscalateAfter, err = envDuration("SOS_ESCALATE_AFTER"); err != nil {
 		return err
 	}
-	if p.SOSEscalateEvery, err = envDuration("SOS_ESCALATE_EVERY", 5*time.Minute); err != nil {
+	if p.SOSEscalateEvery, err = envDuration("SOS_ESCALATE_EVERY"); err != nil {
 		return err
 	}
 	for name, d := range map[string]time.Duration{"SOS_ESCALATE_AFTER": p.SOSEscalateAfter, "SOS_ESCALATE_EVERY": p.SOSEscalateEvery} {
@@ -89,7 +89,7 @@ func (c *Config) loadPush() error {
 			return fmt.Errorf("%s must be between 1m and 1h", name)
 		}
 	}
-	if p.AudienceMaxAge, err = envDuration("PUSH_AUDIENCE_MAX_AGE", 30*24*time.Hour); err != nil {
+	if p.AudienceMaxAge, err = envDuration("PUSH_AUDIENCE_MAX_AGE"); err != nil {
 		return err
 	}
 	if p.AudienceMaxAge < time.Hour || p.AudienceMaxAge > 365*24*time.Hour {

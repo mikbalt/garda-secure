@@ -33,7 +33,7 @@ export default function Patrol() {
     enabled: !!siteId,
     refetchInterval: 10_000,
   })
-  const overdue = (live.data ?? []).filter((p) => p.progress.checkpoints.some((c) => c.status === 'overdue')).length
+  const overdue = (live.data ?? []).filter((p) => (p.progress.checkpoints ?? []).some((c) => c.status === 'overdue')).length
 
   const tabs: TabItem<TabKey>[] = [
     { key: 'live', label: t('pat.tabLive'), badge: overdue || undefined },

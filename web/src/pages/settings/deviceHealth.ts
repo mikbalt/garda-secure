@@ -3,7 +3,7 @@
  * `POST /device/telemetry`). The tablet sends one every 15 minutes while it
  * has a connection, so a beacon older than an hour means trouble.
  */
-import type { Device } from '../../types'
+import type { Device, DeviceHealth } from '../../types'
 
 export const STALE_BEACON_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 2 * 60_000
@@ -38,7 +38,7 @@ const age = (iso: string | undefined | null, now: number) => (iso ? now - Date.p
 /** Evaluates a device's beacon. Only active tablets are expected to report. */
 export function deviceHealth(d: Pick<Device, 'status' | 'health' | 'health_at'>, now = Date.now()): HealthReport {
   if (d.status !== 'active') return { level: 'ok', issues: [] }
-  const h = d.health
+  const h = d.health as DeviceHealth | undefined // raw beacon JSON on the wire
   if (!h) return { level: 'unknown', issues: [{ key: 'noBeacon', level: 'warn' }] }
   const issues: HealthReport['issues'] = []
   const beaconAge = age(d.health_at ?? h.received_at, now)

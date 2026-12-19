@@ -32,7 +32,7 @@ export function OverrideModal({ site, row, onClose }: Props) {
   const toast = useToast()
   const qc = useQueryClient()
   const tz = site.timezone
-  const [status, setStatus] = useState<AttendanceStatus>(row.status === 'pending' ? 'present' : row.status)
+  const [status, setStatus] = useState<AttendanceStatus>(row.status === 'pending' ? 'present' : (row.status as AttendanceStatus))
   const [reason, setReason] = useState('')
   const [clockIn, setClockIn] = useState(isoToLocalInput(row.clock_in_at, tz))
   const [clockOut, setClockOut] = useState(isoToLocalInput(row.clock_out_at, tz))

@@ -11,7 +11,7 @@ import { useI18n } from '../../i18n/context'
 import { useLocation } from 'react-router-dom'
 import { isGraphiteRoute } from '../../lib/graphite'
 import { cpTone, matchPreset, presetRange, type RangePreset } from './format'
-import type { CheckpointProgress } from '../../types'
+import type { CheckpointProgress, CheckpointStatus } from '../../types'
 
 // Re-exports from components/ui — import directly from there in new code.
 export { Segmented, ChipGroup, type ChipOption } from '../../components/ui/FilterChips'
@@ -100,8 +100,8 @@ export function SegmentedBar({ checkpoints, label, thick = false }: { checkpoint
       {checkpoints.map((c) => (
         <span
           key={c.id}
-          title={`${c.order_index + 1}. ${c.name} — ${t(`status.${c.status}`)}`}
-          className={`${thick ? 'h-2.5' : 'h-2'} flex-1 rounded-full ${cpTone[c.status]?.bar ?? cpTone.pending.bar}`}
+          title={`${c.order_index + 1}. ${c.name} — ${t(`status.${c.status as CheckpointStatus}`)}`}
+          className={`${thick ? 'h-2.5' : 'h-2'} flex-1 rounded-full ${cpTone[c.status as CheckpointStatus]?.bar ?? cpTone.pending.bar}`}
         />
       ))}
     </div>
@@ -136,7 +136,7 @@ function PatrolLine({ checkpoints, label }: { checkpoints: CheckpointProgress[];
               />
             )}
             <span
-              title={`${c.order_index + 1}. ${c.name} — ${t(`status.${c.status}`)}`}
+              title={`${c.order_index + 1}. ${c.name} — ${t(`status.${c.status as CheckpointStatus}`)}`}
               className={`block shrink-0 -skew-x-[35deg] ${
                 done
                   ? `h-3 w-2 ${lineNode[c.status]}`

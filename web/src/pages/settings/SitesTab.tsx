@@ -11,12 +11,13 @@ import { useSite } from '../../context/site'
 import { useAuth } from '../../hooks/useAuth'
 import { useNewParam } from '../../hooks/useNewParam'
 import { useI18n } from '../../i18n/context'
+import { storedSiteConfig } from '../../lib/siteConfig'
 import { formatTime } from '../../lib/time'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
 import { SiteModal } from './SiteModal'
 import type { Device, Site, SiteConfig } from '../../types'
 
-const DEFAULTS: Omit<SiteConfig, 'language'> = {
+const DEFAULTS: Omit<SiteConfig, 'language' | 'scan_radius_m'> = {
   clock_window_minutes: 15,
   late_grace_minutes: 5,
   early_out_grace_minutes: 5,
@@ -42,7 +43,7 @@ function SiteCard({
   const { t } = useI18n()
   const { can } = useAuth()
   const inactive = site.active === false
-  const cfg = { ...DEFAULTS, ...(site.config_json ?? {}) }
+  const cfg = { ...DEFAULTS, ...storedSiteConfig(site) }
   const rules: { label: string; value: string }[] = [
     { label: t('adm.site.window'), value: t('adm.site.windowVal', { n: cfg.clock_window_minutes }) },
     { label: t('adm.site.late'), value: t('adm.site.minutes', { n: cfg.late_grace_minutes }) },

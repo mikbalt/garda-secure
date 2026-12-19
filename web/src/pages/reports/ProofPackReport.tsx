@@ -8,6 +8,7 @@ import { Field, Select } from '../../components/ui/Form'
 import { Notice, Toolbar } from '../../components/ui/States'
 import { useAuth } from '../../hooks/useAuth'
 import { translateMaybe, useI18n } from '../../i18n/context'
+import { storedSiteConfig } from '../../lib/siteConfig'
 import { monthIn } from '../../lib/time'
 import { addMonths, formatMonth, monthEnd } from './format'
 import { MonthPicker } from './ReportKit'
@@ -60,7 +61,7 @@ export function ProofPackReport({ site }: { site: Site }) {
         <MonthPicker value={month} onChange={(m) => { setMonth(m); setLast(null) }} current={current} />
         <Field label={t('pp.lang')}>
           <Select value={pickedLang} onChange={(e) => { setLang(e.target.value); setLast(null) }} className="w-56">
-            <option value="">{t('pp.langSite', { lang: site.config_json?.language ?? 'id' })}</option>
+            <option value="">{t('pp.langSite', { lang: storedSiteConfig(site)?.language ?? 'id' })}</option>
             <option value="en">English</option>
             <option value="id">Bahasa Indonesia</option>
           </Select>

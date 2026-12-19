@@ -449,15 +449,10 @@ func TestAnchorMailWarnsWhenTheChainLostTheHead(t *testing.T) {
 	short := a.site("Shortened", realm1, "Asia/Jakarta", "short@example.test")
 	emptied := a.site("Emptied", realm1, "Asia/Jakarta", "empty@example.test")
 	dropNewestEntry(t, a.pool, short.site)
-	for _, q := range []string{
-		`ALTER TABLE record_chain_heads DISABLE TRIGGER USER`, `ALTER TABLE record_chain DISABLE TRIGGER USER`,
-	} {
-		a.exec(q)
-	}
-	a.exec(`DELETE FROM record_chain_heads WHERE site_id = $1`, emptied.site)
-	a.exec(`DELETE FROM record_chain WHERE site_id = $1`, emptied.site)
-	a.exec(`ALTER TABLE record_chain_heads ENABLE TRIGGER USER`)
-	a.exec(`ALTER TABLE record_chain ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, a.pool, []string{"record_chain_heads", "record_chain"}, func() {
+		a.exec(`DELETE FROM record_chain_heads WHERE site_id = $1`, emptied.site)
+		a.exec(`DELETE FROM record_chain WHERE site_id = $1`, emptied.site)
+	})
 
 	a.run(tomorrowAt(t, "Asia/Jakarta", 7, 0))
 	a.deliver()
@@ -539,14 +534,12 @@ func TestAnchorMailInstructionsAndExpectedRange(t *testing.T) {
 
 func backdateChain(t *testing.T, a *anchorEnv, site string, at time.Time) {
 	t.Helper()
-	a.exec(`ALTER TABLE record_chain DISABLE TRIGGER USER`)
-	a.exec(`ALTER TABLE record_chain_heads DISABLE TRIGGER USER`)
-	a.exec(`UPDATE record_chain SET created_at = $2, entry_hash = chain_entry_hash(site_id, seq, kind, record_id,
-		record_hash, prev_hash, hash_version, origin, $2) WHERE site_id = $1 AND seq = 1`, site, at)
-	a.exec(`UPDATE record_chain_heads h SET last_hash = c.entry_hash FROM record_chain c
-		WHERE h.site_id = $1 AND c.site_id = h.site_id AND c.seq = h.last_seq`, site)
-	a.exec(`ALTER TABLE record_chain ENABLE TRIGGER USER`)
-	a.exec(`ALTER TABLE record_chain_heads ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, a.pool, []string{"record_chain", "record_chain_heads"}, func() {
+		a.exec(`UPDATE record_chain SET created_at = $2, entry_hash = chain_entry_hash(site_id, seq, kind, record_id,
+			record_hash, prev_hash, hash_version, origin, $2) WHERE site_id = $1 AND seq = 1`, site, at)
+		a.exec(`UPDATE record_chain_heads h SET last_hash = c.entry_hash FROM record_chain c
+			WHERE h.site_id = $1 AND c.site_id = h.site_id AND c.seq = h.last_seq`, site)
+	})
 }
 
 // An older rewrite needs an export that reaches back; the e-mail says so.
@@ -615,7 +608,7 @@ func TestAnchorOlderRewriteNeedsAnExportReachingBack(t *testing.T) {
 		t.Fatalf("untouched, from the old day: %d\n%s", code, out)
 	}
 
-	withoutGuard(t, a.pool, "incidents", func() {
+	withTriggerDisabled(t, a.pool, []string{"incidents"}, func() {
 		a.exec(`UPDATE incidents SET description = 'rewritten later' WHERE id = $1`, incident)
 	})
 	if code, out := check(today, today, true); !passes(code, out) {

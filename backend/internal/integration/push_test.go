@@ -173,8 +173,8 @@ func TestPushNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	e := newEnv(t, func(c *config.Config) {
-		c.Push = config.Push{VAPIDPublicKey: pub, VAPIDPrivateKey: priv, Subject: "mailto:ops@garda.test",
-			FCMCredentialsFile: serviceAccountFile(t)}
+		c.Push.VAPIDPublicKey, c.Push.VAPIDPrivateKey, c.Push.Subject = pub, priv, "mailto:ops@garda.test"
+		c.Push.FCMCredentialsFile = serviceAccountFile(t)
 	})
 	wp, fcm := newFakeWebPush(t), newFakeFCMServer(t)
 	e.push.Web.UseHTTPClient(wp.client(), "push.test")

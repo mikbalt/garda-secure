@@ -3,6 +3,22 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: the backend owns its default settings (TAQ-106, D-152)
+
+- `infra/.env.example` now lists backend tunables (rate limits, retention, token lifetimes, pool
+  size, log level, ...) as commented `# NAME=default` lines. New servers follow the defaults of the
+  release they run; nothing changes for them today.
+- **Existing servers keep frozen defaults.** Their `.env` was copied from the old file, so it has
+  active lines such as `RATE_LIMIT_SOS_PER_MIN=5` that pin today's value: a later release that changes
+  a default will not reach them. To follow the backend default, delete the line (or put `# ` in
+  front of it) and run `make up`. Keep the lines you set on purpose. `TRUSTED_PROXIES=${SP_DOCKER_SUBNET}`
+  can go too: compose now passes `SP_DOCKER_SUBNET` itself.
+- No value changes on deploy. `docker-compose.app.yml` no longer repeats these defaults; where `.env`
+  has no line, the backend default is the value the compose fallback gave before. One fix: with a
+  custom `SP_DOCKER_SUBNET` and no `TRUSTED_PROXIES` line, the API now trusts that subnet instead of
+  172.28.0.0/24. Keep `BACKUP_TZ`, `MINIO_BUCKET_*`, `MINIO_PUBLIC_USE_SSL` and `SP_DOCKER_SUBNET`
+  active: other services read them too.
+
 ## Next release: client users can download the proof pack (D-143)
 
 - **Client users get *Reports > Proof pack*** for their own sites, for every month that has started,

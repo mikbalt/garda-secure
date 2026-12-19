@@ -51,7 +51,7 @@ export function TemplatesList({ site }: { site: Site }) {
       ),
     },
     { key: 'format', header: t('payroll.templates.format'), cell: (x) => x.format.toUpperCase() },
-    { key: 'columns', header: t('payroll.templates.columns'), className: 'min-w-[14rem]', cell: (x) => x.column_mapping.map((c) => c.their_column).join(', ') },
+    { key: 'columns', header: t('payroll.templates.columns'), className: 'min-w-[14rem]', cell: (x) => (x.column_mapping ?? []).map((c) => c.their_column).join(', ') },
   ]
   if (clientId) {
     columns.push({

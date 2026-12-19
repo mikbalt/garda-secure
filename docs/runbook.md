@@ -1628,7 +1628,8 @@ Metric contract with the backend (alert rules and dashboards depend on it):
 Failure results are matched as `result=~"error|fail.*"`. The backend label `job`
 collides with Prometheus' target label and appears as **`exported_job`** in queries.
 
-Worker and API tuning (`.env`; defaults in brackets): `DB_MAX_CONNS` [20, per process],
+Worker and API tuning (`.env`; backend defaults in brackets, listed commented out in
+`.env.example`, uncomment to override, D-152): `DB_MAX_CONNS` [20, per process],
 `DB_STATEMENT_TIMEOUT` [30s], `NOTIFY_WORKERS` [4, min 2], `BACKUP_HOUR` [2],
 `BACKUP_TZ` [Asia/Jakarta], `BACKUP_TIMEOUT` [1h]. Fixed in `docker-compose.app.yml`:
 `WORKER_HTTP_ADDR` [:9091 — healthcheck and Prometheus use it],
@@ -1677,10 +1678,10 @@ the disk; `DiskAlmostFull` fires at 85 %.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `KEYCLOAK_WEB_CLIENT` | `securepatrol-web` | Web roles (admin, supervisor, hr, client-readonly, platform-admin) only count in tokens of this client (fixed in `docker-compose.app.yml`) |
-| `KEYCLOAK_TABLET_CLIENT` | `securepatrol-tablet` | The `device` role only counts in tokens of this client (fixed in `docker-compose.app.yml`) |
+| `KEYCLOAK_WEB_CLIENT` | `securepatrol-web` | Web roles (admin, supervisor, hr, client-readonly, platform-admin) only count in tokens of this client (fixed: `docker-compose.app.yml` does not pass it) |
+| `KEYCLOAK_TABLET_CLIENT` | `securepatrol-tablet` | The `device` role only counts in tokens of this client (fixed: `docker-compose.app.yml` does not pass it) |
 | `PLATFORM_ADMIN_REALMS` | *(empty = any)* | Realms whose `platform-admin` users manage channels, ops alerts and backups (§2) |
-| `TRUSTED_PROXIES` | `.env`: `${SP_DOCKER_SUBNET}` (172.28.0.0/24); backend default without it: `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128` | Peers whose `X-Real-IP` header is believed (nginx); `X-Forwarded-For` is ignored |
+| `TRUSTED_PROXIES` | `docker-compose.app.yml` passes `SP_DOCKER_SUBNET` (172.28.0.0/24) unless `.env` sets it; backend default without either: `10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32,::1/128` | Peers whose `X-Real-IP` header is believed (nginx); `X-Forwarded-For` is ignored |
 | `WHATSAPP_API_URL_ALLOWLIST` | `https://graph.facebook.com/` | Allowed WhatsApp API URL prefixes (comma-separated) |
 | `SMTP_ALLOWED_PRIVATE_NETS` | *(empty)* | Private IPs/CIDRs an SMTP host entered in the UI may resolve to |
 | `RATE_LIMIT_USER_WRITES_PER_MIN` | `120` | Writes per web user per minute (0 = off) |

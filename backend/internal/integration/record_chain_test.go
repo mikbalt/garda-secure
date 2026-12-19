@@ -88,18 +88,11 @@ func (r *recordSite) sign(t *testing.T) {
 func (r *recordSite) tamper(t *testing.T, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()
-	tables := []string{"record_chain", "record_chain_heads", "signed_heads", "keyring"}
-	for _, tb := range tables {
-		ownerExec(t, r.e.pool, `ALTER TABLE `+tb+` DISABLE TRIGGER USER`)
-	}
-	defer func() {
-		for _, tb := range tables {
-			ownerExec(t, r.e.pool, `ALTER TABLE `+tb+` ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, r.e.pool, []string{"record_chain", "record_chain_heads", "signed_heads", "keyring"}, func() {
+		if _, err := r.e.pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
 		}
-	}()
-	if _, err := r.e.pool.Exec(ctx, sql, args...); err != nil {
-		t.Fatalf("%s: %v", sql, err)
-	}
+	})
 }
 
 var recordKinds = []string{"attendance", "scan", "incident"}
@@ -158,9 +151,9 @@ func TestRecordChainEditedRecordIsAMismatch(t *testing.T) {
 func TestRecordChainAmendmentEditedOrForged(t *testing.T) {
 	r := seedRecords(t, "rec amend")
 	r.sign(t)
-	ownerExec(t, r.e.pool, `ALTER TABLE incident_amendments DISABLE TRIGGER USER`,
-		`UPDATE incident_amendments SET reason = 'other' WHERE id = '`+r.am+`'`,
-		`ALTER TABLE incident_amendments ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, r.e.pool, []string{"incident_amendments"}, func() {
+		ownerExec(t, r.e.pool, `UPDATE incident_amendments SET reason = 'other' WHERE id = '`+r.am+`'`)
+	})
 	body := r.check(t, "incident")
 	am := body["amendments"].([]any)[0].(map[string]any)
 	if body["state"] != "mismatch" || body["record"].(map[string]any)["state"] != "signed" || am["state"] != "mismatch" {
@@ -193,9 +186,9 @@ func TestRecordChainRewrittenPastAgainstSignedHead(t *testing.T) {
 	r := seedRecords(t, "rec rewrite")
 	r.sign(t)
 	// Edit the newest entry consistently, including the chain head: only the signature disagrees.
-	ownerExec(t, r.e.pool, `ALTER TABLE incident_amendments DISABLE TRIGGER USER`,
-		`UPDATE incident_amendments SET reason = 'rewritten' WHERE id = '`+r.am+`'`,
-		`ALTER TABLE incident_amendments ENABLE TRIGGER USER`)
+	withTriggerDisabled(t, r.e.pool, []string{"incident_amendments"}, func() {
+		ownerExec(t, r.e.pool, `UPDATE incident_amendments SET reason = 'rewritten' WHERE id = '`+r.am+`'`)
+	})
 	r.tamper(t, `UPDATE record_chain SET record_hash = chain_record_hash('incident_amendment', record_id) WHERE record_id = $1`, r.am)
 	r.tamper(t, `UPDATE record_chain SET entry_hash = chain_entry_hash(site_id, seq, kind, record_id, record_hash, prev_hash, hash_version, origin, created_at) WHERE record_id = $1`, r.am)
 	r.tamper(t, `UPDATE record_chain_heads h SET last_hash = c.entry_hash FROM record_chain c WHERE c.site_id = h.site_id AND c.seq = h.last_seq AND h.site_id = $1`, r.site)
