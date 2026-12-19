@@ -9,6 +9,7 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 
 | Task | Agent | Since | Notes |
 |---|---|---|---|
+| TAQ-81: drop payroll rule kinds that are saved but never applied (overtime_weekly, holiday_multiplier) | `mikbalt/taq-81-payroll-rule-kinds` | 2026-12-19 | migration 028 |
 
 ## Migration numbers
 
@@ -41,7 +42,8 @@ Agent tag format: `<pc-or-user>/<short-name>` â€” e.g. `muhamhad-pc1/claude
 | 025 | payroll_export (templates, holidays, `export_audit` kind `payroll`) (TAQ-33 PR 4) | `mikbalt/taq-33-pr4-export` | pushed |
 | 026 | share_audit (`export_audit` kind `share_whatsapp`) (TAQ-65) | `mikbalt/taq-65-share-whatsapp` | pushed |
 | 027 | client_brand (`client_orgs.brand_*`) (TAQ-26) | `mikbalt/clientvendor-pr4-branding` | pushed |
-| 028 | *(next free)* | | |
+| 028 | payroll_rule_kinds (drop overtime_weekly, holiday_multiplier) (TAQ-81) | `mikbalt/taq-81-payroll-rule-kinds` | reserved |
+| 029 | *(next free)* | | |
 
 ## Milestones (PRD Â§11)
 
