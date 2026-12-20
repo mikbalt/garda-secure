@@ -238,12 +238,16 @@ realm; business metrics carry the **site's** realm (`sites.keycloak_realm`).
 **Recording rules** (new group `securepatrol-slo` in `alerts.yml`):
 
 ```yaml
-- record: sp:http_requests:rate5m          # and :rate30m, :rate1h, :rate6h
-  expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[5m]))
-- record: sp:http_errors:rate5m            # and :rate30m, :rate1h, :rate6h
-  expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[5m]))
+- record: sp:slo_error_budget:ratio         # the only copy of the SLO targets (D-163)
+  expr: vector(0.005)
+  labels: {slo: api}
+- record: sp:slo_error_budget:ratio
+  expr: vector(0.01)
+  labels: {slo: sos}
+- record: sp:http_errors:ratio_rate5m       # and 30m, 1h, 6h; probes are not recorded (D-163)
+  expr: sum(rate(sp_http_requests_total{status=~"5.."}[5m])) / sum(rate(sp_http_requests_total[5m]))
 - record: sp:sos_delivery_slow:ratio_rate5m # and 30m, 1h, 6h
-  expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m])))
+  expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m]))
 ```
 
 ---
@@ -319,7 +323,7 @@ platform-admin in the app), but say so in the runbook.
 |---|---|---|---|---|---|
 | 1 | WorkerDown | `absent(sp_worker_heartbeat_timestamp_seconds) or time() - max(sp_worker_heartbeat_timestamp_seconds) > 120` | 2m | critical | WorkerHeartbeatStale, WorkerHeartbeatMissing |
 | 2 | SOSUnacknowledged | `max by (realm) (sp_sos_unacknowledged) > 0` | 5m | critical | same, + realm |
-| 3 | SOSDeliveryBurnRate | fast: `sp:sos_delivery_slow:ratio_rate1h > 14.4*0.01 and sp:sos_delivery_slow:ratio_rate5m > 14.4*0.01`; slow: 6h/30m at `6*0.01` | 2m / 15m | critical / warning | new (SLO 99 % of SOS sends < 60 s) |
+| 3 | SOSDeliveryBurnRate | fast: `sp:sos_delivery_slow:ratio_rate1h > 14.4*scalar(sp:slo_error_budget:ratio{slo="sos"}) and sp:sos_delivery_slow:ratio_rate5m > 14.4*scalar(sp:slo_error_budget:ratio{slo="sos"})`; slow: 6h/30m at factor 6 | 2m / 15m | critical / warning | new (SLO 99 % of SOS sends < 60 s) |
 | 4 | ChainBreakDetected | `max by (realm) (sp_chain_break_detected) == 1` | 0m | critical | new |
 | 5 | ChainVerifyStale | `time() - min by (realm) (sp_chain_last_verified_timestamp_seconds) > 3*3600` | 15m | warning | new |
 | 6 | AuditIntegrityFailure | `sp_audit_guard_ok == 0 or increase(sp_audit_write_failures_total[15m]) > 0` | 0m | critical | new |
@@ -327,7 +331,7 @@ platform-admin in the app), but say so in the runbook.
 | 8 | ServiceDown | `up{job=~"api\|keycloak\|signer\|minio"} == 0 or label_replace(redis_up == 0, "job", "redis", "", "")` | 2m | critical | APIDown, RedisDown; adds Keycloak, signer, MinIO |
 | 9 | ExporterDown | `up{job!~"api\|keycloak\|signer\|minio"} == 0` | 5m | warning | TargetDown |
 | 10 | PublicEndpointDown | `probe_success == 0` | 3m | critical | same |
-| 11 | APIAvailabilityBurnRate | fast: `sp:http_errors:rate1h / sp:http_requests:rate1h > 14.4*0.005` and same on 5m; slow: 6h/30m at `6*0.005` | 2m / 15m | critical / warning | API5xxRateHigh (SLO 99.5 % / 30 d); APILatencyHigh -> dashboard |
+| 11 | APIAvailabilityBurnRate | fast: `sp:http_errors:ratio_rate1h > 14.4*scalar(sp:slo_error_budget:ratio{slo="api"})` and same on 5m; slow: 6h/30m at factor 6 | 2m / 15m | critical / warning | API5xxRateHigh (SLO 99.5 % / 30 d); APILatencyHigh -> dashboard |
 | 12 | BackupFailedOrStale | `label_replace(time() - max(sp_backup_last_success_timestamp_seconds) > 26*3600, "backup","db","","") or label_replace(time() - sp_offsite_backup_last_success_timestamp_seconds > 26*3600, "backup","offsite","","") or label_replace(sp_offsite_backup_last_result == 0, "backup","offsite","","")`; second rule, warning: `sp_offsite_check_last_result == 0` | 0m | critical (+1 warning rule) | BackupStale, BackupMetricMissing, OffsiteBackupStale, OffsiteBackupFailed, OffsiteCheckFailed |
 | 13 | NotificationChannelFailing | `sum by (channel) (rate(sp_notifications_total{result="failed"}[15m]) + rate(sp_push_sent_total{kind="fcm",result="failed"}[15m])) / clamp_min(sum by (channel) (rate(sp_notifications_total[15m])),1e-9) > 0.2 and sum by (channel) (increase(sp_notifications_total[15m])) >= 5`, plus `sum by (event) (increase(sp_notifications_failed_total{event="sos"}[15m])) > 0` | 10m / 0m | critical | NotificationsFailing, NotificationErrorRateHigh, NotificationQueueBacklog (-> dashboard) |
 | 14 | DiskAlmostFull | existing expr `> 0.85` | 10m | critical | DiskAlmostFull, DiskCriticallyFull |

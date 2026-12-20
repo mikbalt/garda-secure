@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-163. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-164. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -175,3 +175,4 @@ The next free number is D-163. Numbers never used for a decision: D-139. After a
 | [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md) | The attendance history key records the id kind (amends D-159) | Accepted | 2026-12-20 | amends [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md); amended by [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) |
 | [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) | Web API resources complete: the lint allowlist is gone, K4 clarified (amends D-159, D-160) | Accepted | 2026-12-20 | amends [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md), [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md) |
 | [D-162](D-162-the-realm-outbox-gauge-is-set-by-the-device-health-job-amends-d-144.md) | The realm outbox gauge is set by the device_health job (amends D-144) | Accepted | 2026-12-20 | amends [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) |
+| [D-163](D-163-probe-routes-not-counted-one-sli-per-window-slo-budgets-as-rule.md) | Probe routes are not counted at the metrics source; each SLI is recorded once per window; the SLO budgets are a recording rule | Accepted | 2026-12-20 |  |

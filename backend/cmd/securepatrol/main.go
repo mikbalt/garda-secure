@@ -203,7 +203,8 @@ func main() {
 
 	// Public routes. /metrics and /ready are for Prometheus and the
 	// orchestrator on the internal network; nginx only proxies /api/ and
-	// /health, so they are not reachable from outside.
+	// /health, so they are not reachable from outside. The three paths are
+	// also in metrics.probeRoutes (not counted in the HTTP metrics).
 	app.Get("/health", handler.Health(pool, rdb, cfg.AppVersion))
 	app.Get("/ready", handler.Ready(pool, rdb, stg, cfg.MinioBucketPhotos, cfg.AppVersion))
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))

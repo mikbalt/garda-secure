@@ -2,18 +2,27 @@
 rule_files:
   - alerts.yml
 evaluation_interval: 1m
+fuzzy_compare: true  # float division: 10/100 gives 0.09999999999999999
 
 tests:
   # 10 % of API requests fail (budget 0.5 %): both burn-rate windows fire.
-  # /health failing is a probe, not an API request, and must not count.
   - interval: 1m
     input_series:
       - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="200"}'
         values: '0+90x120'
       - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="500"}'
         values: '0+10x120'
-      - series: 'sp_http_requests_total{method="GET",route="/health",status="503"}'
-        values: '0+1000x120'
+    promql_expr_test:
+      - expr: sp:http_errors:ratio_rate5m
+        eval_time: 70m
+        exp_samples:
+          - labels: 'sp:http_errors:ratio_rate5m'
+            value: 0.1
+      - expr: sp:slo_error_budget:ratio{slo="api"}
+        eval_time: 70m
+        exp_samples:
+          - labels: 'sp:slo_error_budget:ratio{slo="api"}'
+            value: 0.005
     alert_rule_test:
       - eval_time: 70m
         alertname: APIAvailabilityBurnRate
@@ -28,13 +37,13 @@ tests:
               runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#apiavailabilityburnrate
               summary: API 5xx rate burns the 30-day error budget 6x too fast (gone in ~5 days)
 
-  # Only the probe fails: no API burn.
+  # 1 % of API requests fail: 2x the budget, below the 6x warning. No alert.
   - interval: 1m
     input_series:
       - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="200"}'
-        values: '0+100x120'
-      - series: 'sp_http_requests_total{method="GET",route="/health",status="503"}'
-        values: '0+1000x120'
+        values: '0+99x120'
+      - series: 'sp_http_requests_total{method="GET",route="/api/v1/sites",status="500"}'
+        values: '0+1x120'
     alert_rule_test:
       - eval_time: 70m
         alertname: APIAvailabilityBurnRate

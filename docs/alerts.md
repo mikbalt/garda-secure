@@ -428,16 +428,15 @@ burns 14.4x too fast over 1 h and 5 m, **warning** at 6x over 6 h and 30 m
 ### APIAvailabilityBurnRate
 
 * **Severity:** critical (5xx share above 7.2 %, for 2 minutes) or warning
-  (above 3 %, for 15 minutes). Per `realm`, so the subject names the client
-  company. Muted by `APIDown`.
-* **Means:** the API answers too many requests with 5xx (health and metrics
-  probes not counted). At this rate the 30-day error budget is gone in about
-  2 days (critical) or 5 days (warning).
+  (above 3 %, for 15 minutes). Muted by `APIDown`.
+* **Means:** the API answers too many requests with 5xx (the API does not
+  record `/health`, `/ready` or `/metrics`). At this rate the 30-day error
+  budget is gone in about 2 days (critical) or 5 days (warning).
 * **Check first:** *Overview -> 5xx ratio* and *SLO error budget*. Every 5xx is
   logged with its `request_id`: `docker compose logs api --tail 200`. A recent
   deploy is the usual suspect
   ([*Release / rollback*](ops/releases.md#release--rollback)).
-* **Acknowledge:** silence by `alertname` and `realm` while you fix it.
+* **Acknowledge:** silence by `alertname` while you fix it.
 * **Resolved when:** the 5xx share falls below the threshold in both windows.
 
 ### SOSDeliveryBurnRate
