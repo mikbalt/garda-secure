@@ -5,7 +5,7 @@ Guide for AI agents (and humans) working in this repo. Several agents may work
 below before touching code.
 
 - Requirements: [SecurePatrol PRD-v3.md](SecurePatrol%20PRD-v3.md) (source of truth for scope)
-- Status / who is doing what: [PROGRESS.md](PROGRESS.md)
+- Who is doing what (claims, one-line Done log): [PROGRESS.md](PROGRESS.md); open work and findings: Linear, team TAQ
 - Architecture & product decisions: [docs/decisions/](docs/decisions/README.md)
 - Maintenance routine, Dependabot rules, planned major upgrades: [docs/maintenance.md](docs/maintenance.md)
 - Agent skills (D-063): [.claude/skills/verify](.claude/skills/verify/SKILL.md) proves a web change in the real app; [.claude/skills/sos-delivery](.claude/skills/sos-delivery/SKILL.md) model-checks the SOS delivery outbox
@@ -25,8 +25,9 @@ below before touching code.
    that has been pushed; add a new one.
 5. **Decisions:** anything that changes behaviour, an API contract, the schema or
    a convention gets a new file in `docs/decisions/` (append-only; supersede, don't rewrite).
-6. **Finish cleanly:** build + tests green, update `PROGRESS.md` (move to *Done*,
-   note follow-ups), commit with Conventional Commits (`feat(backend): …`), push.
+6. **Finish cleanly:** build + tests green, one Done line in `PROGRESS.md`
+   (`| date | task | D-xxx | #PR |`); follow-ups as Linear issues (team TAQ);
+   commit with Conventional Commits (`feat(backend): …`), push.
 7. Work on a branch `agent/<tag>/<task>` and merge into `init` (current main) once
    green, or commit directly to `init` for small, isolated changes. Never force-push `init`.
 

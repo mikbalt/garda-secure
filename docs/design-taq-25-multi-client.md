@@ -199,7 +199,7 @@ One `Scope` value, built from the principal by the table in §2, replaces every 
 | `POST /guards`, `PUT /guards/:id` | `EmployeeIDTaken` checks the **caller's** realm | check the **site's** realm, or vendor staff create duplicates in a client realm. Moving a guard needs both sites in scope; history stays with the old site (choice G) |
 | `/devices`, `/devices/:id`, `/devices/:id/reset` | `device.keycloak_realm == p.Realm` | vendor staff see all realms; I3 on assignment |
 | `/users*`, `/device-accounts*` | Keycloak realm of the caller | stays own-realm (choice A); `/users` follows §2 and I4, I5 |
-| `/audit` | rows of the caller's realm, no site column | unrestricted V admin reads all realms; refuse a site-limited caller (open item in `PROGRESS.md`). Vendor changes to a dedicated realm's site are logged under V, so that realm's admin does not see them |
+| `/audit` | rows of the caller's realm, no site column | unrestricted V admin reads all realms; refuse a site-limited caller (follow-up: TAQ-119). Vendor changes to a dedicated realm's site are logged under V, so that realm's admin does not see them |
 | `/sites/:id/chain/exports` | rows where `realm = p.Realm` (`chain_verify.go`) | write the **site's** realm in `auditExport` and list by site; store the actor as `realm/username` so `admin` of V and `admin` of the client stay distinct |
 | `/push/*`, `/me` | caller's own data | `/me` also returns the client |
 | `/device/*`, tablet `POST`s, `/media` | `deviceSite` | none, given I3 |
