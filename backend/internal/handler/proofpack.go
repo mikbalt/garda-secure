@@ -122,13 +122,14 @@ func (h *Handler) storedPack(c *fiber.Ctx, site *model.Site, from, to time.Time,
 	}
 	defer release()
 	for _, key := range []string{proofpack.KeyFinal(siteID, month), proofpack.KeyOpen(siteID, month)} {
-		data, status, unpinned, ok, err := h.Storage.GetPack(c.Context(), h.Cfg.MinioBucketBackups, key, 32<<20)
+		data, meta, ok, err := h.Storage.GetWithMeta(c.Context(), h.Cfg.MinioBucketBackups, key, 32<<20)
 		if err != nil {
 			return err
 		}
 		if !ok {
 			continue
 		}
+		status, unpinned := meta[proofpack.MetaStatus], meta[proofpack.MetaUnpinned]
 		if status == "" || (status == "signed" && key != proofpack.KeyFinal(siteID, month)) {
 			status = "not_proven" // never claim more than was recorded
 		}

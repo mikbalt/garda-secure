@@ -48,8 +48,8 @@ jobs:
       - name: Generate .env, private CA + certificate, preflight
         run: sh scripts/test-e2e-stack.sh setup
 
-      - name: Build images (api/worker, web, backup-offsite)
-        run: docker compose build api web backup-offsite
+      - name: Build images (every compose service that has a build section)
+        run: docker compose build
 
       - name: backup-offsite image ships licences and the source notice, and no mc (D-107)
         run: sh scripts/test-e2e-stack.sh offsite-image
@@ -58,7 +58,7 @@ jobs:
         run: sh scripts/test-e2e-stack.sh gpl-report
 
       - name: Start the stack (make up)
-        run: make up
+        run: make up UP_WAIT_TIMEOUT=900
 
       - name: Signer signs a head and the runtime role cannot touch the chain (D-071)
         run: sh scripts/test-e2e-stack.sh signer-chain
