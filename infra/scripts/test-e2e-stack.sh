@@ -144,9 +144,14 @@ phase_public() {
     | jq -e --arg iss "$BASE/auth/realms/$REALM" '.issuer == $iss'
   # Security headers on the app (INF-N4 / WEB-2)
   h=$(curl -fsS -o /dev/null -D - --cacert "$CACERT" "$BASE/")
-  for name in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options Referrer-Policy Permissions-Policy; do
-    echo "$h" | grep -qi "^$name:" || { echo "missing $name" >&2; exit 1; }
+  for name in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy; do
+    test "$(echo "$h" | grep -ci "^$name:")" = 1 || { echo "want exactly one $name" >&2; exit 1; }
   done
+  # The edge serves the SPA CSP of web/nginx-security-headers.conf (TAQ-111).
+  want=$(sed -n 's/^add_header Content-Security-Policy "\(.*\)" always;$/\1/p' ../web/nginx-security-headers.conf \
+    | sed "s|\$host|${BASE#https://}|")
+  got=$(echo "$h" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ss]ecurity-[Pp]olicy: //p')
+  [ -n "$want" ] && [ "$got" = "$want" ] || { echo "CSP differs from web/nginx-security-headers.conf" >&2; exit 1; }
   # server_tokens off: no version number
   echo "$h" | tr -d '\r' | grep -qix 'server: nginx'
 }
