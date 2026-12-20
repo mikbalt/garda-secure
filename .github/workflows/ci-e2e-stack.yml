@@ -53,7 +53,7 @@ jobs:
           make certs
           make preflight
 
-      - name: Build images (every service with a build: section)
+      - name: Build images (every compose service that has a build section)
         run: docker compose build
 
       - name: backup-offsite image ships licences and the source notice, and no mc (D-107)
