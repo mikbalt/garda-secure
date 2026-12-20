@@ -11,7 +11,7 @@
 #   securepatrol-ca.crt   copy of ca.pem for Android ("Install certificate")
 #   cert.pem / key.pem    server certificate (825 days) used by nginx; SAN =
 #                         SERVER_HOST (DNS or IP) + localhost + 127.0.0.1.
-# Using a public/ACME certificate instead: see docs/runbook.md §6.
+# Using a public/ACME certificate instead: see docs/ops/certificates.md.
 set -eu
 . "$(dirname -- "$0")/lib.sh"
 
@@ -128,5 +128,5 @@ echo
 info "certificate: $(openssl x509 -in "$dir/cert.pem" -noout -subject -enddate | tr '\n' ' ')"
 echo "    SAN: $san"
 echo "    Install the CA (nginx/certs/securepatrol-ca.crt) once on every tablet and"
-echo "    admin PC — see docs/runbook.md §6. Reload nginx after renewing:"
+echo "    admin PC — see docs/ops/certificates.md. Reload nginx after renewing:"
 echo "    docker compose exec nginx nginx -s reload"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-command install of GARDA on an Ubuntu server (TAQ-35, runbook §1).
+# One-command install of GARDA on an Ubuntu server (TAQ-35, docs/ops/install.md).
 #   REF=<release tag or commit id>
 #   curl -fsSL "https://raw.githubusercontent.com/mikbalt/garda-secure/$REF/install.sh" \
 #     | sudo sh -s -- --ref "$REF" --host patrol.example.co.id
@@ -7,7 +7,7 @@
 # the repository and then runs the usual make targets in infra/: env, certs,
 # preflight, up. Safe to run again: an existing infra/.env, certificate, signer
 # key and data volume are kept; the source tree is never updated (upgrades:
-# runbook §7). It prints no secrets.
+# docs/ops/releases.md). It prints no secrets.
 set -eu
 
 REPO_URL=https://github.com/mikbalt/garda-secure.git
@@ -61,7 +61,7 @@ EOF
     cat >&2 <<EOF
     state of the stack:  cd $root/infra && sudo docker compose ps -a
     logs of one service: sudo docker compose logs --tail=100 <service>
-    known problems:      docs/runbook.md section 11
+    known problems:      docs/ops/troubleshooting.md
 EOF
   fi
   exit 1
@@ -102,7 +102,7 @@ check_os() {
   os_version=$(sed -n 's/^VERSION_ID=//p' "$os_release" | tr -d '"')
   codename=$(sed -n 's/^VERSION_CODENAME=//p' "$os_release" | tr -d '"')
   if [ "$os_id" != ubuntu ]; then
-    fail "this installer needs Ubuntu (found: ${os_id:-unknown}). On other Linux follow runbook §1 by hand."
+    fail "this installer needs Ubuntu (found: ${os_id:-unknown}). On other Linux follow docs/ops/install.md by hand."
   elif [ "$os_version" != 24.04 ]; then
     warn "Ubuntu $os_version: the installer is only tested on 24.04"
   else
@@ -120,7 +120,7 @@ check_address() {
   installed_host=$(env_value SERVER_HOST)
   if [ -n "$installed_host" ]; then
     if [ -n "$host" ] && [ "$host" != "$installed_host" ]; then
-      fail "this server is installed as $installed_host (SERVER_HOST in $envfile), not $host. Changing the address: runbook §1 \"One address\"."
+      fail "this server is installed as $installed_host (SERVER_HOST in $envfile), not $host. Changing the address: docs/ops/install.md \"One address\"."
     fi
     host=$installed_host
   fi
@@ -172,7 +172,7 @@ orphaned_data() {
   [ ! -f "$envfile" ] || return 0
   volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$project" | tr '\n' ' ')
   [ -n "$volumes" ] || return 0
-  echo "data of an earlier install exists (volumes: ${volumes% }) but $envfile does not. New secrets would not open that data: restore the old .env (password manager or off-site backup, runbook §5) as $envfile (mode 600; create the directories if needed) and run again. If the volumes belong to another application whose Compose project is also called '$project', GARDA cannot be installed beside it."
+  echo "data of an earlier install exists (volumes: ${volumes% }) but $envfile does not. New secrets would not open that data: restore the old .env (password manager or off-site backup, docs/ops/backups.md) as $envfile (mode 600; create the directories if needed) and run again. If the volumes belong to another application whose Compose project is also called '$project', GARDA cannot be installed beside it."
 }
 
 check_docker() {
@@ -238,7 +238,7 @@ check_source() {
       head_commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || true)
       want_commit=$(git -C "$root" rev-parse -q --verify "$ref^{commit}" 2>/dev/null || true)
       [ -n "$head_commit" ] && [ "$head_commit" = "$want_commit" ] \
-        || fail "--ref $ref is not what $root holds (${head_commit:-unknown}), and the installer does not change an existing source tree. Leave --ref out to run what is there; upgrades: runbook §7."
+        || fail "--ref $ref is not what $root holds (${head_commit:-unknown}), and the installer does not change an existing source tree. Leave --ref out to run what is there; upgrades: docs/ops/releases.md."
     fi
     if [ "$repo" != "$REPO_URL" ] && [ "$repo" != "$(git -C "$root" remote get-url origin 2>/dev/null || true)" ]; then
       fail "--repo is not where $root was cloned from, and the installer does not change an existing source tree"
@@ -246,7 +246,7 @@ check_source() {
   elif [ -n "$(ls -A "$root" 2>/dev/null)" ] && ! env_only "$root"; then
     fail "$root exists and is not a GARDA checkout: choose another --dir, or move it away"
   elif [ -z "$ref" ]; then
-    warn "no --ref: this installs whatever the default branch holds today. For a server in use give a release tag or commit id (runbook §1)."
+    warn "no --ref: this installs whatever the default branch holds today. For a server in use give a release tag or commit id (docs/ops/install.md)."
   fi
 }
 
@@ -529,12 +529,12 @@ Next:
   1. Copy $envfile into your password manager.
      Without SETTINGS_ENCRYPTION_KEY and OFFSITE_RESTIC_PASSWORD backups are useless.
   2. Install $root/infra/nginx/certs/securepatrol-ca.crt
-     on every admin PC and tablet (runbook §6; public certificate: make acme-issue).
+     on every admin PC and tablet (docs/ops/certificates.md; public certificate: make acme-issue).
   3. Create users at https://$host/auth/admin/ (private networks only; from
-     outside use an SSH tunnel, runbook §2). The first admin is
+     outside use an SSH tunnel, docs/ops/keycloak.md). The first admin is
      KC_BOOTSTRAP_ADMIN_USERNAME / KC_BOOTSTRAP_ADMIN_PASSWORD in .env.
   4. Mount a second disk or NAS at $(env_value OFFSITE_BACKUP_REPO) (and add it to
-     /etc/fstab), then take a first copy: sudo make offsite-backup (runbook §5).
+     /etc/fstab), then take a first copy: sudo make offsite-backup (docs/ops/backups.md).
   5. Set ALERT_* and SMTP_* in .env, then run: sudo make up
   Run the make commands as root, from $root/infra.
 EOF

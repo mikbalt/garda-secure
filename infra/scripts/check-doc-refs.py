@@ -4,7 +4,7 @@
 Three checks over tracked md/go/ts/tsx/dart/yml files:
 - every D-NNN cited has a file docs/decisions/D-NNN-<slug>.md (TAQ-113);
 - every relative path to a .md file exists: markdown link targets (in .md files) resolve from
-  the citing file's directory, bare paths such as docs/runbook.md from the repo
+  the citing file's directory, bare paths such as docs/ops/README.md from the repo
   root or the citing file's directory (bare paths need a `/` and an existing
   first directory; a lone README.md is ambiguous and skipped);
 - every `#anchor` on a markdown link to a .md file (or to the same file)

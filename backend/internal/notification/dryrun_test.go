@@ -3,7 +3,7 @@ package notification
 // TAQ-7 dry run: the real e-mail and WhatsApp channels, templates and worker
 // retry logic exercised against local stand-ins (an in-process SMTP catcher and
 // an httptest WhatsApp Cloud API). No Docker, no network, no credentials.
-// Live delivery still needs real accounts - see docs/runbook.md, "Live
+// Live delivery still needs real accounts - see docs/ops/notifications.md, "Live
 // delivery test checklist".
 
 import (

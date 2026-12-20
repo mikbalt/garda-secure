@@ -67,7 +67,7 @@ the CD workflow does not read this file.
 - Tablet push over Firebase (FCM) was already built; it stays off until the server has a service
   account key in `FCM_CREDENTIALS_FILE`. The API and the worker now log one INFO line at start when
   it is off. Setup and a test message to one tablet: *Enabling push (FCM)* in
-  [runbook.md](runbook.md). No migration.
+  [docs/ops/README.md](ops/README.md). No migration.
 - FCM messages pass Google's servers readable (guard and site names): name Google as a processor in
   the privacy notice, or keep tablet push off.
 
@@ -108,7 +108,7 @@ the CD workflow does not read this file.
   records and exports of **every** realm and get their pushes (SOS and incidents
   included); admins also read the audit log of every realm. Check who holds those roles
   in the vendor realm before the deploy, and narrow a person with their `sites`
-  (runbook §2 *Vendor staff see every client*). Nothing changes with `VENDOR_REALM` empty.
+  (docs/ops/client-companies.md *Vendor staff see every client*). Nothing changes with `VENDOR_REALM` empty.
 - **Remove vendor staff through *Users* in the web**, not only in the Keycloak console:
   after a console-only change they can keep getting every client's pushes for 30 days.
 - **Every existing client user must set up an authenticator app.** This covers every
@@ -124,9 +124,9 @@ the CD workflow does not read this file.
   of *Reports*.
 - With `VENDOR_REALM` set, a `client-readonly` user of the vendor realm must belong
   to a client company. Existing ones without one keep only the sites listed on
-  their account (none listed: they see nothing). See the runbook, §2 *Client users*.
+  their account (none listed: they see nothing). See docs/ops/client-companies.md, *Client users*.
 - Client users are created and changed through the API until the web screens ship.
 - Guard names and attendance now go to a third party. Whether UU PDP allows that for
   each client is **the owner's check**, not something the software decides.
 - Before rolling back to an older release, run `sh scripts/client-rollback-check.sh`
-  (runbook §7, step 0).
+  (docs/ops/releases.md, step 0).

@@ -7,7 +7,7 @@ link is `docs/alerts.md#<alertname in lower case>`. CI
 (`infra/scripts/check-alert-catalogue.py`) fails when a rule has no section, a
 section has no rule, or a `runbook_url` points anywhere else.
 
-For the background, see [runbook §8 Monitoring](runbook.md#8-monitoring-inf-m1m2-be-o1)
+For the background, see [Monitoring](ops/monitoring.md)
 (metrics, SLOs, endpoints) and the
 [operator guide](operator-guide.md#1-monitoring--is-it-green) (plain-language version).
 Commands below run on the server in `/opt/securepatrol/infra`.
@@ -27,7 +27,7 @@ Commands below run on the server in `/opt/securepatrol/infra`.
   `APIAvailabilityBurnRate`; `WorkerHeartbeatMissing` mutes `WorkerHeartbeatStale`.
 * **Second path.** The app sends its own ops alerts (`ops_backup_failed`,
   `ops_sos_undelivered`, ...) through its own channels; see
-  [runbook §4](runbook.md#4-notifications). They work independently of this catalogue.
+  [Notifications](ops/notifications.md). They work independently of this catalogue.
 * **Where to look.** Grafana `:3001`, Prometheus `:9090` and Alertmanager `:9093`
   are bound to localhost on the server. Open them through an SSH tunnel:
   `ssh -L 3001:127.0.0.1:3001 -L 9090:127.0.0.1:9090 -L 9093:127.0.0.1:9093 <server>`.
@@ -58,8 +58,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** `docker compose ps notification-worker` (the healthcheck turns
   red after 60 s without a tick), then `make logs`. The worker claims
   notifications from Postgres, so check `PostgresDown` too. Then restart the
-  worker: `docker compose restart notification-worker`. See runbook §11, row
-  *Worker "unhealthy"* ([§11](runbook.md#11-troubleshooting)).
+  worker: `docker compose restart notification-worker`. See the
+  *Worker "unhealthy"* row of [Troubleshooting](ops/troubleshooting.md).
 * **Acknowledge:** silence while you fix it; SOS delivery is down meanwhile, so
   tell the sites to phone.
 * **Resolved when:** *Overview -> Worker heartbeat age* is back under 2 minutes
@@ -87,7 +87,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   than 5 minutes. An acknowledgement from a tablet without a verified guard token
   does not count ([api.md, `/sos/:id/acknowledge`](api.md)). The app also sends
   its own `sos_unacknowledged` reminders to the site's rules
-  ([runbook §4, *SOS reminders*](runbook.md#4-notifications)).
+  ([Notifications, *SOS reminders*](ops/notifications.md)).
 * **Check first:** **call the site.** The web app's SOS banner lists the open
   alerts of every site you can see. If no SOS notification arrived at all, check
   `WorkerHeartbeatStale`, `NotificationsFailing` and *Settings -> Notification log*.
@@ -105,7 +105,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   The `event` label says which kind.
 * **Check first:** *Settings -> Notification log* (the error per row) and
   *Settings -> Channels -> Send test* for SMTP and WhatsApp (credentials, quota,
-  template). See [runbook §4](runbook.md#4-notifications). A failed row can be
+  template). See [Notifications](ops/notifications.md). A failed row can be
   retried from the log once.
 * **Acknowledge:** silence while you fix the channel. The alert clears on its
   own 15 minutes after the last failure, **fixed or not**.
@@ -135,7 +135,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** *Overview -> Queue depth by lane*, the worker log
   (`make logs`) and the channel's *Send test*. The number of senders is
   `NOTIFY_WORKERS` (default 4,
-  [runbook §8, tuning](runbook.md#8-monitoring-inf-m1m2-be-o1)).
+  [Monitoring, tuning](ops/monitoring.md)).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** the lane is back under 50 and keeps falling.
 
@@ -151,8 +151,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** *Settings -> Backups* and *Settings -> System status*, then
   `make logs` for the `pg_dump` error. Usual causes are a full MinIO disk or a
   `BACKUP_TIMEOUT` too short for the database
-  ([runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6),
-  [§11](runbook.md#11-troubleshooting)). After the fix, run *Back up now*.
+  ([Backups](ops/backups.md),
+  [Troubleshooting](ops/troubleshooting.md)). After the fix, run *Back up now*.
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** *System status* shows the database backup as up to date.
 
@@ -181,7 +181,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** `docker compose logs backup-offsite`. Check that
   `OFFSITE_BACKUP_REPO` (second disk or NAS) is mounted, then run
   `make offsite-backup` by hand
-  ([runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6),
+  ([Backups](ops/backups.md),
   [operator guide §6](operator-guide.md#6-troubleshooting--the-top-10-symptoms)).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** *System status* shows the off-site copy as up to date.
@@ -193,7 +193,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   (`sp_offsite_backup_last_result == 0`).
 * **Means:** a bucket or the config bundle could not be copied. The run still
   snapshots the rest and prunes nothing
-  ([runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6)).
+  ([Backups](ops/backups.md)).
 * **Check first:** `docker compose logs backup-offsite` names the failed part;
   fix it, then run `make offsite-backup`.
 * **Acknowledge:** silence while you fix it.
@@ -206,7 +206,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   (`sp_offsite_check_last_result == 0`).
 * **Means:** the off-site repository may be damaged. Copies may not restore.
 * **Check first:** `make offsite-check` and `docker compose logs backup-offsite`.
-  [`make restore-drill`](runbook.md#monthly-restore-drill-nothing-live-is-touched)
+  [`make restore-drill`](ops/backups.md#monthly-restore-drill-nothing-live-is-touched)
   shows whether the newest snapshot still restores. If the disk itself is dead,
   swap to the spare disk and run `make offsite-backup`
   ([operator guide §6](operator-guide.md#6-troubleshooting--the-top-10-symptoms)).
@@ -256,7 +256,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** `docker compose ps api` and
   `docker compose logs api --tail 200`. The API needs Postgres and Redis, so check
   `PostgresDown` / `RedisDown`. Right after a deploy, see
-  [runbook §7 *Release / rollback*](runbook.md#release--rollback).
+  [*Release / rollback*](ops/releases.md#release--rollback).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** the `api` target is up and `https://<server>/health` answers 200.
 
@@ -282,8 +282,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   address: nginx, TLS, or (for `:9443`) MinIO is failing.
 * **Check first:** *Jobs, backups, certificates -> Probe success* shows which
   instance. `docker compose ps nginx`, then the certificate
-  ([runbook §6](runbook.md#6-certificates-inf-d3-inf-n5)). For `:9443`, see the
-  *Photos don't load* row of [runbook §11](runbook.md#11-troubleshooting).
+  ([Certificates](ops/certificates.md)). For `:9443`, see the
+  *Photos don't load* row of [Troubleshooting](ops/troubleshooting.md).
   `/health` also fails when the database or Redis is down.
 * **Acknowledge:** silence by `alertname` and `instance` while you fix it.
 * **Resolved when:** every probe succeeds again.
@@ -295,9 +295,9 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Means:** renewal is due. Tablets reject expired certificates.
 * **Check first:** `sudo systemctl status garda-certs-renew.timer`. When the
   timer is healthy it renews inside this window; `make certs-renew` forces it.
-  See [runbook §6 *Rotate the leaf*](runbook.md#rotate-the-leaf-automatic-and-manual)
+  See [*Rotate the leaf*](ops/certificates.md#rotate-the-leaf-automatic-and-manual)
   and, for a Let's Encrypt certificate,
-  [*Public certificate*](runbook.md#public-certificate-lets-encrypt--production-tls).
+  [*Public certificate*](ops/certificates.md#public-certificate-lets-encrypt--production-tls).
 * **Acknowledge:** silence until the timer's next run if it is healthy.
 * **Resolved when:** the probe reports more than 21 days left.
 
@@ -310,7 +310,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** renew now: `make certs-renew` (or the Let's Encrypt steps), then
   find out why the timer failed (`sudo systemctl status garda-certs-renew.timer`).
   If nginx fails after renewal, `make certs-restore-previous`; full lock-out:
-  [runbook §6 *Recover a locked-out box*](runbook.md#recover-a-locked-out-box).
+  [*Recover a locked-out box*](ops/certificates.md#recover-a-locked-out-box).
 * **Acknowledge:** do not leave it silenced; renew.
 * **Resolved when:** the probe reports more than 7 days left (and
   `CertificateExpiresSoon` clears at 21).
@@ -325,8 +325,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** `df -h` and *Host & containers -> Filesystem usage*. Most of
   the growth is under Docker (database, photos, dumps). Backups are kept 35 days,
   pre-deploy dumps in `infra/backups/` the newest 10
-  ([runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6)). Container
-  logs are capped ([runbook §8, *Logs*](runbook.md#8-monitoring-inf-m1m2-be-o1)).
+  ([Backups](ops/backups.md)). Container
+  logs are capped ([Monitoring, *Logs*](ops/monitoring.md)).
   Free space or grow the disk.
 * **Acknowledge:** silence while you free space.
 * **Resolved when:** usage is below 85 %.
@@ -360,7 +360,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Means:** the container is close to being killed for memory.
 * **Check first:** *Host & containers -> Memory by service*. Raise the matching
   `*_MEM_LIMIT` in `.env` and recreate the service with `docker compose up -d`
-  ([runbook §9](runbook.md#9-component-notes)).
+  ([Component notes](ops/components.md)).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** usage stays below 90 % of the limit.
 
@@ -374,7 +374,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Check first:** `docker compose ps postgres` and
   `docker compose logs postgres --tail 200`. Check `DiskCriticallyFull`. For bad
   data or a failed migration, see
-  [runbook §5 *Restore one database*](runbook.md#restore-one-database-eg-bad-data-failed-migration).
+  [*Restore one database*](ops/backups.md#restore-one-database-eg-bad-data-failed-migration).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** `pg_up` is 1 and `APIDown` / `WorkerHeartbeat*` have cleared.
 
@@ -387,7 +387,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   up to `DB_MAX_CONNS` (default 20 per process); Keycloak and the signer add their own.
 * **Check first:** *Host & containers -> PostgreSQL connections*, and whether
   `DB_MAX_CONNS` was raised in `.env`
-  ([runbook §8, tuning](runbook.md#8-monitoring-inf-m1m2-be-o1)). Look at
+  ([Monitoring, tuning](ops/monitoring.md)). Look at
   `APILatencyHigh`: slow queries hold connections.
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** connections are below 80 %.
@@ -398,7 +398,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Fires when:** redis-exporter cannot reach Redis (`redis_up == 0`) for
   2 minutes.
 * **Means:** Redis only wakes the notification senders up faster. Notifications
-  still go out within about 2 s ([runbook §4](runbook.md#4-notifications)), but
+  still go out within about 2 s ([Notifications](ops/notifications.md)), but
   the API's `/health` reports unhealthy, so the `/health` probe
   (`PublicEndpointDown`) fails too.
 * **Check first:** `docker compose ps redis` and
@@ -422,7 +422,7 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 SLOs: API 99.5 % of requests without 5xx over 30 days; SOS 99 % of deliveries
 within 60 s over 30 days. Each alert exists twice: **critical** when the budget
 burns 14.4x too fast over 1 h and 5 m, **warning** at 6x over 6 h and 30 m
-([runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1)). The rules are tested in
+([Monitoring](ops/monitoring.md)). The rules are tested in
 [`alerts_test.yml`](../infra/prometheus/alerts_test.yml).
 
 ### APIAvailabilityBurnRate
@@ -436,7 +436,7 @@ burns 14.4x too fast over 1 h and 5 m, **warning** at 6x over 6 h and 30 m
 * **Check first:** *Overview -> 5xx ratio* and *SLO error budget*. Every 5xx is
   logged with its `request_id`: `docker compose logs api --tail 200`. A recent
   deploy is the usual suspect
-  ([runbook §7 *Release / rollback*](runbook.md#release--rollback)).
+  ([*Release / rollback*](ops/releases.md#release--rollback)).
 * **Acknowledge:** silence by `alertname` and `realm` while you fix it.
 * **Resolved when:** the 5xx share falls below the threshold in both windows.
 
@@ -454,7 +454,7 @@ burns 14.4x too fast over 1 h and 5 m, **warning** at 6x over 6 h and 30 m
 
 ## Record chain integrity
 
-See [runbook *Signer service*](runbook.md#signer-service-chain-head-anchoring-taq-56-d-071)
+See [*Signer service*](ops/signer.md)
 and [chain-verification.md](chain-verification.md). Metrics carry the realm only;
 which site and record is never in metrics or logs.
 
@@ -470,7 +470,7 @@ which site and record is never in metrics or logs.
   [online check](chain-verification.md#online-check-no-tool-needed) for each site
   of the realm (`summary.state` `broken` names the first break), or
   `docker compose exec signer /app/signer verify --site <uuid> --pin <fingerprint>`
-  (runbook *Signer service*, *Check*). Also read `docker compose logs signer` and
+  ([*Signer service*](ops/signer.md), *Check*). Also read `docker compose logs signer` and
   the *Integrity* dashboard. Note the time in the incident log.
 * **Acknowledge:** a real break does not heal. The alert stays until a run finds
   every site of the realm intact. Silence it by `alertname` and `realm`, with the

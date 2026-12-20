@@ -100,7 +100,7 @@ describe('onboarding wizard', () => {
   it('says why there is no client step, and where that is documented', async () => {
     data['/clients'] = apiError('clients_disabled')
     mount()
-    expect(await screen.findByText(/VENDOR_REALM/)).toHaveTextContent('docs/runbook.md')
+    expect(await screen.findByText(/VENDOR_REALM/)).toHaveTextContent('docs/ops/client-companies.md')
   })
 
   it('puts an existing location without a client under one', async () => {

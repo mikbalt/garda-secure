@@ -81,7 +81,7 @@ jobs:
             case $n in
               1) printf 'see D-%s\n' 999 ;;
               2) printf 'see docs/no-such-doc.%s\n' md ;;
-              3) printf '%s(docs/runbook.md#no-such-heading)\n' '[x]' ;;
+              3) printf '%s(docs/ops/README.md#no-such-heading)\n' '[x]' ;;
             esac > doc-refs-fixture.md
             git add doc-refs-fixture.md
             if python3 infra/scripts/check-doc-refs.py; then echo "guard accepted fixture $n" >&2; exit 1; fi

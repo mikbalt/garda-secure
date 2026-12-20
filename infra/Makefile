@@ -1,4 +1,4 @@
-# GARDA operations shortcuts (run from infra/). See docs/runbook.md.
+# GARDA operations shortcuts (run from infra/). See docs/ops/README.md.
 # COMPOSE_FILE in .env selects the full stack, so plain `docker compose` works.
 COMPOSE       = docker compose
 COMPOSE_INFRA = $(COMPOSE) -f docker-compose.yml
@@ -15,14 +15,14 @@ help:
 	@echo "make certs [SERVER_HOST=...]  - private CA + server cert for SERVER_HOST (nginx/certs)"
 	@echo "make certs-renew              - new server cert from the existing CA"
 	@echo "make certs-restore-previous   - rollback to the prev/ leaf after a bad rotation"
-	@echo "make acme-issue / acme-renew  - public Let's Encrypt certificate (runbook §6)"
+	@echo "make acme-issue / acme-renew  - public Let's Encrypt certificate (docs/ops/certificates.md)"
 	@echo "make preflight                - check .env, URLs, secrets and certificate"
 	@echo "make up                       - preflight, start the full stack, configure Keycloak"
 	@echo "make up-infra                 - infrastructure only (local backend/web dev)"
 	@echo "make keycloak-config          - sync redirect URIs, OTP policy, token scopes into running realms"
 	@echo "make keycloak-smoke [REALM=r] - end-to-end login/token check (after Keycloak upgrades)"
 	@echo "make signer-key              - create the chain-head signer key on its volume (once; prints the fingerprint)"
-	@echo "make db-roles                 - create sp_runtime/sp_signer on an existing database volume (runbook)"
+	@echo "make db-roles                 - create sp_runtime/sp_signer on an existing database volume (docs/ops/install.md)"
 	@echo "make backup-db                - dump app + Keycloak DBs to infra/backups/"
 	@echo "make offsite-backup           - run the off-site (restic) backup now"
 	@echo "make offsite-check            - verify the off-site repository (reads 10 % of data)"

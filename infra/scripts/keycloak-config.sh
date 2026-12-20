@@ -31,7 +31,7 @@
 # Needs docker compose (keycloak running) and jq on the host.
 # Auth: KEYCLOAK_AUTOMATION_CLIENT_ID/SECRET (service account) when set, else
 # the bootstrap admin KC_BOOTSTRAP_ADMIN_USERNAME/PASSWORD — see
-# docs/runbook.md §2 (master realm OTP).
+# docs/ops/keycloak.md (master realm OTP).
 set -eu
 . "$(dirname -- "$0")/lib.sh"
 

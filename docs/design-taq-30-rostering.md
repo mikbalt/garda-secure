@@ -93,7 +93,7 @@ guard-day at **each**; TAQ-33 must not add them up as two paid days.
 
 Down scripts drop the trigger and `guard_sites`. Older code ignores placements: it refuses a placed
 guard at the extra site's tablet and then flags their shifts there absent, so delete those future
-shifts first (runbook §7).
+shifts first (docs/ops/releases.md).
 
 ## 8. Build order
 

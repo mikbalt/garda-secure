@@ -30,7 +30,7 @@ func CheckTenancy(ctx context.Context, db repository.DBTX, cfg *config.Config, n
 		return 0
 	}
 	for _, p := range problems {
-		log.Error().Str("problem", p).Msg("client company data is inconsistent; check VENDOR_REALM and KEYCLOAK_REALMS (runbook: client companies)")
+		log.Error().Str("problem", p).Msg("client company data is inconsistent; check VENDOR_REALM and KEYCLOAK_REALMS (docs/ops/client-companies.md)")
 	}
 	metrics.TenancyErrors.Set(float64(len(problems)))
 	if len(problems) > 0 && n != nil {

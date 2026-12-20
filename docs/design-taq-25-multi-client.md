@@ -131,7 +131,7 @@ offboarding also **disables logins in Keycloak**, which survives any rollback: e
 - **One realm per client:** create V for vendor staff; each old realm becomes a client with that `home_realm`. Its users
   and tablets behave as before.
 - Do not set `VENDOR_REALM` on a realm with client users before PR 5 is deployed: PR 3 hides the sites from unbound ones,
-  and only PR 5 can bind them. After it, bind each one right after setting it (runbook §2).
+  and only PR 5 can bind them. After it, bind each one right after setting it (docs/ops/client-companies.md).
 - Both: the operator needs a `platform-admin` account in V first (the runbook lets it live in a client realm today).
 
 Sites in V are grouped by hand, on a screen that shows the old `client_id` text as a hint. Nothing is backfilled in SQL:
@@ -154,7 +154,7 @@ change a site ID or a record row, add no `hash_version`.
 ## 4. Rollback
 
 **Do not restore the pre-deploy dump.** It drops records written since, and the signer then refuses to sign: "SIGNED HEADS
-LOST FROM THE DATABASE" (D-071). Today both `infra/scripts/deploy.sh` (its failure message) and runbook §7 say to restore
+LOST FROM THE DATABASE" (D-071). Today both `infra/scripts/deploy.sh` (its failure message) and docs/ops/releases.md say to restore
 it after a migration, so **PR 2 changes both in the same PR as the migration**.
 
 Step 0, for **every** image rollback and for turning off `VENDOR_REALM`, while the new code still runs. Disable:
@@ -303,7 +303,7 @@ Answered by the owner on 2026-12-08: **A(1), B(2), C(2), D(1), E(1), F(1), G(1),
 owner; the rest take the recommendation).
 
 * B(2): employee ID numbers are hidden from client users, enforced on the server. Sending guard names and records to a
-  third party still needs a UU PDP check, which the owner does (runbook §2).
+  third party still needs a UU PDP check, which the owner does (docs/ops/client-companies.md).
 * B, extended by the owner the same day (D-109): no monthly recap carries employee IDs, with or without a client company.
 * I(2): every `client-readonly` user, including existing ones in every realm, must set up OTP at the deploy of PR 5.
 

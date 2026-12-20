@@ -366,9 +366,9 @@ var templates = map[string]map[string]template{
 		EventOpsJobFailing: {"[OPS] Job {job} terus gagal",
 			"Job terjadwal {job} gagal {failures} kali berturut-turut. Error terakhir: {error}."},
 		EventOpsUpdateStuck: {"[OPS] Pembaruan macet — perlu intervensi",
-			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (runbook §7)."},
+			"Pembaruan ke {target} berhenti pada status {state} pada {time}: {reason}. Operator harus menyelesaikannya secara manual (docs/ops/releases.md)."},
 		EventOpsTenancyInconsistent: {"[OPS] Data perusahaan klien tidak konsisten",
-			"{count} data perusahaan klien atau lokasi tidak cocok dengan VENDOR_REALM / KEYCLOAK_REALMS. Pengguna yang terdampak ditolak aksesnya. Rinciannya ada di log API (runbook: perusahaan klien)."},
+			"{count} data perusahaan klien atau lokasi tidak cocok dengan VENDOR_REALM / KEYCLOAK_REALMS. Pengguna yang terdampak ditolak aksesnya. Rinciannya ada di log API (docs/ops/client-companies.md)."},
 	},
 	"en": {
 		EventSOS: {"[SOS] {guard} at {site}",
@@ -410,9 +410,9 @@ var templates = map[string]map[string]template{
 		EventOpsJobFailing: {"[OPS] Job {job} keeps failing",
 			"Scheduled job {job} failed {failures} times in a row. Last error: {error}."},
 		EventOpsUpdateStuck: {"[OPS] Update stuck — needs a human",
-			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (runbook §7)."},
+			"The update to {target} halted at state {state} at {time}: {reason}. An operator must finish it manually (docs/ops/releases.md)."},
 		EventOpsTenancyInconsistent: {"[OPS] Client company data is inconsistent",
-			"{count} stored client company or site values do not match VENDOR_REALM / KEYCLOAK_REALMS. Affected users are refused access. The details are in the API log (runbook: client companies)."},
+			"{count} stored client company or site values do not match VENDOR_REALM / KEYCLOAK_REALMS. Affected users are refused access. The details are in the API log (docs/ops/client-companies.md)."},
 	},
 }
 

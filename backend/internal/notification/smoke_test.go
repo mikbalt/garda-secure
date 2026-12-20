@@ -8,7 +8,7 @@ package notification
 // so a CI run without secrets prints a skip and exits 0. Build tag keeps the
 // smoke off the default unit-test run (ci-backend.yml -> test job).
 //
-// Live checklist for operators: docs/runbook.md section "Live delivery test
+// Live checklist for operators: docs/ops/notifications.md section "Live delivery test
 // checklist (TAQ-7)".
 
 import (

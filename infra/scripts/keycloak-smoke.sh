@@ -1,6 +1,6 @@
 #!/bin/sh
 # End-to-end Keycloak smoke test: run by the CI stack test and after every
-# Keycloak upgrade (docs/runbook.md §2). It creates temporary users in the
+# Keycloak upgrade (docs/ops/keycloak.md). It creates temporary users in the
 # realm and deletes them again on exit; nothing else is changed.
 #   scripts/keycloak-smoke.sh [realm]        default: first of KEYCLOAK_REALMS
 # Checks, the way browsers, tablets and the API see Keycloak:

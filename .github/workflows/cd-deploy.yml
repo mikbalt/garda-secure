@@ -187,7 +187,7 @@ jobs:
     needs: [verify, build]
     runs-on: ubuntu-latest
     # Settings → Environments → production: required reviewers, deployment
-    # branches/tags = "v*" (see docs/runbook.md §7).
+    # branches/tags = "v*" (see docs/ops/releases.md).
     environment: production
     permissions:
       contents: read
@@ -265,7 +265,7 @@ jobs:
           to: ${{ secrets.DEPLOY_NOTIFY_EMAIL }}
           from: ${{ secrets.SMTP_FROM }}
           body: |
-            Deploy failed. Check the run for details (rollback: docs/runbook.md §7):
+            Deploy failed. Check the run for details (rollback: docs/ops/releases.md):
             ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
             Version: ${{ env.VERSION }}
             By: ${{ github.actor }}
