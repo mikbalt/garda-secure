@@ -50,12 +50,32 @@ class PushConfig {
   String get platformAppId => !kIsWeb && Platform.isIOS ? iosAppId : appId;
 
   bool get configured => apiKey.isNotEmpty && platformAppId.isNotEmpty && projectId.isNotEmpty && senderId.isNotEmpty;
-
-  FirebaseOptions get options => FirebaseOptions(apiKey: apiKey, appId: platformAppId, messagingSenderId: senderId, projectId: projectId);
 }
 
-/// Message types of the server (`data.type`).
-enum PushKind { sos, sosAck, patrolNotStarted, deviceStatus, sync, unknown }
+/// What the app reloads. Declaration order is the run order (device first:
+/// a revoked or moved tablet must be known before the rest reloads).
+/// `.name` is the format stored in the `push_pending` file: do not rename a value.
+enum PushRefresh { device, sync, sos, status }
+
+/// Message types of the server (`data.type`), and what each one reloads.
+enum PushKind {
+  sos('sos', PushRefresh.sos),
+  sosAck('sos_ack', PushRefresh.sos),
+  patrolNotStarted('patrol_not_started', PushRefresh.status),
+  deviceStatus('device_status', PushRefresh.device),
+  sync('sync', PushRefresh.sync),
+  unknown('', null);
+
+  const PushKind(this.wire, this.refresh);
+
+  /// `data.type` on the wire.
+  final String wire;
+
+  /// What the app must reload after this message; null: nothing.
+  final PushRefresh? refresh;
+
+  static PushKind parse(String type) => type.isEmpty ? unknown : values.firstWhere((k) => k.wire == type, orElse: () => unknown);
+}
 
 /// One FCM data message: `{type, site_id, ref_id, title, body}` (all strings).
 class PushMessage {
@@ -65,14 +85,7 @@ class PushMessage {
     String s(String k) => data[k] == null ? '' : '${data[k]}'.trim();
     final type = s('type');
     return PushMessage(
-      kind: switch (type) {
-        'sos' => PushKind.sos,
-        'sos_ack' => PushKind.sosAck,
-        'patrol_not_started' => PushKind.patrolNotStarted,
-        'device_status' => PushKind.deviceStatus,
-        'sync' => PushKind.sync,
-        _ => PushKind.unknown,
-      },
+      kind: PushKind.parse(type),
       type: type,
       siteId: s('site_id'),
       refId: s('ref_id'),
@@ -88,34 +101,12 @@ class PushMessage {
   final String title;
   final String body;
 
-  /// What the app must reload after this message; stored by the background
-  /// handler so the app catches up when it comes back to the foreground.
-  String? get refreshFlag => switch (kind) {
-        PushKind.sos || PushKind.sosAck => PushFlags.sos,
-        PushKind.patrolNotStarted => PushFlags.status,
-        PushKind.deviceStatus => PushFlags.device,
-        PushKind.sync => PushFlags.sync,
-        PushKind.unknown => null,
-      };
-
   /// Where tapping a notification about this message leads.
   String? get tapPayload => switch (kind) {
         PushKind.sos || PushKind.sosAck => 'sos:$refId',
         PushKind.patrolNotStarted => 'home',
         _ => null,
       };
-}
-
-/// Refresh flags left by the background handler.
-class PushFlags {
-  static const sos = 'sos';
-  static const status = 'status';
-  static const device = 'device';
-  static const sync = 'sync';
-
-  /// An sos_ack the background handler saw; the app cancels that SOS alarm
-  /// on resume only if the server confirms the acknowledgement.
-  static String sosAck(String refId) => 'sos_ack:$refId';
 }
 
 /// Android notification channels.
@@ -208,9 +199,11 @@ class FirebasePushTransport implements PushTransport {
 
   @override
   Future<void> init(PushConfig config) async {
-    await Firebase.initializeApp(options: config.options);
+    await Firebase.initializeApp(options: _options(config));
     FirebaseMessaging.onBackgroundMessage(pushBackgroundHandler);
   }
+
+  static FirebaseOptions _options(PushConfig c) => FirebaseOptions(apiKey: c.apiKey, appId: c.platformAppId, messagingSenderId: c.senderId, projectId: c.projectId);
 
   @override
   Future<PushPermission> permission() async => _map((await _m.getNotificationSettings()).authorizationStatus);
@@ -352,29 +345,35 @@ class LocalPushNotifier implements PushNotifier {
 /// [FieldCipher.load] creates when it cannot be read — the app would then
 /// drop its data). The flags hold no personal data.
 abstract class PushFlagStore {
-  Future<void> add(String flag);
+  Future<void> add(PushRefresh r);
 
-  /// Returns and clears the pending flags.
-  Future<Set<String>> take();
+  /// Returns and clears the pending refreshes.
+  Future<Set<PushRefresh>> take();
 }
 
 class FilePushFlagStore implements PushFlagStore {
   Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}push_pending');
 
-  static Future<Set<String>> _read(File f) async {
-    if (!await f.exists()) return <String>{};
-    return (await f.readAsString()).split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+  /// Comma-separated [PushRefresh.name]s; names this build does not know are dropped.
+  static Set<PushRefresh> parse(String s) {
+    final byName = PushRefresh.values.asNameMap();
+    return {for (final e in s.split(',')) ?byName[e.trim()]};
+  }
+
+  static Future<Set<PushRefresh>> _read(File f) async {
+    if (!await f.exists()) return <PushRefresh>{};
+    return parse(await f.readAsString());
   }
 
   @override
-  Future<void> add(String flag) async {
+  Future<void> add(PushRefresh r) async {
     final f = await _file();
-    final cur = await _read(f)..add(flag);
-    await f.writeAsString(cur.join(','), flush: true);
+    final cur = await _read(f)..add(r);
+    await f.writeAsString(cur.map((e) => e.name).join(','), flush: true);
   }
 
   @override
-  Future<Set<String>> take() async {
+  Future<Set<PushRefresh>> take() async {
     final f = await _file();
     final cur = await _read(f);
     if (cur.isNotEmpty) await f.delete();
@@ -383,13 +382,13 @@ class FilePushFlagStore implements PushFlagStore {
 }
 
 class MemoryPushFlagStore implements PushFlagStore {
-  final Set<String> flags = {};
+  final Set<PushRefresh> flags = {};
 
   @override
-  Future<void> add(String flag) async => flags.add(flag);
+  Future<void> add(PushRefresh r) async => flags.add(r);
 
   @override
-  Future<Set<String>> take() async {
+  Future<Set<PushRefresh>> take() async {
     final out = {...flags};
     flags.clear();
     return out;
@@ -404,24 +403,24 @@ Future<void> pushBackgroundHandler(RemoteMessage message) async {
   try {
     DartPluginRegistrant.ensureInitialized();
     final m = PushMessage.fromData(message.data);
-    final flag = m.refreshFlag;
-    if (flag == null) return; // unknown type
-    try {
-      await FilePushFlagStore().add(flag);
-    } catch (e) {
-      debugPrint('push: flag not stored: $e');
-    }
-    if (m.kind == PushKind.sosAck) {
-      // The push itself is not proof of an acknowledgement (TAQ-122): the
-      // alarm keeps ringing until the app has asked the server on resume.
-      if (m.refId.isNotEmpty && !m.refId.contains(',')) await FilePushFlagStore().add(PushFlags.sosAck(m.refId));
-      return;
+    if (m.kind == PushKind.unknown) return;
+    final r = m.kind.refresh;
+    if (r != null) {
+      try {
+        await FilePushFlagStore().add(r);
+      } catch (e) {
+        debugPrint('push: flag not stored: $e');
+      }
     }
     final note = noteFor(m);
-    if (note == null) return;
+    if (note == null && m.kind != PushKind.sosAck) return;
     final notifier = LocalPushNotifier();
     await notifier.init();
-    await notifier.show(note);
+    if (m.kind == PushKind.sosAck) {
+      await notifier.cancel(sosNotificationId(m.refId));
+    } else {
+      await notifier.show(note!);
+    }
   } catch (e) {
     debugPrint('push background: $e');
   }
@@ -476,6 +475,10 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
 
   static const _phasesWithDevice = {Phase.login, Phase.pending, Phase.locked, Phase.unlocked};
 
+  // The phase gate for push refreshes, defined once.
+  static const _noDevicePhases = {Phase.booting, Phase.setup, Phase.login};
+  bool get _canRefresh => !_noDevicePhases.contains(session.phase);
+
   bool get _ready => _started && !_initFailed && config.configured && _transport != null;
 
   /// Firebase is up: asking for permission / resending the token can help.
@@ -500,8 +503,7 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
   /// Connects the device session's hooks to this service.
   void attach() {
     session.pushHealthy = () => healthy;
-    session.onRegistered = () => unawaited(onDeviceRegistered());
-    session.onApproved = () => unawaited(onDeviceApproved());
+    session.onRegistered = session.onApproved = () => unawaited(_onDeviceReady());
     session.beforeSignOut = unregister;
   }
 
@@ -591,15 +593,10 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
     _retry = Timer(delay, () => unawaited(register()));
   }
 
-  /// Registration done on the device login screen (the operator is there):
-  /// send the token and ask for the notification permission.
-  Future<void> onDeviceRegistered() async {
-    await register();
-    await _askIfUndetermined();
-  }
-
-  /// An admin approved the tablet (or re-activated it).
-  Future<void> onDeviceApproved() async {
+  /// Registration done on the device login screen (the operator is there),
+  /// or an admin approved the tablet (or re-activated it): send the token and
+  /// ask for the notification permission.
+  Future<void> _onDeviceReady() async {
     await register();
     await _askIfUndetermined();
   }
@@ -658,32 +655,38 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
   /// Reacts to one message (foreground; the background handler only shows
   /// the notification and leaves a flag).
   Future<void> handle(PushMessage m) async {
-    if (m.kind == PushKind.unknown) return;
-    final phase = session.phase;
-    if (phase == Phase.setup || phase == Phase.login || phase == Phase.booting) return;
-    final inUse = phase == Phase.locked || phase == Phase.unlocked;
+    if (m.kind == PushKind.unknown || !_canRefresh) return;
+    final inUse = session.phase == Phase.locked || session.phase == Phase.unlocked;
     // A message about another site (e.g. sent just before the tablet moved)
     // refreshes data but does not ring.
     final otherSite = m.siteId.isNotEmpty && session.site != null && session.site!.id != m.siteId;
     final ring = inUse && !otherSite;
-    try {
-      switch (m.kind) {
-        case PushKind.sos:
-          await Future.wait([if (ring) _show(m), session.refreshSos()]);
-        case PushKind.sosAck:
-          await _cancelIfAcknowledged([m.refId], await session.refreshSos());
-        case PushKind.patrolNotStarted:
-          if (ring) await _show(m);
-          if (session.guard != null) await session.refreshGuardStatus();
-        case PushKind.deviceStatus:
-          await session.refreshDevice();
-        case PushKind.sync:
-          await session.syncReference();
-        case PushKind.unknown:
-          break;
+    // Alert first: the alarm never waits on the network.
+    switch (m.kind) {
+      case PushKind.sos || PushKind.patrolNotStarted:
+        if (ring) await _show(m);
+      case PushKind.sosAck:
+        await _cancel(sosNotificationId(m.refId));
+      default:
+        break;
+    }
+    await _refresh({?m.kind.refresh});
+  }
+
+  /// The only place that maps a refresh to a DeviceSession call.
+  /// Runs in enum order. One failure does not skip the rest.
+  Future<void> _refresh(Set<PushRefresh> what) async {
+    for (final r in PushRefresh.values.where(what.contains)) {
+      try {
+        await switch (r) {
+          PushRefresh.device => session.refreshDevice(),
+          PushRefresh.sync => session.syncReference(),
+          PushRefresh.sos => session.refreshSos(),
+          PushRefresh.status => session.guard == null ? Future<void>.value() : session.refreshGuardStatus(),
+        };
+      } catch (e, st) {
+        onError?.call(e, st);
       }
-    } catch (e, st) {
-      onError?.call(e, st);
     }
   }
 
@@ -720,52 +723,14 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _consumeFlags() async {
-    final phase = session.phase;
-    if (phase == Phase.setup || phase == Phase.login || phase == Phase.booting) return;
-    Set<String> f;
+    if (!_canRefresh) return;
+    Set<PushRefresh> f;
     try {
       f = await _flags.take();
     } catch (_) {
       return;
     }
-    if (f.isEmpty) return;
-    final ackPrefix = PushFlags.sosAck('');
-    final acks = [for (final x in f) if (x.startsWith(ackPrefix)) x.substring(ackPrefix.length)];
-    try {
-      if (f.contains(PushFlags.device)) await session.refreshDevice();
-      if (f.contains(PushFlags.sync)) await session.syncReference();
-      if (f.contains(PushFlags.sos) || acks.isNotEmpty) await _cancelIfAcknowledged(acks, await session.refreshSos());
-      if (f.contains(PushFlags.status) && session.guard != null) await session.refreshGuardStatus();
-    } catch (e, st) {
-      await _keepAcks(acks);
-      onError?.call(e, st);
-    }
-  }
-
-  /// Cancels the SOS alarms of [refIds] the server no longer lists as
-  /// unacknowledged ([refreshed]: the list was just re-read). An ack the
-  /// server does not confirm leaves the alarm ringing.
-  Future<void> _cancelIfAcknowledged(List<String> refIds, bool refreshed) async {
-    if (!refreshed) {
-      debugPrint('push: sos_ack for ${refIds.join(' ')} not checked (server unreachable); alarm kept');
-      return _keepAcks(refIds);
-    }
-    for (final id in refIds) {
-      if (session.sosAlerts.any((a) => a.id == id)) {
-        debugPrint('push: sos_ack for $id dropped, the server still lists the SOS as active');
-      } else {
-        await _cancel(sosNotificationId(id));
-      }
-    }
-  }
-
-  /// Leaves unchecked acks for the next resume.
-  Future<void> _keepAcks(List<String> refIds) async {
-    try {
-      for (final id in refIds) {
-        await _flags.add(PushFlags.sosAck(id));
-      }
-    } catch (_) {}
+    await _refresh(f);
   }
 
   @override

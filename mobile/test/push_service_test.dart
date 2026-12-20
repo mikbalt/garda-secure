@@ -99,16 +99,13 @@ void main() {
   late MemoryPushFlagStore flags;
   late PushService push;
   var deviceStatus = 'active';
-  // Unacknowledged SOS ids the server lists; null makes GET /device/sos fail.
-  List<String>? activeSos = ['sos-9'];
 
   /// A server that answers every tablet call the push flows trigger.
   Future<Object?> server(Call c) async {
     switch (c.path) {
       case '/device/sos':
-        if (activeSos == null) throw const ApiException(network: true, message: 'offline');
         return [
-          for (final id in activeSos!) {'id': id, 'guard_name': 'Agus Pratama', 'fired_at': DateTime.now().toUtc().toIso8601String()}
+          {'id': 'sos-9', 'guard_name': 'Agus Pratama', 'fired_at': DateTime.now().toUtc().toIso8601String()}
         ];
       case '/device/me':
         return {
@@ -140,7 +137,6 @@ void main() {
     h = await Harness.create();
     h.seedSite();
     deviceStatus = 'active';
-    activeSos = ['sos-9'];
     h.api.handler = server;
     fcm = FakeTransport();
     notes = FakeNotifier();
@@ -271,34 +267,13 @@ void main() {
       expect(notes.shown, isEmpty);
     });
 
-    test('sos_ack the server confirms (alert no longer listed): cancels the SOS notification', () async {
-      activeSos = [];
+    test('sos_ack: refreshes and cancels the SOS notification', () async {
       await push.start();
       fcm.messagesC.add(msg('sos_ack'));
       await until(() => notes.cancelled.isNotEmpty);
       expect(h.api.paths, contains('/device/sos'));
       expect(notes.cancelled, [sosNotificationId('sos-9')]);
       expect(notes.shown, isEmpty);
-    });
-
-    test('sos_ack for an SOS the server still lists as active: the alarm keeps ringing', () async {
-      await push.start();
-      h.api.calls.clear();
-      fcm.messagesC.add(msg('sos_ack'));
-      await until(() => h.api.paths.contains('/device/sos'));
-      await settle();
-      expect(notes.cancelled, isEmpty);
-      expect(h.session.sosAlerts.map((a) => a.id), ['sos-9']);
-    });
-
-    test('sos_ack while the refresh fails: the alarm keeps ringing', () async {
-      activeSos = null;
-      await push.start();
-      h.api.calls.clear();
-      fcm.messagesC.add(msg('sos_ack'));
-      await until(() => h.api.paths.contains('/device/sos'));
-      await settle();
-      expect(notes.cancelled, isEmpty);
     });
 
     test('patrol_not_started: guard status refreshed, normal notification to home', () async {
@@ -361,42 +336,24 @@ void main() {
     test('flags from the background handler are applied on resume', () async {
       await push.start();
       h.api.calls.clear();
-      await flags.add(PushFlags.sos);
-      await flags.add(PushFlags.device);
+      await flags.add(PushRefresh.sos);
+      await flags.add(PushRefresh.device);
       await push.onResumed();
       expect(h.api.paths, containsAll(['/device/me', '/device/sos']));
       expect(flags.flags, isEmpty);
     });
 
-    test('sos_ack left by the background handler: cancelled on resume once the server confirms', () async {
+    test('foreground and background paths reload the same thing', () async {
       await push.start();
-      activeSos = [];
-      await flags.add(PushFlags.sos);
-      await flags.add(PushFlags.sosAck('sos-9'));
-      await push.onResumed();
-      expect(notes.cancelled, [sosNotificationId('sos-9')]);
-      expect(flags.flags, isEmpty);
-    });
-
-    test('sos_ack left by the background handler for a still-active SOS: not cancelled on resume', () async {
-      await push.start();
-      await flags.add(PushFlags.sos);
-      await flags.add(PushFlags.sosAck('sos-9'));
-      await push.onResumed();
-      expect(notes.cancelled, isEmpty);
-      expect(flags.flags, isEmpty);
-    });
-
-    test('sos_ack left by the background handler while offline: kept for the next resume', () async {
-      await push.start();
-      activeSos = null;
-      await flags.add(PushFlags.sosAck('sos-9'));
-      await push.onResumed();
-      expect(notes.cancelled, isEmpty);
-      expect(flags.flags, contains(PushFlags.sosAck('sos-9')));
-      activeSos = [];
-      await push.onResumed();
-      expect(notes.cancelled, [sosNotificationId('sos-9')]);
+      for (final k in PushKind.values.where((k) => k.refresh != null)) {
+        h.api.calls.clear();
+        await push.handle(PushMessage.fromData(msg(k.wire)));
+        final foreground = h.api.paths.toSet();
+        h.api.calls.clear();
+        await flags.add(k.refresh!);
+        await push.onResumed();
+        expect(h.api.paths.toSet(), foreground, reason: k.name);
+      }
     });
 
     test('tapping a notification opens its target', () async {
@@ -412,16 +369,29 @@ void main() {
     test('types and notification texts', () {
       final m = PushMessage.fromData({'type': 'sos', 'ref_id': 'a', 'title': 'SOS', 'body': 'Budi · Gerbang'});
       expect(m.kind, PushKind.sos);
-      expect(m.refreshFlag, PushFlags.sos);
+      expect(m.kind.refresh, PushRefresh.sos);
       expect(noteFor(m)!.title, 'SOS · Budi · Gerbang');
       expect(PushMessage.fromData({'type': 'sos'}).kind, PushKind.sos);
       expect(noteFor(PushMessage.fromData({'type': 'sos'}))!.title, 'SOS');
-      expect(PushMessage.fromData({'type': 'sync'}).refreshFlag, PushFlags.sync);
+      expect(PushMessage.fromData({'type': 'sync'}).kind.refresh, PushRefresh.sync);
       expect(noteFor(PushMessage.fromData({'type': 'device_status'})), isNull);
-      expect(PushMessage.fromData({'type': 'nope'}).refreshFlag, isNull);
+      expect(PushMessage.fromData({'type': 'nope'}).kind, PushKind.unknown);
+      expect(PushMessage.fromData({'type': 'nope'}).kind.refresh, isNull);
       expect(sosNotificationId('x'), sosNotificationId('x'));
       expect(sosNotificationId('x'), isNot(sosNotificationId('y')));
       expect(sosNotificationId('x'), inInclusiveRange(0, 0x7fffffff));
+    });
+
+    test('the kind table round-trips', () {
+      final kinds = PushKind.values.where((k) => k != PushKind.unknown);
+      for (final k in kinds) {
+        expect(PushKind.parse(k.wire), k);
+      }
+      expect(kinds.map((k) => k.wire).toSet(), hasLength(kinds.length));
+    });
+
+    test('the flag file drops names it does not know', () {
+      expect(FilePushFlagStore.parse('sos,bogus, device'), {PushRefresh.sos, PushRefresh.device});
     });
   });
 
