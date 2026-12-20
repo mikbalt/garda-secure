@@ -242,6 +242,7 @@ jobs:
             -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
             -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
             -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/web-security-headers.conf:ro" \
             -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
             -v /tmp/certs:/etc/nginx/certs:ro \
             nginx:1.30-alpine nginx -t
