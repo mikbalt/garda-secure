@@ -1,6 +1,6 @@
 #!/bin/sh
 # Restore one database from a pg_dump custom-format file (rollback after a
-# failed deploy, or disaster recovery — docs/runbook.md §5/§7).
+# failed deploy, or disaster recovery — docs/ops/backups.md / docs/ops/releases.md).
 #   scripts/restore-db.sh app      <file.dump>   app database (POSTGRES_DB)
 #   scripts/restore-db.sh keycloak <file.dump>   Keycloak database (KC_DB_NAME)
 # Stops the services using the database, restores with --clean as the owning

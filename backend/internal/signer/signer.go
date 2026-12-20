@@ -320,7 +320,7 @@ func (s *Signer) reconcile(ctx context.Context, tx querier, siteID string) error
 	for i, m := range missing {
 		seqs[i] = m.Seq
 	}
-	return fmt.Errorf("%w: site %s, seq %v (not signing; see the runbook: restore-heads, then investigate)", ErrHeadsLost, siteID, seqs)
+	return fmt.Errorf("%w: site %s, seq %v (not signing; see docs/ops/signer.md: restore-heads, then investigate)", ErrHeadsLost, siteID, seqs)
 }
 
 func missingFromDB(ctx context.Context, db querier, local []SignedHead) ([]SignedHead, error) {

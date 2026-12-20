@@ -106,16 +106,16 @@ jobs:
       - name: Restore drill — worker dumps, off-site copy, restore into a throwaway PostgreSQL (TAQ-37)
         run: sh scripts/test-e2e-stack.sh restore-drill
 
-      - name: Full restore drill, step 3 — restic on a read-only repository (runbook §5)
+      - name: Full restore drill, step 3 — restic on a read-only repository (docs/ops/backups.md)
         run: sh scripts/test-e2e-stack.sh restic-readonly
 
-      - name: Full restore drill, signer key — the offline copy restores the same fingerprint (runbook §5)
+      - name: Full restore drill, signer key — the offline copy restores the same fingerprint (docs/ops/backups.md)
         run: sh scripts/test-e2e-stack.sh signer-key-restore
 
       - name: Keycloak rollback path — restore its dump into an emptied schema (RESTORE_FRESH)
         run: sh scripts/test-e2e-stack.sh keycloak-rollback
 
-      - name: Full restore drill, rehearsal start — no infra/secrets, no worker, no off-site job (runbook §5)
+      - name: Full restore drill, rehearsal start — no infra/secrets, no worker, no off-site job (docs/ops/backups.md)
         run: sh scripts/test-e2e-stack.sh rehearsal
 
       - name: Diagnostics

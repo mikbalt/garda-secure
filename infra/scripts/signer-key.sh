@@ -9,4 +9,4 @@ if fp=$(docker compose run --rm --no-deps -T signer pubkey 2>/dev/null); then
   exit 0
 fi
 docker compose run --rm --no-deps -T signer keygen
-echo "signer-key: pin the fingerprint above out of band (runbook: Signer service)"
+echo "signer-key: pin the fingerprint above out of band (docs/ops/signer.md)"

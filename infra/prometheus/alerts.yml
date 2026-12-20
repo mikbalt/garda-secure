@@ -1,6 +1,6 @@
 # GARDA alert rules (INF-M1). Routed by Alertmanager to ALERT_EMAIL_TO.
 # Severity: critical = act now (guards' safety / data loss), warning = today.
-# Metric contract with the backend: docs/runbook.md §8.
+# Metric contract with the backend: docs/ops/monitoring.md.
 groups:
   - name: securepatrol-safety
     rules:
@@ -145,7 +145,7 @@ groups:
         annotations:
           runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#certificateexpiressoon
           summary: "TLS certificate of {{ $labels.instance }} expires in {{ $value | humanize }} days"
-          description: Renew it (runbook §6 "Certificates"); tablets reject expired certificates.
+          description: Renew it (docs/ops/certificates.md); tablets reject expired certificates.
       - alert: CertificateExpiresVerySoon
         expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < 7
         labels: {severity: critical}

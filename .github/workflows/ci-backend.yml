@@ -155,7 +155,7 @@ jobs:
     name: Live delivery smoke (TAQ-7, secrets-gated)
     runs-on: ubuntu-latest
     # Each half runs only when its own secrets are present; with no secrets
-    # the job prints a skip and exits 0 (see docs/runbook.md section "Live
+    # the job prints a skip and exits 0 (see docs/ops/notifications.md section "Live
     # delivery test checklist (TAQ-7)" and `backend/internal/notification/smoke_test.go`).
     env:
       SMTP_SMOKE_HOST: ${{ secrets.SMTP_SMOKE_HOST }}

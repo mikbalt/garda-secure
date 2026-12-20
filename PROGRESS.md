@@ -22,6 +22,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 | Date | Task | Decision | PR |
 |---|---|---|---|
 | 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-163 | #238 |
+| 2026-12-20 | TAQ-117: split runbook.md into task-scoped docs/ops pages, one symptom table | - | #245 |
 | 2026-12-20 | TAQ-111: edge includes the SPA CSP from web/nginx-security-headers.conf, no copy | - | #242 |
 | 2026-12-20 | TAQ-88: per-channel delivery routes replace the isPush branches | - | #240 |
 | 2026-12-20 | TAQ-109: one stack start sequence in scripts/up.sh | - | #235 |
@@ -132,7 +133,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 | 2026-10-07 | Backend: guard_name on list rows, GET /media/url | - | 8cfc11a |
 | 2026-10-08 | CI/CD fixes: gosec pinned, web Docker image job, mobile CI manual-only | - | c3ffc59 |
 | 2026-10-09 | Web UX overhaul: design system and web/DESIGN.md | D-022, D-023 | edf51a4 |
-| 2026-10-07 | Docs: docs/api.md, docs/runbook.md | - | ace9df5 |
+| 2026-10-07 | Docs: docs/api.md, the runbook (docs/ops/ since TAQ-117) | - | ace9df5 |
 | 2026-10-12 | Mobile tablet app v1 | D-024 | 6cf55ba |
 | 2026-10-12 | Hardening wave 1: backend reliability | D-026..D-030 | 5c8e2f5 |
 | 2026-10-12 | Hardening wave 1: backend security | D-031..D-033 | e2314d6 |

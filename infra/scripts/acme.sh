@@ -1,6 +1,6 @@
 #!/bin/sh
 # Public (Let's Encrypt / ACME) certificate for nginx, via certbot's webroot
-# challenge on port 80 (docs/runbook.md §6). Idempotent; safe to run from cron.
+# challenge on port 80 (docs/ops/certificates.md). Idempotent; safe to run from cron.
 #   scripts/acme.sh issue      first certificate for ACME_DOMAIN (needs ACME_EMAIL)
 #   scripts/acme.sh renew      renew when due (<30 days left); does nothing otherwise
 #   scripts/acme.sh renew -f   force a renewal now (renewal test)

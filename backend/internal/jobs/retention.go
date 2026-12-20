@@ -29,7 +29,7 @@ const (
 )
 
 // Retention applies the data retention periods (BE-S9, UU PDP 27/2022;
-// defaults in config.Retention, documented in the runbook):
+// defaults in config.Retention, documented in docs/ops/security.md):
 //   - visitor logs and their photos are deleted;
 //   - clock-in selfies are deleted (object) and their key cleared;
 //   - attendance and checkpoint-scan GPS positions are cleared;

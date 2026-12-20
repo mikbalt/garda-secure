@@ -24,7 +24,7 @@ Set up one Macbook before step 0.
 3. Run `make env SERVER_HOST=localhost`.
 4. Edit `infra/.env`:
    - Set `COMPOSE_FILE` to include `docker-compose.local.yml` (macOS recipe,
-     runbook §1).
+     docs/ops/install.md).
    - Set `KEYCLOAK_REALMS=vendor,ded` (vendor plus at least one dedicated
      client realm).
    - Set `VENDOR_REALM=vendor`.
@@ -211,7 +211,7 @@ step 4 needs the same unrestricted `$VTOKEN` as step 2.
    step 3.4 and step 4.2 under `docs/rehearsal-taq-25.evidence/` for the
    record.
 3. Run `sh infra/scripts/client-rollback-check.sh` before any image rollback
-   that predates migration 017 (runbook §2, planned).
+   that predates migration 017 (docs/ops/releases.md step 0, planned).
 4. Run `cd infra && make down` to leave the host clean.
 
 Record any new gotcha in this doc and open a follow-up PR.

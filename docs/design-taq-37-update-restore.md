@@ -1,12 +1,12 @@
 # TAQ-37 design: starting an update or a restore from the web
 
 Status: **proposed**; nothing here is built. The choice is the owner's. Written against `init` at `a07317b`.
-Built already (D-099): the read-only *Settings → System status* page and the restore drills (runbook §5).
+Built already (D-099): the read-only *Settings → System status* page and the restore drills (docs/ops/backups.md).
 
 ## 1. Today
 
 - Update: `infra/scripts/deploy.sh vX.Y.Z`, by hand or by the CD workflow over SSH after a reviewer approves
-  (runbook §7). It dumps both databases, pulls the images and starts them. **Rollback is manual**: it prints the
+  (docs/ops/releases.md). It dumps both databases, pulls the images and starts them. **Rollback is manual**: it prints the
   steps.
 - Restore: `infra/scripts/restore-db.sh`, by hand, with a typed confirmation.
 - No container of the web path (nginx, web, API, worker) can run anything on the host.
@@ -66,7 +66,7 @@ alert recipients; off by default, enabled on the host.
 3. **If operators without SSH become real:** option 2 for **updates only**, after §2 is closed. Option 1 is enough
    where CD already reaches the server.
 4. **Never a restore button.** A restore is rare, destroys data, and needs a person to judge which dump and what is
-   lost. It stays on the server, with the drills of runbook §5 as practice.
+   lost. It stays on the server, with the drills of docs/ops/backups.md as practice.
 
 TAQ-37 asks for "trigger update and restore safely". Under this recommendation that part is answered with "from the
 server, not from the web"; if that is not acceptable, say which of the above to build.

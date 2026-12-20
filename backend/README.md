@@ -30,7 +30,7 @@ run in Docker. You need Go 1.26, Docker with the `docker compose` v2 plugin
 supported), `make`, `sh`, `openssl` and `jq`.
 
 1. **Infra and Keycloak.** Follow the *Local development* paragraph of
-   [docs/runbook.md](../docs/runbook.md) (lines 104-107): `make env`, two edits in
+   [Local stack](#local-stack) below: `make env`, two edits in
    `infra/.env`, `make up-infra`, `make keycloak-config`. The realms in
    `infra/keycloak/realms/` (`securepatrol-client1`, `securepatrol-client2`) are
    imported on Keycloak's first start. `make keycloak-config` also writes
@@ -68,10 +68,25 @@ go run ./cmd/securepatrol worker   # worker, in another shell (load .env there t
 
 Check it is up: `curl http://localhost:8080/ready` answers `{"status":"ready",...}`.
 
+## Local stack
+
+From `infra/` (moved from the operations runbook, TAQ-117):
+
+Local development (no TLS, Keycloak on :8081): `make env SERVER_HOST=localhost`,
+set `KEYCLOAK_PUBLIC_URL=http://localhost:8081/auth` and `KEYCLOAK_DEV_REDIRECTS=true`
+in `.env`, then `make up-infra` and `make keycloak-config` (allows the Vite dev server
+`http://localhost:5173` as redirect URI). Never set `KEYCLOAK_DEV_REDIRECTS` on a server.
+
+The **full** stack on one machine (`make up`) also works with `SERVER_HOST=localhost`, but
+`make preflight` refuses that name unless you run `PREFLIGHT_ALLOW_LOCALHOST=1 make up`
+(tablets and other PCs cannot reach `localhost`). On macOS Docker Desktop add
+`docker-compose.local.yml` to `COMPOSE_FILE` (no `/` bind mount for node-exporter, MinIO S3
+on :9002) and point `OFFSITE_BACKUP_REPO` at an existing local directory.
+
 ## Test users (manual)
 
 There is no seed script. Create the users by hand in the Keycloak admin console
-(the runbook's [§2](../docs/runbook.md#2-keycloak-users-roles-mfa) has the
+([docs/ops/keycloak.md](../docs/ops/keycloak.md) has the
 production version):
 
 1. Open `http://localhost:8081/auth/admin/`.
@@ -94,6 +109,15 @@ Guards (officers) are not Keycloak users: an `admin` creates them in the web app
 (*Guards*) and they unlock a tablet with a PIN. Tablets sign in with `device`
 accounts that an `admin` creates in the web app (*Tablet accounts*). A user without a `sites`
 attribute sees every site of the realm (D-042).
+
+## Signer internals
+
+Code-level notes on the signer (operator procedures: [docs/ops/signer.md](../docs/ops/signer.md); moved from the runbook, TAQ-117):
+
+* **Verify.** `repository.VerifyChain(site, pins, opts)` = chain break check + signature check
+  (`pins` = fingerprints held by the client; none = trust the first key).
+* **Upgrade path.** A TPM/HSM-sealed key can replace the file behind `LoadKeyFile` without
+  changing the data model.
 
 ## Test
 

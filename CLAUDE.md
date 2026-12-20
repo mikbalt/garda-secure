@@ -55,7 +55,7 @@ Web (from `web/`): `npm ci && npm run lint && npx tsc --noEmit && npm test && np
 e2e smoke (demo build + production CSP + axe): `npm run e2e` (locally
 `PW_CHANNEL=chrome` uses the installed Chrome instead of Playwright's).
 
-Infra for local dev (from `infra/`, see `docs/runbook.md` §1): `make env SERVER_HOST=localhost`,
+Infra for local dev (from `infra/`, see [backend/README.md](backend/README.md#local-stack)): `make env SERVER_HOST=localhost`,
 set `KEYCLOAK_PUBLIC_URL=http://localhost:8081/auth` and `KEYCLOAK_DEV_REDIRECTS=true`
 in `.env`, then `make up-infra` and `make keycloak-config`. Never set
 `KEYCLOAK_DEV_REDIRECTS` on a server.

@@ -27,7 +27,7 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Keycloak's JS adapter follows the Keycloak server upgrade (runbook §2).
+      # Keycloak's JS adapter follows the Keycloak server upgrade (docs/ops/keycloak.md).
       - dependency-name: "keycloak-js"
     groups:
       npm-minor:
@@ -103,7 +103,7 @@ updates:
       - dependency-name: "nginx"
         update-types: ["version-update:semver-minor"]
       # Every Keycloak update migrates its database one way: only with the
-      # procedure in docs/runbook.md §2 ("Upgrading Keycloak").
+      # procedure in docs/ops/keycloak.md ("Upgrading Keycloak").
       - dependency-name: "quay.io/keycloak/keycloak"
       - dependency-name: "keycloak/keycloak"
     groups:

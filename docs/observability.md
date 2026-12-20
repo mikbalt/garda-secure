@@ -636,7 +636,7 @@ entries/day x 90 days is under 100 MB even at 10 realms.
 
 ### 9.3 Add
 
-- Keep every observability UI on 127.0.0.1; access by SSH tunnel (runbook §8). Add to `ci-infra.yml`:
+- Keep every observability UI on 127.0.0.1; access by SSH tunnel (docs/ops/monitoring.md). Add to `ci-infra.yml`:
   render compose (`docker compose config`) and fail if any `ports:` of prometheus, alertmanager,
   grafana, exporters or signer lacks a `127.0.0.1:` prefix.
 - `/metrics` stays internal: keep the nginx 404s; add `location = /ready` body check unchanged (status
@@ -726,7 +726,7 @@ for critical, and a warning rule for the acknowledged case.
 
 ## Implementation order
 
-Each PR is independently useful and keeps CI green. Metric names are added to the runbook §8 contract
+Each PR is independently useful and keeps CI green. Metric names are added to the docs/ops/monitoring.md contract
 in the same PR (D-030).
 
 1. **Telemetry contract + metric hygiene** (backend, small). Backend accepts both beacon shapes (§6.3);

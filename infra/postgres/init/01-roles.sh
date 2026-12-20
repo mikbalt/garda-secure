@@ -8,7 +8,7 @@
 #  - POSTGRES_USER stays the superuser for admin/restore only.
 # Nobody else may connect to either database. Passwords are read into psql
 # variables (quoted by psql), never interpolated into SQL by the shell.
-# Existing volumes: see docs/runbook.md §1 "Database roles".
+# Existing volumes: see docs/ops/install.md "Database roles".
 set -eu
 
 # SP_RUNTIME_DB_PASSWORD / SP_SIGNER_DB_PASSWORD: D-071 role split (see below).

@@ -1,7 +1,7 @@
 # docker-compose.ops.yml — operations: monitoring/alerting and the off-site
 # backup. Included through COMPOSE_FILE in .env. Nothing here is reachable
 # from the LAN: Grafana/Prometheus/Alertmanager bind to 127.0.0.1 (use an SSH
-# tunnel), exporters are internal only. See docs/runbook.md §8 and §5.
+# tunnel), exporters are internal only. See docs/ops/monitoring.md / docs/ops/backups.md.
 
 x-logging: &logging
   driver: json-file
