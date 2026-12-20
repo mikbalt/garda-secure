@@ -29,10 +29,11 @@ const (
 )
 
 var (
-	// HTTPRequests counts API requests by Fiber route pattern (not raw path).
+	// HTTPRequests counts API requests by Fiber route pattern (not raw path);
+	// the probe routes are not counted (probeRoutes).
 	HTTPRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "sp_http_requests_total",
-		Help: "API requests by method, route pattern and final status code.",
+		Help: "API requests by method, route pattern and final status code; /health, /ready and /metrics are not counted.",
 	}, []string{"method", "route", "status"})
 
 	// HTTPDuration observes request latency by route pattern.
@@ -201,6 +202,10 @@ func registerRuntime(r prometheus.Registerer) {
 	}
 }
 
+// probeRoutes are polled by Docker, Prometheus and the blackbox exporter, not by
+// users; counting them would dilute the API SLO and the latency (D-162).
+var probeRoutes = map[string]bool{"/health": true, "/ready": true, "/metrics": true}
+
 // Fiber returns a middleware that records request count and latency per
 // route pattern. Mount it before the request logger so the status is final
 // (the logger renders handler errors).
@@ -218,6 +223,9 @@ func Fiber() fiber.Handler {
 		route := "unmatched"
 		if r := c.Route(); r != nil && r.Path != "" {
 			route = r.Path
+		}
+		if probeRoutes[route] {
+			return err
 		}
 		// c.Method() is a view into fasthttp's request buffer, which the next
 		// request on the connection overwrites; a label value must be a copy

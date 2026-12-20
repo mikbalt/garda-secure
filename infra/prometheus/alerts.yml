@@ -219,43 +219,41 @@ groups:
           runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#hostmemorylow
           summary: Less than 10 % memory available on the server
 
-  # SLOs (owner, 2026-12-19): API 99.5 % non-5xx over 30 d; SOS 99 % delivered
-  # within 60 s over 30 d. Multi-window burn rate (Google SRE workbook):
-  # 14.4x over 1h+5m pages, 6x over 6h+30m warns.
+  # SLOs (owner, 2026-12-19; D-156): API 99.5 % non-5xx over 30 d; SOS 99 % delivered
+  # within 60 s over 30 d. sp:slo_error_budget:ratio below is the only copy of the
+  # targets: the burn-rate alerts and the Overview dashboard read it.
+  # Multi-window burn rate (Google SRE workbook): 14.4x over 1h+5m pages,
+  # 6x over 6h+30m warns. Probe routes are never counted (metrics.Fiber, D-162).
+  # Prometheus 3 stores le="60" as "60.0".
   - name: securepatrol-slo
     rules:
-      - record: sp:http_requests:rate5m
-        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[5m]))
-      - record: sp:http_errors:rate5m
-        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[5m]))
+      # Budgets first: rules in a group run in order, so the alerts below see them.
+      - record: sp:slo_error_budget:ratio
+        expr: vector(0.005)
+        labels: {slo: api}
+      - record: sp:slo_error_budget:ratio
+        expr: vector(0.01)
+        labels: {slo: sos}
+      - record: sp:http_errors:ratio_rate5m
+        expr: sum(rate(sp_http_requests_total{status=~"5.."}[5m])) / sum(rate(sp_http_requests_total[5m]))
       - record: sp:sos_delivery_slow:ratio_rate5m
-        # Prometheus 3 stores le="60" as "60.0".
-        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m])))
-      - record: sp:http_requests:rate30m
-        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[30m]))
-      - record: sp:http_errors:rate30m
-        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[30m]))
+        expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m]))
+      - record: sp:http_errors:ratio_rate30m
+        expr: sum(rate(sp_http_requests_total{status=~"5.."}[30m])) / sum(rate(sp_http_requests_total[30m]))
       - record: sp:sos_delivery_slow:ratio_rate30m
-        # Prometheus 3 stores le="60" as "60.0".
-        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[30m])) / sum(rate(sp_sos_delivery_seconds_count[30m])))
-      - record: sp:http_requests:rate1h
-        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[1h]))
-      - record: sp:http_errors:rate1h
-        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[1h]))
+        expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[30m])) / sum(rate(sp_sos_delivery_seconds_count[30m]))
+      - record: sp:http_errors:ratio_rate1h
+        expr: sum(rate(sp_http_requests_total{status=~"5.."}[1h])) / sum(rate(sp_http_requests_total[1h]))
       - record: sp:sos_delivery_slow:ratio_rate1h
-        # Prometheus 3 stores le="60" as "60.0".
-        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[1h])) / sum(rate(sp_sos_delivery_seconds_count[1h])))
-      - record: sp:http_requests:rate6h
-        expr: sum by (realm) (rate(sp_http_requests_total{route!~"/health|/ready|/metrics"}[6h]))
-      - record: sp:http_errors:rate6h
-        expr: sum by (realm) (rate(sp_http_requests_total{status=~"5..",route!~"/health|/ready|/metrics"}[6h]))
+        expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[1h])) / sum(rate(sp_sos_delivery_seconds_count[1h]))
+      - record: sp:http_errors:ratio_rate6h
+        expr: sum(rate(sp_http_requests_total{status=~"5.."}[6h])) / sum(rate(sp_http_requests_total[6h]))
       - record: sp:sos_delivery_slow:ratio_rate6h
-        # Prometheus 3 stores le="60" as "60.0".
-        expr: 1 - (sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[6h])) / sum(rate(sp_sos_delivery_seconds_count[6h])))
+        expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[6h])) / sum(rate(sp_sos_delivery_seconds_count[6h]))
       - alert: APIAvailabilityBurnRate
         expr: |
-          sp:http_errors:rate1h / sp:http_requests:rate1h > 14.4 * 0.005
-            and sp:http_errors:rate5m / sp:http_requests:rate5m > 14.4 * 0.005
+          sp:http_errors:ratio_rate1h > 14.4 * scalar(sp:slo_error_budget:ratio{slo="api"})
+            and sp:http_errors:ratio_rate5m > 14.4 * scalar(sp:slo_error_budget:ratio{slo="api"})
         for: 2m
         labels: {severity: critical}
         annotations:
@@ -264,8 +262,8 @@ groups:
           description: Check the API log and the Overview dashboard (5xx ratio, SLO error budget).
       - alert: APIAvailabilityBurnRate
         expr: |
-          sp:http_errors:rate6h / sp:http_requests:rate6h > 6 * 0.005
-            and sp:http_errors:rate30m / sp:http_requests:rate30m > 6 * 0.005
+          sp:http_errors:ratio_rate6h > 6 * scalar(sp:slo_error_budget:ratio{slo="api"})
+            and sp:http_errors:ratio_rate30m > 6 * scalar(sp:slo_error_budget:ratio{slo="api"})
         for: 15m
         labels: {severity: warning}
         annotations:
@@ -273,8 +271,8 @@ groups:
           summary: API 5xx rate burns the 30-day error budget 6x too fast (gone in ~5 days)
       - alert: SOSDeliveryBurnRate
         expr: |
-          sp:sos_delivery_slow:ratio_rate1h > 14.4 * 0.01
-            and sp:sos_delivery_slow:ratio_rate5m > 14.4 * 0.01
+          sp:sos_delivery_slow:ratio_rate1h > 14.4 * scalar(sp:slo_error_budget:ratio{slo="sos"})
+            and sp:sos_delivery_slow:ratio_rate5m > 14.4 * scalar(sp:slo_error_budget:ratio{slo="sos"})
         for: 2m
         labels: {severity: critical}
         annotations:
@@ -283,8 +281,8 @@ groups:
           description: Check the notification worker, SMTP/WhatsApp and the sos queue depth.
       - alert: SOSDeliveryBurnRate
         expr: |
-          sp:sos_delivery_slow:ratio_rate6h > 6 * 0.01
-            and sp:sos_delivery_slow:ratio_rate30m > 6 * 0.01
+          sp:sos_delivery_slow:ratio_rate6h > 6 * scalar(sp:slo_error_budget:ratio{slo="sos"})
+            and sp:sos_delivery_slow:ratio_rate30m > 6 * scalar(sp:slo_error_budget:ratio{slo="sos"})
         for: 15m
         labels: {severity: warning}
         annotations:

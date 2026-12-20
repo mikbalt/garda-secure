@@ -3,6 +3,20 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: probes no longer count as API traffic (TAQ-107, D-162)
+
+- The API no longer records `/health`, `/ready` and `/metrics` in its request metrics. Docker, Prometheus and the
+  blackbox exporter call them every 15 s, so they are not user traffic.
+- *Overview → API*: Requests per second, Latency p50/p95/p99, 5xx ratio and Slowest routes now show user traffic
+  only. Expect fewer requests per second, and on a quiet server higher latency percentiles, because fast probe
+  answers no longer pull them down. `APILatencyHigh` can now fire where it did not before. It measures what users see.
+- A failing `/health` (503) no longer shows in the 5xx ratio. `APIDown` and `PublicEndpointDown` still report it.
+- *SLO error budget (30 d)*: for up to 30 days after the deploy, the API panel still includes the probe requests
+  recorded before the deploy (Prometheus keeps 30 days). During the first 6 hours the burn-rate alerts do too. Both
+  settle on their own; nothing to do.
+- If you built your own Grafana panels or alerts on `sp:http_requests:rate*` or `sp:http_errors:rate*`, switch them
+  to `sp:http_errors:ratio_rate*`. The SLO targets are now the `sp:slo_error_budget:ratio` series.
+
 ## Next release: the backend owns its default settings (TAQ-106, D-152)
 
 - `infra/.env.example` now lists backend tunables (rate limits, retention, token lifetimes, pool
