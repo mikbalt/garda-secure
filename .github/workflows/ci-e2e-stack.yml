@@ -53,8 +53,8 @@ jobs:
           make certs
           make preflight
 
-      - name: Build images (api/worker, web, backup-offsite)
-        run: docker compose build api web backup-offsite
+      - name: Build images (every service with a build: section)
+        run: docker compose build
 
       - name: backup-offsite image ships licences and the source notice, and no mc (D-107)
         run: |
@@ -91,11 +91,8 @@ jobs:
               | awk -F: '$1=="P"{p=$2} $1=="L" && /GPL/{print p": "substr($0,3)}'
           done
 
-      - name: Create the signer key (install-time step, D-071)
-        run: sh scripts/signer-key.sh
-
-      - name: Start the stack (docker compose up --wait)
-        run: docker compose up -d --wait --wait-timeout 900
+      - name: Start the stack like an operator (signer key, up --wait, keycloak-config)
+        run: make up UP_WAIT_TIMEOUT=900
 
       - name: Signer signs a head and the runtime role cannot touch the chain (D-071)
         run: |
@@ -134,10 +131,8 @@ jobs:
             echo "runtime role can disable chain triggers" >&2; exit 1
           fi
 
-      - name: Configure Keycloak (redirect URIs, OTP flow) — idempotent, run twice
-        run: |
-          sh scripts/keycloak-config.sh
-          sh scripts/keycloak-config.sh
+      - name: Configure Keycloak again (make up ran it once) — idempotent
+        run: sh scripts/keycloak-config.sh
 
       - name: Keycloak 26 — version, health/metrics only on the unpublished management port
         run: |

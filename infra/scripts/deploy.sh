@@ -66,11 +66,8 @@ if [ "${SKIP_PRE_DEPLOY_BACKUP:-0}" != 1 ]; then
   sh scripts/backup-db.sh "pre-$version-from-$previous"
 fi
 
-info "signer key (created once, on its own volume)"
-(cd "$INFRA_DIR" && sh scripts/signer-key.sh)
-
 info "starting $version"
-if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 600; then
+if ! sh scripts/up.sh --no-keycloak; then
   compose ps -a || true
   echo
   echo "DEPLOY FAILED. To roll back, follow docs/runbook.md §7 (read it in THIS checkout):" >&2
