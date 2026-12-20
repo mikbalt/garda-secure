@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-162. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-163. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -156,7 +156,7 @@ The next free number is D-162. Numbers never used for a decision: D-139. After a
 | [D-141](D-141-client-users-are-read-only-on-the-server-and-may-download.md) | Client users are read-only on the server, and may download the proof pack (TAQ-26, TAQ-27) | Accepted | 2026-12-16 | amends [D-074](D-074-signed-monthly-proof-pack-taq-20.md), [D-134](D-134-recap-seal-recap-runs-snapshot-payroll-close-chain-kind-taq.md) |
 | [D-142](D-142-overview-of-all-visible-sites-one-live-query-no-cache.md) | Overview of all visible sites: one live query, no cache, vendor staff only (TAQ-31) | Accepted | 2026-12-16 |  |
 | [D-143](D-143-client-users-download-the-proof-pack-with-a-plain-status.md) | Client users download the proof pack, with a plain status banner and without flag totals (TAQ-27) | Accepted | 2026-12-16 | amends [D-074](D-074-signed-monthly-proof-pack-taq-20.md) |
-| [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) | The tablet health beacon is accepted in both shapes for one release (observability PR 1) | Accepted | 2026-12-19 | amends [D-049](D-049-tablet-health-beacon-incident-gps.md) |
+| [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) | The tablet health beacon is accepted in both shapes for one release (observability PR 1) | Accepted | 2026-12-19 | amends [D-049](D-049-tablet-health-beacon-incident-gps.md); amended by [D-162](D-162-the-realm-outbox-gauge-is-set-by-the-device-health-job-amends-d-144.md) |
 | [D-145](D-145-realm-in-the-alert-subject-grafana-operator-only-tenancy.md) | Realm in the alert subject, Grafana operator-only, tenancy problems as an in-app ops event (observability PR 4) | Accepted | 2026-12-19 | amends [D-097](D-097-client-companies-schema-vendor-realm-grouping-of-sites-taq.md) |
 | [D-146](D-146-log-hygiene-client-ip-only-on-401-403-429-lines-10-x-50-mb.md) | Log hygiene: client IP only on 401/403/429 lines, 10 x 50 MB app log cap (~16 days), audit write failures counted | Accepted | 2026-12-19 |  |
 | [D-147](D-147-payroll-rule-kinds-the-recap-never-applied-are-removed.md) | Payroll rule kinds the recap never applied are removed: `overtime_weekly`, `holiday_multiplier` (TAQ-81) | Accepted | 2026-12-19 | amends [D-133](D-133-payroll-rule-storage-per-client-rows-with-scope-precedence.md) |
@@ -174,3 +174,4 @@ The next free number is D-162. Numbers never used for a decision: D-139. After a
 | [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md) | Web API resources: the lint as built, resource tests and key rule K4 (amends D-158) | Accepted | 2026-12-20 | amends [D-158](D-158-web-api-calls-and-query-keys-live-in-src-api-resources.md); amended by [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md), [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) |
 | [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md) | The attendance history key records the id kind (amends D-159) | Accepted | 2026-12-20 | amends [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md); amended by [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) |
 | [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) | Web API resources complete: the lint allowlist is gone, K4 clarified (amends D-159, D-160) | Accepted | 2026-12-20 | amends [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md), [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md) |
+| [D-162](D-162-the-realm-outbox-gauge-is-set-by-the-device-health-job-amends-d-144.md) | The realm outbox gauge is set by the device_health job (amends D-144) | Accepted | 2026-12-20 | amends [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) |

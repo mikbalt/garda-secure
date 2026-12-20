@@ -3,6 +3,7 @@
 package integration
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -23,13 +24,32 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 		"private_ca": true, "errors": []string{"sync: timeout"}, "sent_at": rfc(time.Now()),
 	}
 	beacons := func() float64 { return metricValue(metrics.DeviceBeacons.WithLabelValues(realm4)) }
-	pendingSum := func() float64 { return metricValue(metrics.DeviceOutboxPendingSum.WithLabelValues(realm4)) }
+	// The device_health job sets the gauge per realm and drops a realm without active tablets.
+	pendingSum := func() map[string]float64 {
+		if err := e.sched.CheckDeviceHealth(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		ch := make(chan prometheus.Metric, 64)
+		metrics.DeviceOutboxPendingSum.Collect(ch)
+		close(ch)
+		out := map[string]float64{}
+		for m := range ch {
+			var d dto.Metric
+			_ = m.Write(&d)
+			out[d.GetLabel()[0].GetValue()] = d.GetGauge().GetValue()
+		}
+		return out
+	}
+	metrics.DeviceOutboxPendingSum.WithLabelValues("gone-realm").Set(5)
 	beaconsBefore := beacons()
 	e.expect(e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon), 204, "telemetry")
 	if n := beacons() - beaconsBefore; n != 1 {
 		t.Fatalf("sp_device_beacons_total{realm} += %v, want 1", n)
 	}
 	pendingAfterFirst := pendingSum()
+	if _, ok := pendingAfterFirst["gone-realm"]; ok {
+		t.Fatal("sp_device_outbox_pending_sum kept a realm without active tablets")
+	}
 	if r := e.do("POST", "/api/v1/device/telemetry", f.tablet, "", beacon); r.status != 429 {
 		t.Fatalf("second beacon within a minute: %d %s", r.status, r.raw)
 	}
@@ -65,7 +85,7 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 	if n := beacons() - beaconsBefore; n != 2 {
 		t.Fatalf("sp_device_beacons_total{realm} += %v after two stored beacons, want 2", n)
 	}
-	if d := pendingSum() - pendingAfterFirst; d != -1 {
+	if d := pendingSum()[realm4] - pendingAfterFirst[realm4]; d != -1 {
 		t.Fatalf("sp_device_outbox_pending_sum{realm} moved by %v, want -1", d)
 	}
 	var stored map[string]any

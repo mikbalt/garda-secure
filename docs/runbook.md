@@ -1605,9 +1605,10 @@ Metric contract with the backend (alert rules and dashboards depend on it):
   `sp_http_request_duration_seconds{method,route}` (route = route pattern),
   `sp_audit_write_failures_total` (audit_log rows that could not be written; the request still succeeded),
   `sp_tenancy_errors` (client company data that does not fit the realm settings, §2),
-  `sp_device_outbox_pending_sum{realm}`, `sp_device_beacons_total{realm}` (realm = the site's realm),
+  `sp_device_beacons_total{realm}` (realm = the device's realm),
   `sp_device_beacon_legacy_fields_total{field=sos_pending|outbox_paused|pin_failures|errors}` (D-144).
-- Worker: `sp_notifications_total{channel,event,result=sent|retry|failed}`,
+- Worker: `sp_device_outbox_pending_sum{realm}` (`device_health` job, every 5 min, D-162),
+  `sp_notifications_total{channel,event,result=sent|retry|failed}`,
   `sp_notification_queue_depth{lane=sos|normal}`, `sp_notifications_failed_total{event}`,
   `sp_sos_unacknowledged`, `sp_sos_delivery_seconds{channel}` (SOS raised -> delivery sent),
   `sp_worker_heartbeat_timestamp_seconds`,
@@ -1746,7 +1747,7 @@ stored before this change are encrypted by the retention job. **Changing
 Tablets send a health beacon (`POST /device/telemetry`, ≤ 1/min) — app version,
 outbox backlog, SOS pending, clock offset, recent errors. The web *Devices* page
 shows the latest one; Prometheus gets `sp_device_outbox_pending_sum{realm}` (backlog of the
-realm's active tablets) and `sp_device_beacons_total{realm}` from the API; per-tablet detail is
+realm's active tablets, from the worker's 5-minute `device_health` job) and `sp_device_beacons_total{realm}` from the API; per-tablet detail is
 on the *Devices* page, not in Prometheus. Each beacon logs one `device beacon` info line (counts only). Until the fleet runs an app
 that sends the documented shape (D-144), legacy fields are accepted and counted in
 `sp_device_beacon_legacy_fields_total{field}`; the API logs one WARN per field per process. A tablet whose beacon is old or whose outbox keeps growing is offline or
