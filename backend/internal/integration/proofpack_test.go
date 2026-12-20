@@ -47,20 +47,13 @@ func (m *memStore) Exists(_ context.Context, _, key string) (bool, error) {
 	return ok, nil
 }
 
-func (m *memStore) PutNew(_ context.Context, _, key string, data []byte, status, unpinned string) error {
+func (m *memStore) PutBytes(_ context.Context, _, key string, data []byte, o storage.PutOptions) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if _, ok := m.objs[key]; ok {
+	if _, ok := m.objs[key]; ok && o.WriteOnce {
 		return storage.ErrExists
 	}
-	m.objs[key], m.status[key], m.warned[key] = data, status, unpinned
-	return nil
-}
-
-func (m *memStore) Put(_ context.Context, _, key string, data []byte, status, unpinned string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.objs[key], m.status[key], m.warned[key] = data, status, unpinned
+	m.objs[key], m.status[key], m.warned[key] = data, o.Meta[proofpack.MetaStatus], o.Meta[proofpack.MetaUnpinned]
 	return nil
 }
 

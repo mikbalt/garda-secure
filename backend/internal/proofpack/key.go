@@ -15,3 +15,11 @@ func KeyFinal(siteID, month string) string {
 func KeyOpen(siteID, month string) string {
 	return fmt.Sprintf("proof-packs/%s/%s.open.pdf", siteID, month)
 }
+
+// Object metadata the kept packs carry (canonical header form, ASCII):
+// MetaStatus holds the pack's status, MetaUnpinned the unpinned new keys the
+// pack warns about (bounded, omitted when there are none).
+const (
+	MetaStatus   = "Proofpack-Status"
+	MetaUnpinned = "Proofpack-Unpinned-Keys"
+)
