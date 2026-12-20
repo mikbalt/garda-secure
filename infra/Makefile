@@ -55,15 +55,7 @@ preflight:
 # Local builds (VERSION=dev) build the images; a server deployed from CI images
 # (scripts/deploy.sh pins VERSION/IMAGE_REPO in .env) never rebuilds them.
 up: preflight
-	@if grep -q '^VERSION=dev$$' .env; then \
-	  $(COMPOSE) build api web backup-offsite && \
-	  sh scripts/signer-key.sh && \
-	  $(COMPOSE) up -d --remove-orphans --wait --wait-timeout 600; \
-	else \
-	  sh scripts/signer-key.sh && \
-	  $(COMPOSE) up -d --no-build --remove-orphans --wait --wait-timeout 600; \
-	fi
-	sh scripts/keycloak-config.sh
+	sh scripts/up.sh $$(grep -q '^VERSION=dev$$' .env && echo --build)
 
 up-infra:
 	@test -f .env || (echo "missing infra/.env — run: make env SERVER_HOST=localhost" && exit 1)
@@ -106,7 +98,7 @@ ps:
 	$(COMPOSE) ps
 
 build:
-	$(COMPOSE) build api web backup-offsite
+	$(COMPOSE) build
 
 restart:
 	$(COMPOSE) restart api notification-worker web
