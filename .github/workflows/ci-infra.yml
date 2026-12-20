@@ -172,9 +172,16 @@ jobs:
           persist-credentials: false
       - name: Parse realm JSON
         run: for f in keycloak/realm-template.json keycloak/realms/*.json; do jq empty "$f"; done
-      - name: Realm clients match the Keycloak 26 token contract (D-032)
+      - name: Shipped realms are the template with only realm/displayName changed (TAQ-110)
         run: |
-          for f in keycloak/realm-template.json keycloak/realms/*.json; do
+          t=$(jq -S 'del(.realm, .displayName)' keycloak/realm-template.json)
+          for f in keycloak/realms/*.json; do
+            [ "$(jq -S 'del(.realm, .displayName)' "$f")" = "$t" ] || { echo "$f drifted from realm-template.json" >&2; exit 1; }
+          done
+      - name: Realm clients match the Keycloak 26 token contract (D-032)
+        # The shipped realms are proven equal to the template in the step above.
+        run: |
+          for f in keycloak/realm-template.json; do
             echo "$f"
             jq -e '
               def client($id): first(.clients[] | select(.clientId == $id));
@@ -235,6 +242,7 @@ jobs:
             -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
             -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
             -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/web-security-headers.conf:ro" \
             -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
             -v /tmp/certs:/etc/nginx/certs:ro \
             nginx:1.30-alpine nginx -t

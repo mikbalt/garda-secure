@@ -300,6 +300,8 @@ services:
     volumes: !override
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
+      # The SPA headers live in web/ (one CSP for the web container and the edge).
+      - ../web/nginx-security-headers.conf:/etc/nginx/web-security-headers.conf:ro
       - ./nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       # ACME http-01 challenge files written by scripts/acme.sh (runbook §6).
