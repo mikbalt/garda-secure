@@ -7,7 +7,7 @@ PC to trust that one `ca.pem`. See [D-125](decisions/D-125-public-cert-path-priv
 why.
 
 For a public ACME certificate instead, see
-[docs/runbook.md](runbook.md) §6.
+[docs/ops/certificates.md](ops/certificates.md).
 
 ## Generate `ca.crt`
 
@@ -72,7 +72,7 @@ true of `securepatrol-ca.crt`).
 
 ### Tablets (Android)
 
-See [docs/runbook.md](runbook.md) §3 and §6. In short: the release APK bundles
+See [docs/ops/tablets.md](ops/tablets.md) and [docs/ops/certificates.md](ops/certificates.md). In short: the release APK bundles
 the CA (`mobile/assets/certs/securepatrol-ca.crt`), so a user-installed
 certificate is not needed.
 

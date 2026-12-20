@@ -2,7 +2,7 @@
 
 Untuk pemilik proyek. Isinya: apa yang perlu dicek rutin, cara menangani Pull
 Request (PR) otomatis dari Dependabot, dan cara melanjutkan pekerjaan bersama
-Claude atau developer lain. Detail teknis server ada di [runbook](runbook.md).
+Claude atau developer lain. Detail teknis server ada di [runbook](ops/README.md).
 
 ## Peta repo dalam 1 menit
 
@@ -12,7 +12,7 @@ Claude atau developer lain. Detail teknis server ada di [runbook](runbook.md).
 | Kenapa sesuatu dibuat begitu | [docs/decisions/](decisions/README.md) — setiap keputusan bernomor D-xxx |
 | Aturan kerja untuk agent/developer | [CLAUDE.md](../CLAUDE.md) |
 | Fitur dan kebutuhan produk | [PRD](../SecurePatrol%20PRD-v3.md) |
-| Menjalankan dan merawat server | [runbook.md](runbook.md) |
+| Menjalankan dan merawat server | [ops/README.md](ops/README.md) |
 | Panduan sales (PDF/HTML) | [sales-guide/](sales-guide/) |
 
 Branch utama: **`init`**. Semua pekerjaan berakhir di sana.
@@ -25,7 +25,7 @@ Branch utama: **`init`**. Semua pekerjaan berakhir di sana.
    bagian (backend, web, mobile, actions, docker) setiap awal bulan, isinya hanya
    update kecil (minor/patch). Lihat aturan di bawah.
 3. **Server** (kalau sudah produksi): cek e-mail alert dari Alertmanager, status
-   backup di *Pengaturan → Cadangan data*, dan sisa disk (runbook §8).
+   backup di *Pengaturan → Cadangan data*, dan sisa disk (docs/ops/monitoring.md).
 
 ## Menangani PR Dependabot
 
@@ -40,7 +40,7 @@ Dependabot adalah bot GitHub yang mengusulkan versi baru library. Aturannya:
 Update **besar** (major) sengaja tidak diusulkan Dependabot karena sering merusak
 build. Itu dikerjakan terencana (lihat daftar di bawah). Keycloak juga tidak
 pernah lewat Dependabot: setiap update Keycloak memigrasi database login dan harus
-mengikuti runbook §2.
+mengikuti docs/ops/keycloak.md.
 
 ## Upgrade besar yang sudah direncanakan
 
@@ -59,7 +59,7 @@ selalu sebelum tanggal *end of life*-nya:
 | Redis | 8 | major berikutnya | Image `redis:8.6.10-alpine`; klien Go `go-redis/v9` v9.24.1 mendukung Redis 8 penuh (RESP2 default, no code change). Perintah yang dipakai (PING, BRPOP, SETNX, Pipeline) tidak berubah |
 | Grafana | 13.4 | major berikutnya | Image `grafana/grafana:13.4.0`. Panel dashboard di `infra/grafana/dashboards/*.json` hanya pakai `timeseries`, `stat`, `row` (bukan Angular `graph/singlestat/worldmap`), jadi tidak terkena pencabutan plugin Angular di v13. Datasource provisioning (`prometheus` + `alertmanager` dengan `implementation: prometheus`) tidak berubah |
 | Go | 1.26 | rilis berikutnya saat 1.26 habis dukungan | Kebijakan D-031 |
-| Keycloak | 26.8 | patch 26.x berikutnya | Hanya lewat runbook §2 (backup → deploy → `make keycloak-smoke`) |
+| Keycloak | 26.8 | patch 26.x berikutnya | Hanya lewat docs/ops/keycloak.md (backup → deploy → `make keycloak-smoke`) |
 
 ## Melanjutkan pekerjaan dengan Claude
 
@@ -77,5 +77,5 @@ keputusan, lalu push ke `init`.
 | Gejala | Penyebab biasa | Solusi |
 |---|---|---|
 | `npm ci` gagal *EPERM … esbuild.exe* | Masih ada `vite`/`npm run dev`/preview yang berjalan dan mengunci file | Tutup terminal yang menjalankannya (atau Task Manager → `node.exe`), lalu `cd web && npm ci` |
-| Web di browser tidak bisa sampai ke beranda | Sisa login lama di browser | Buka `https://<server>/?reset` (runbook §11) |
+| Web di browser tidak bisa sampai ke beranda | Sisa login lama di browser | Buka `https://<server>/?reset` (docs/ops/troubleshooting.md) |
 | Banyak folder di `.claude/worktrees/` | Sisa kerja agent paralel | Aman dihapus jika branch-nya sudah di-merge: `git worktree prune` |

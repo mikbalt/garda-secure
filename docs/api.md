@@ -593,7 +593,7 @@ data: {"state":"applied","target":"v1.4.0"}
 ## Push notifications
 
 Browser push (Web Push, RFC 8030/8291/8292 with VAPID) for dashboard users and
-Firebase Cloud Messaging (HTTP v1) for tablets. Both are optional (runbook
+Firebase Cloud Messaging (HTTP v1) for tablets. Both are optional (docs/ops/notifications.md,
 *Push notifications*). Push deliveries go through the same outbox as e-mail
 and WhatsApp (`notification_log`, channels `webpush` — recipient = subscription
 id — and `fcm` — recipient = FCM token; SOS lane for `sos`,

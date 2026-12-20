@@ -13,7 +13,7 @@ amended_by: []
   (build tag `smoke`, so the normal unit run never touches it). It drives the registered `email` and `whatsapp` channels
   and `settings.Channels` against a real SMTP server and the Meta WhatsApp Cloud API. Each half runs only when its own
   secrets are set (`SMTP_SMOKE_*`, `WA_SMOKE_*`); without them it is skipped and the job passes. No new config path,
-  provider or dependency. docs/runbook.md section 4 links the live checklist.
+  provider or dependency. docs/ops/notifications.md links the live checklist.
 - **Context.** The delivery pipeline (outbox, SOS lane, retries, SMTP and WhatsApp Cloud API, the SOS, missed-SLA and
   monthly-recap triggers) already shipped under D-026 to D-030 and D-051; TAQ-7 only lacked a run against real
   providers. D-131 sends the daily anchor through this pipeline.

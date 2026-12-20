@@ -3,7 +3,7 @@
 Untuk orang yang menjalankan server GARDA sehari-hari. Bukan developer. Ditulis
 supaya tetap berguna jam 11 malam ketika ada yang rusak.
 
-Detail teknis mendalam ada di [runbook operasi](runbook.md) — panduan ini
+Detail teknis mendalam ada di [runbook operasi](ops/README.md) — panduan ini
 menunjuk ke halaman yang tepat dan menjelaskan, dengan kata-kata biasa, apa yang
 Anda cari. Versi bahasa Inggris: [operator-guide.md](operator-guide.md).
 
@@ -17,7 +17,7 @@ System status*. Halaman ini memberi tahu:
 - Apakah salinan off-site sudah berjalan dan kapan.
 - Apakah pengecekan integritas off-site bulanan lulus.
 
-Anda butuh peran `platform-admin` untuk melihatnya ([runbook §2](runbook.md#2-keycloak-users-roles-mfa)).
+Anda butuh peran `platform-admin` untuk melihatnya ([Keycloak](ops/keycloak.md#the-operator-role-platform-admin)).
 
 **Tampilan lebih dalam (Grafana).** Di server, Grafana ada di
 `http://127.0.0.1:3001`. Ia terikat ke localhost, jadi dari laptop buka SSH
@@ -41,7 +41,7 @@ alert merah di atas. Kalau salah satunya tidak beres, lihat §6 di bawah.
 juga mengirim e-mail ke Anda saat ada yang rusak. Alert kritis diulang tiap
 jam sampai masalah teratasi. Arti tiap alert dan apa yang dicek pertama:
 [katalog alert](alerts.md) (bahasa Inggris). Nama metrik:
-[runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1).
+[Monitoring](ops/monitoring.md).
 
 ## 2. Cadangan (backup) — apa yang berjalan, di mana filenya
 
@@ -63,7 +63,7 @@ permintaan (peran `platform-admin`).
 catatan absensi dan insiden — beberapa ratus MB untuk vendor kecil. Bucket
 foto biasanya angka terbesar; ia terus tumbuh sampai pekerjaan retensi
 menghapus bukti lama (lihat
-[runbook §10 *Data retention*](runbook.md#10-security-settings-audit-log-and-limits-be-s)).
+[*Data retention*](ops/security.md#data-retention-and-personal-data-be-s9-uu-pdp-272022)).
 
 **Yang perlu diperhatikan.** *Settings → System status* menulis "Up to date"
 kalau dump harian dan salinan off-site keduanya berjalan dalam 26 jam
@@ -72,7 +72,7 @@ certificates* di Grafana memberi tahu job mana yang gagal; lalu ikuti §6 di
 bawah.
 
 Detail lengkap — tata letak tabel, enkripsi saat disimpan, LUKS, isi dalam
-restic: [runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6).
+restic: [Backups](ops/backups.md).
 
 ## 3. Latihan restore — jalankan sebulan sekali
 
@@ -100,7 +100,7 @@ Catat tanggal, nama file dump dan hasilnya di log operasi Anda.
 **Latihan pemulihan bencana penuh.** Berbeda dan lebih berat: install di
 mesin cadangan dari nol, restore semuanya, jalankan stack, login. Lakukan
 **sekali per kuartal** dan sebelum go-live. Langkah per langkah:
-[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery--4-h).
+[*Full restore drill*](ops/backups.md#full-restore-drill-disaster-recovery--4-h).
 Target: layanan kembali dalam 4 jam; paling banyak satu hari data hilang.
 
 ## 4. Upgrade — aman vs butuh jendela perawatan
@@ -125,7 +125,7 @@ scripts/deploy.sh vX.Y.Z   # atau commit id penuh
 
 Script ini membuat backup kedua database lebih dulu dan mencetak perintah
 rollback kalau ada yang salah. Langkah lengkap, termasuk rollback:
-[runbook §7](runbook.md#7-releases-deploys-and-rollback-inf-c1c2c5-inf-m4).
+[Releases](ops/releases.md).
 
 Tombol *Apply update* di dalam aplikasi (TAQ-37 Part 2) sedang dibangun dan
 akan muncul di *Settings → System status* ketika rilis. Sampai itu terjadi,
@@ -160,23 +160,12 @@ operator:
 
 ## 6. Troubleshooting — 10 gejala teratas
 
-Tiap baris: yang Anda lihat → hal pertama yang dicek → kapan minta bantuan.
-
-| Gejala | Hal pertama yang dicek | Kapan eskalasi |
-|---|---|---|
-| **Stack tidak mau start setelah reboot** | `cd /opt/securepatrol/infra && docker compose ps` — ada container `Exit` atau `Restarting`? Lalu `make preflight`; ia mencetak setiap syarat yang gagal. | Kalau preflight hijau tapi tetap tidak naik: buka GitHub Issue dengan `docker compose logs <service>`. |
-| **Browser memperingatkan sertifikat** | CA server belum di-install di perangkat ini. Ikuti [docs/tls-ca.md](tls-ca.md) untuk Windows / macOS / Firefox. Di tablet, CA sudah di-bake ke APK — install ulang APK. | Kalau semua perangkat sudah percaya CA dan peringatan tetap muncul, leaf server kemungkinan sudah kadaluarsa: [runbook §6 *Rotate the leaf*](runbook.md#rotate-the-leaf-automatic-and-manual). |
-| **Tidak bisa login / "invalid redirect uri"** | Di server, `cd /opt/securepatrol/infra && make keycloak-config`. Ia menerapkan ulang setelan Keycloak dan biasanya memperbaikinya. | Kalau perintah itu gagal, lihat [runbook §11 *Troubleshooting*](runbook.md#11-troubleshooting). |
-| **Scan QR tablet gagal: `qr_invalid`, `qr_unsigned`, `qr_stale`** | Stiker checkpoint lama, dikopi, atau dicetak sebelum *Regenerate QR codes* terakhir. Cetak ulang lembar QR rute dari aplikasi web. | Tidak pernah — perbaikannya cetak ulang. |
-| **Backup harian terlewat (`ops_backup_failed` atau "Overdue" merah di System status)** | `cd /opt/securepatrol/infra && make logs` — lihat baris notification-worker untuk error `pg_dump`. Biasanya: disk MinIO penuh, atau `BACKUP_TIMEOUT` terlalu pendek. Kosongkan ruang, coba ulang dari *Settings → Backups → Back up now*. | Kalau dua malam berturut-turut terlewat, buka GitHub Issue. |
-| **Alert off-site backup** | `docker compose logs backup-offsite` — apakah disk ter-mount? `OFFSITE_BACKUP_REPO` terjangkau? Coba `make offsite-backup` manual. | Kalau disk off-site itu sendiri mati, ganti ke disk cadangan dan jalankan `make offsite-backup`. |
-| **Halaman lambat / 429 "rate limited"** | Di server, Grafana *Overview* → API request rate. Satu client berulah, atau `RATE_LIMIT_*` terlalu rendah untuk trafik nyata ([runbook §10](runbook.md#10-security-settings-audit-log-and-limits-be-s)). | Kalau semua halaman lambat: `docker stats` untuk tekanan memori, `df -h` untuk disk penuh. Lalu GitHub Issue. |
-| **Tidak ada notifikasi masuk (e-mail / WhatsApp)** | *Settings → Notification log* — ada baris dengan error? Aturan ada untuk site yang tepat? Worker `/health` (`:9091`) hijau di Grafana? | Kalau worker sehat dan log mencatat "sent" tapi email tidak sampai, provider SMTP/WhatsApp menolak — cek dashboard provider. |
-| **"Device pending" di tablet baru** | *Settings → Devices* → setujui perangkat. | Tidak pernah. |
-| **Sertifikat akan kadaluarsa (`CertificateExpiresSoon` alert, 21 hari lagi)** | Rotasi otomatis oleh systemd timer `garda-certs-renew.timer`. Cek: `sudo systemctl status garda-certs-renew.timer`. Kalau timer aktif dan sehat, tidak perlu lakukan apa-apa — ia memperbarui dalam jendela 21 hari. Dorongan manual kalau perlu: `make certs-renew`. | Kalau `nginx -t` gagal setelah renew, rollback: `make certs-restore-previous`. Pemulihan box terkunci: [runbook §6 *Recover a locked-out box*](runbook.md#recover-a-locked-out-box). |
-
-Daftar gejala yang lebih panjang — Keycloak, foto, tenancy, error tablet:
-[runbook §11](runbook.md#11-troubleshooting).
+Yang Anda lihat → hal pertama yang dicek → kapan minta bantuan: tabel gejala di
+[docs/ops/troubleshooting.md](ops/troubleshooting.md) (bahasa Inggris). Yang paling sering: stack
+tidak mau start setelah reboot, browser memperingatkan sertifikat, tidak bisa login / "invalid
+redirect uri", scan QR ditandai (`qr_invalid`, `qr_unsigned`, `qr_stale`), backup harian
+terlewat, alert off-site backup, halaman lambat / 429, tidak ada notifikasi, "device pending" di
+tablet baru, sertifikat akan kadaluarsa.
 
 ---
 

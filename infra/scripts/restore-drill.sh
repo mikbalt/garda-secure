@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore drill that touches nothing live (TAQ-37, docs/runbook.md §5): takes the
+# Restore drill that touches nothing live (TAQ-37, docs/ops/backups.md): takes the
 # newest database dumps out of the newest off-site snapshot, restores them into
 # a throwaway PostgreSQL container without a network, and prints the row counts
 # next to the live ones. Run it monthly on the server; needs the stack running.

@@ -4,7 +4,7 @@
 #   run            run one backup now          (make offsite-backup)
 #   check [subset] restic check, optional --read-data-subset (e.g. 10%)
 #   snapshots      list snapshots
-#   restore <snapshot> <target>   restore into a directory (see runbook §5)
+#   restore <snapshot> <target>   restore into a directory (see docs/ops/backups.md)
 #   restic ...     any restic command against the repository
 set -eu
 

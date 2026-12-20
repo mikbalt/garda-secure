@@ -23,7 +23,7 @@ Backend binaries (`backend/cmd/`, details in [backend/README.md](backend/README.
 | `garda-verify` | Anyone's PC, offline | Checks a chain export bundle without database, network or account (D-073) |
 
 Tablet push goes through Firebase Cloud Messaging: the server reads its key from
-`FCM_CREDENTIALS_FILE` (a compose secret; setup in [docs/runbook.md](docs/runbook.md),
+`FCM_CREDENTIALS_FILE` (a compose secret; setup in [docs/ops/notifications.md](docs/ops/notifications.md#enabling-push-fcm),
 *Enabling push (FCM)*); browsers get Web Push (VAPID).
 
 ## Tenancy and roles

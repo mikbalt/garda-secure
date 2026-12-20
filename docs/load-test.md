@@ -1,7 +1,7 @@
 # Load test: 2 sites, 10 guards (TAQ-13)
 
 Run 2026-11-23 on a fresh local stack (`make up`, `SERVER_HOST=localhost`, macOS Docker
-Desktop, 7.6 GB VM; see runbook "full stack on one machine"). Harness:
+Desktop, 7.6 GB VM; see backend/README.md "Local stack", "full stack on one machine"). Harness:
 [infra/loadtest/loadtest.py](../infra/loadtest/loadtest.py) (Python 3 standard library only).
 
 ## What was simulated

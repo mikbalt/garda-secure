@@ -61,7 +61,7 @@ Tablet, Night Desk design — lock / PIN, home and patrol running (see
 
 - **One-command install on a fresh Ubuntu server:** [`install.sh`](install.sh)
 - **Operations runbook** — install, TLS and Keycloak, backups and restore drill,
-  deploy and rollback, monitoring: [docs/runbook.md](docs/runbook.md)
+  deploy and rollback, monitoring: [docs/ops/README.md](docs/ops/README.md)
 - **Operator and maintenance guide** (non-dev, plain English / Bahasa Indonesia):
   [docs/operator-guide.md](docs/operator-guide.md) ([ID](docs/operator-guide.id.md))
 - **Bring the stack up by hand:** the `up` target in [infra/Makefile](infra/Makefile)
@@ -87,7 +87,7 @@ steps where they differ:
 - Web dashboard: [web/README.md](web/README.md)
 - Tablet app: [mobile/README.md](mobile/README.md)
 - Infra (local Docker stack): infra setup docs in progress; until then, the local
-  development paragraph of [docs/runbook.md](docs/runbook.md)
+  development paragraph of [backend/README.md](backend/README.md#local-stack)
 
 How the parts fit together: [ARCHITECTURE.md](ARCHITECTURE.md). Working rules for this
 repo: [CLAUDE.md](CLAUDE.md).

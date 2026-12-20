@@ -3,7 +3,7 @@
 For the person who runs the GARDA server day to day. Non-dev. Written so it works
 at 11 PM when something is broken.
 
-The deep technical detail lives in the [operations runbook](runbook.md) — this
+The deep technical detail lives in the [operations runbook](ops/README.md) — this
 guide points you to the right page and says, in plain words, what you are looking
 for. Indonesian version: [operator-guide.id.md](operator-guide.id.md).
 
@@ -17,7 +17,7 @@ status*. That page tells you:
 - Whether the off-site copy ran and when.
 - Whether the monthly off-site integrity check passed.
 
-You need the `platform-admin` role to see it ([runbook §2](runbook.md#2-keycloak-users-roles-mfa)).
+You need the `platform-admin` role to see it ([Keycloak](ops/keycloak.md#the-operator-role-platform-admin)).
 
 **Deeper view (Grafana).** On the server itself, Grafana is at
 `http://127.0.0.1:3001`. It is bound to localhost, so from your laptop open an
@@ -40,7 +40,7 @@ banner at the top. If any of those is wrong, see §6 below.
 **E-mail alerts.** If the installer set `ALERT_EMAIL_TO`, Alertmanager also
 e-mails you when something breaks. Critical alerts repeat every hour until the
 problem is fixed. What each alert means and what to check first:
-[alert catalogue](alerts.md). Metric names: [runbook §8](runbook.md#8-monitoring-inf-m1m2-be-o1).
+[alert catalogue](alerts.md). Metric names: [Monitoring](ops/monitoring.md).
 
 ## 2. Backups — what runs, where it lives
 
@@ -62,7 +62,7 @@ Kept **30 daily + 12 monthly**.
 guards, attendance records and incidents — a few hundred MB for a small vendor.
 The photos bucket is usually the biggest number; it keeps growing until the
 retention jobs delete old evidence (see
-[runbook §10 *Data retention*](runbook.md#10-security-settings-audit-log-and-limits-be-s)).
+[*Data retention*](ops/security.md#data-retention-and-personal-data-be-s9-uu-pdp-272022)).
 
 **What to watch.** *Settings → System status* says "Up to date" when both the
 daily dump and the off-site copy ran in the last 26 hours. If either shows
@@ -70,7 +70,7 @@ daily dump and the off-site copy ran in the last 26 hours. If either shows
 which job failed; then follow §6 below.
 
 Full detail — exact table layout, encryption at rest, LUKS, restic internals:
-[runbook §5](runbook.md#5-backups-and-restore-nfr-07-inf-b1b6).
+[Backups](ops/backups.md).
 
 ## 3. Restore drill — practise once a month
 
@@ -98,7 +98,7 @@ Write the date, the dump file names and the result in your operations log.
 **Full disaster recovery drill.** Different and heavier: install on a spare
 machine from scratch, restore everything, start the stack, log in. Do it
 **once per quarter** and before go-live. Step by step:
-[runbook §5 *Full restore drill*](runbook.md#full-restore-drill-disaster-recovery--4-h).
+[*Full restore drill*](ops/backups.md#full-restore-drill-disaster-recovery--4-h).
 Target: service back within 4 hours; at most one day of data lost.
 
 ## 4. Upgrades — safe vs maintenance window
@@ -123,7 +123,7 @@ scripts/deploy.sh vX.Y.Z   # or the full commit id
 
 The script backs up both databases first and prints the rollback commands if
 something goes wrong. Full steps, including rollback:
-[runbook §7](runbook.md#7-releases-deploys-and-rollback-inf-c1c2c5-inf-m4).
+[Releases](ops/releases.md).
 
 An in-app *Apply update* button (TAQ-37 Part 2) is being built and will appear
 in *Settings → System status* when it ships. Until then, *System status* is
@@ -157,23 +157,11 @@ See [SUPPORT.md](../SUPPORT.md) for the full policy. Operator-friendly summary:
 
 ## 6. Troubleshooting — the top 10 symptoms
 
-Each row: what you see → first thing to check → when to call for help.
-
-| Symptom | First thing to check | When to escalate |
-|---|---|---|
-| **Stack won't start after reboot** | `cd /opt/securepatrol/infra && docker compose ps` — any container with `Exit` or `Restarting`? Then `make preflight`; it prints every failing requirement. | If preflight is green but something still won't come up: open a GitHub Issue with `docker compose logs <service>`. |
-| **Browser warns about the certificate** | The server's CA is not installed on this device. Follow [docs/tls-ca.md](tls-ca.md) for Windows / macOS / Firefox. On tablets the CA is baked into the APK — reinstall the APK. | If every device trusts the CA and the warning is still there, the server leaf has probably expired: [runbook §6 *Rotate the leaf*](runbook.md#rotate-the-leaf-automatic-and-manual). |
-| **Can't sign in / "invalid redirect uri"** | On the server, `cd /opt/securepatrol/infra && make keycloak-config`. It re-applies the Keycloak settings and usually fixes it. | If the command fails, see [runbook §11 *Troubleshooting*](runbook.md#11-troubleshooting). |
-| **Tablet QR scan fails: `qr_invalid`, `qr_unsigned`, `qr_stale`** | The checkpoint sticker is old, copied, or printed before the last *Regenerate QR codes*. Reprint the route's QR sheet from the web app. | Never — the fix is a reprint. |
-| **Daily backup missed (`ops_backup_failed` or red "Overdue" on System status)** | `cd /opt/securepatrol/infra && make logs` — look at the notification-worker lines for the `pg_dump` error. Usually: MinIO disk full, or `BACKUP_TIMEOUT` too short. Free space, retry from *Settings → Backups → Back up now*. | If two consecutive nights miss, open a GitHub Issue. |
-| **Off-site backup alert** | `docker compose logs backup-offsite` — is the disk mounted? Is `OFFSITE_BACKUP_REPO` reachable? Try `make offsite-backup` manually. | If the off-site disk itself is dead, swap to the spare disk and run `make offsite-backup`. |
-| **Slow page load / 429 "rate limited"** | On the server, Grafana *Overview* → API request rate. One client misbehaving, or `RATE_LIMIT_*` too low for real traffic ([runbook §10](runbook.md#10-security-settings-audit-log-and-limits-be-s)). | If every page is slow: `docker stats` for memory pressure, `df -h` for full disk. Then GitHub Issue. |
-| **No notifications arriving (e-mail / WhatsApp)** | *Settings → Notification log* — any rows with errors? Rules exist for the right site? Is worker `/health` (`:9091`) green on Grafana? | If the worker is healthy and the log shows "sent" but mail never arrives, the SMTP or WhatsApp provider is rejecting — check the provider dashboard. |
-| **"Device pending" on a new tablet** | *Settings → Devices* → approve the device. | Never. |
-| **Certificate about to expire (`CertificateExpiresSoon` alert, 21 days out)** | Rotation is automated by the systemd timer `garda-certs-renew.timer`. Check it: `sudo systemctl status garda-certs-renew.timer`. If the timer is active and healthy, nothing to do — it renews inside the 21-day window. Manual push if needed: `make certs-renew`. | If `nginx -t` fails after renewal, roll back: `make certs-restore-previous`. Full lock-out recovery: [runbook §6 *Recover a locked-out box*](runbook.md#recover-a-locked-out-box). |
-
-Longer symptom list — Keycloak, photos, tenancy, tablet errors:
-[runbook §11](runbook.md#11-troubleshooting).
+What you see → first thing to check → when to call for help: the symptom table in
+[docs/ops/troubleshooting.md](ops/troubleshooting.md). The most common: stack won't start after
+reboot, browser certificate warning, can't sign in / "invalid redirect uri", QR scan flagged
+(`qr_invalid`, `qr_unsigned`, `qr_stale`), daily backup missed, off-site backup alert, slow page
+load / 429, no notifications, "device pending" on a new tablet, certificate about to expire.
 
 ---
 

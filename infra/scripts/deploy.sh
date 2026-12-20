@@ -11,7 +11,7 @@
 #   API_DIGEST / WEB_DIGEST / OFFSITE_DIGEST  sha256:… expected image digests
 #   GHCR_USER / GHCR_TOKEN                    short-lived registry login
 #   SKIP_PRE_DEPLOY_BACKUP=1                  (not recommended)
-# Rollback: docs/runbook.md §7.
+# Rollback: docs/ops/releases.md.
 set -eu
 . "$(dirname -- "$0")/lib.sh"
 
@@ -70,7 +70,7 @@ info "starting $version"
 if ! sh scripts/up.sh --no-keycloak; then
   compose ps -a || true
   echo
-  echo "DEPLOY FAILED. To roll back, follow docs/runbook.md §7 (read it in THIS checkout):" >&2
+  echo "DEPLOY FAILED. To roll back, follow docs/ops/releases.md (read it in THIS checkout):" >&2
   echo "  - same migrations in $previous and $version:" >&2
   echo "      git checkout --detach refs/tags/$previous && infra/scripts/deploy.sh $previous" >&2
   echo "  - $version added a migration: stop api and notification-worker, copy its *.down.sql out of" >&2

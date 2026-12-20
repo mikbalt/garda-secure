@@ -4,7 +4,7 @@ Status: **proposed**. Nothing here is decided or built; the choice is the owner'
 
 Words: **operator** = the project operator who would run GARDA for others. **Vendor** = the security company that buys
 it (one install). **Client** = the vendor's customer.
-The [runbook](runbook.md) says "operator" for whoever runs the server, today the vendor's own staff.
+The [runbook](ops/README.md) says "operator" for whoever runs the server, today the vendor's own staff.
 
 ## 1. Today
 
@@ -14,12 +14,12 @@ not a third-party cloud). Facts that shape every option:
 
 - [`install.sh`](../install.sh) sets up one stack per server (fixed ports 80, 443, 9443) and builds the images there.
   It does not upgrade or change the firewall. There is no release tag yet, so `deploy.sh` and the CD path are not
-  usable; an installed server is updated by hand, rebuilding from source (runbook §7, `VERSION=dev`).
+  usable; an installed server is updated by hand, rebuilding from source (docs/ops/releases.md, `VERSION=dev`).
 - The CD workflow deploys to **one** server (one `production` environment). Nothing manages several.
-- `platform-admin` and `.env` are install-wide: channels, backups and ops alerts (runbook §2).
-- Monitoring is per server, bound to localhost (runbook §8). There is no fleet view.
+- `platform-admin` and `.env` are install-wide: channels, backups and ops alerts (docs/ops/keycloak.md).
+- Monitoring is per server, bound to localhost (docs/ops/monitoring.md). There is no fleet view.
 - Backups: RPO 24 h, RTO 4 h. The off-site copy goes to a **mounted path**; getting it to another building is manual
-  (runbook §5, `infra/docker-compose.ops.yml`).
+  (docs/ops/backups.md, `infra/docker-compose.ops.yml`).
 - One node, no failover. The load test covers 2 sites and 10 guards on a local machine ([load-test.md](load-test.md)).
 - The product has no metering or billing.
 - The repository is public but **not open source**: [LICENSE](../LICENSE) reserves all rights, and using, deploying or
@@ -47,25 +47,24 @@ holder needs it too).
 **B.**
 - A release and pullable images ([TAQ-37 design](design-taq-37-update-restore.md) §2).
 - Agreed remote access (VPN or SSH key per vendor, removable by the vendor). The Keycloak admin console is limited to
-  `ADMIN_ALLOW_CIDRS` or an SSH tunnel (runbook §2).
+  `ADMIN_ALLOW_CIDRS` or an SSH tunnel (docs/ops/keycloak.md).
 - Per-vendor deploy target: today's CD takes one, so deploy by hand with `infra/scripts/deploy.sh`.
-- `ALERT_*` and ops-alert recipients pointing at the operator (runbook §4, §8). A server that is off sends nothing, so
+- `ALERT_*` and ops-alert recipients pointing at the operator (docs/ops/notifications.md / docs/ops/monitoring.md). A server that is off sends nothing, so
   an outside uptime check on `/ready` is also needed; the product has none.
 - **On the vendor's premises,** PRD NFR-01 and NFR-02 stay true. **In the vendor's cloud account** they do not: that
   variant needs the same PRD and sales wording change as C.
 - **Tamper evidence gets weaker** (also in C). The signer key is kept out of backups so that whoever holds the database
-  backups does not also hold the key (runbook §10). An operator with root reaches both. Independence then rests on
+  backups does not also hold the key (docs/ops/signer.md). An operator with root reaches both. Independence then rests on
   clients pinning the key fingerprint and on signed heads copied to storage the operator cannot change
   (`signer export`; automatic delivery, TAQ-22, is not built).
-- With client companies on, `PLATFORM_ADMIN_REALMS` must be exactly `VENDOR_REALM` or the API does not start (runbook
-  §2). The operator's `platform-admin` account then lives in the vendor's own realm and must be removed at the end. If it
+- With client companies on, `PLATFORM_ADMIN_REALMS` must be exactly `VENDOR_REALM` or the API does not start (docs/ops/client-companies.md). The operator's `platform-admin` account then lives in the vendor's own realm and must be removed at the end. If it
   also holds `admin`, `supervisor` or `hr` there, it sees every client (D-104).
 
 **C.** Everything in B, plus:
 - A PRD change (NFR-01, NFR-02) and new sales wording.
 - A public DNS name and certificate per vendor. `scripts/acme.sh` was tested against a test CA; the runbook records no
   run against Let's Encrypt itself (§6).
-- A cloud firewall (Docker bypasses `ufw`, runbook §1) and disk encryption set up by hand (runbook §5).
+- A cloud firewall (Docker bypasses `ufw`, docs/ops/install.md) and disk encryption set up by hand (docs/ops/backups.md).
 - Off-site storage in a second location for every server.
 - **Every site depends on its internet link.** Tablets queue records offline, but an SOS reaches the server only once
   the tablet has a connection. A premises server avoids this only for sites on its own network; remote sites need
@@ -115,7 +114,7 @@ visitor ID numbers and photos, and incident photos.
   answer compared with C?
 - Written processing agreement: instructions, sub-processors (hosting, mail, Meta; Google for tablet push, which
   carries guard and site names in readable form; Google, Mozilla, Apple and Microsoft for browser push, which see
-  metadata only, runbook §4), audit, return and deletion at the end.
+  metadata only, docs/ops/notifications.md), audit, return and deletion at the end.
 - Breach notice: we understand the law sets 3 x 24 hours, to the data subject and the authority (to be confirmed).
   When does the clock start, who notifies, and how fast must the processor tell the controller?
 - Are selfies or any other field "specific" (sensitive) data? Is an impact assessment or a data protection officer
@@ -123,7 +122,7 @@ visitor ID numbers and photos, and incident photos.
 - Where may data be stored? Rules for servers outside Indonesia, and any client or sector demand for local storage.
 - Must a hosting operator register as an electronic system operator (PSE)?
 - Status of the implementing regulation and supervisory authority at signing time.
-- Retention and requests from data subjects. Defaults are in runbook §10, but evidence photos and `audit_log` are
+- Retention and requests from data subjects. Defaults are in docs/ops/security.md, but evidence photos and `audit_log` are
   kept, off-site snapshots hold deleted data up to 12 months, and there is no function to erase one guard's data or to export
   everything held about one person. Is that acceptable?
 
@@ -132,21 +131,21 @@ visitor ID numbers and photos, and incident photos.
 Before:
 - [ ] Contract, written permission under `LICENSE`, processing agreement and support scope signed
 - [ ] Incident and breach procedure with contacts on both sides, fitted to the notice period (§5)
-- [ ] Server sized (runbook §1), disk encrypted, firewall: 80, 443, 9443 only; admin access by VPN or SSH
+- [ ] Server sized (docs/ops/install.md), disk encrypted, firewall: 80, 443, 9443 only; admin access by VPN or SSH
 - [ ] DNS name; install a pinned release; certificate and its renewal job
 - [ ] `.env` and signer key copy stored per vendor, apart from the server, holder as agreed (choice 5)
-- [ ] Key fingerprint given to the vendor and its clients on paper or in person; `CHAIN_KEY_PINS` set (runbook §10)
+- [ ] Key fingerprint given to the vendor and its clients on paper or in person; `CHAIN_KEY_PINS` set (docs/ops/signer.md)
 - [ ] `PLATFORM_ADMIN_REALMS` set (= `VENDOR_REALM` if used); named accounts with OTP, no shared ones
 - [ ] Master realm hardened: bootstrap admin removed, break-glass admin, automation client; `ADMIN_ALLOW_CIDRS`
-  limited (runbook §2)
-- [ ] Retention periods (`RETENTION_*`) agreed with the vendor and set (runbook §10)
-- [ ] SMTP and WhatsApp (whose accounts?), notification rules, live delivery test (runbook §4)
-- [ ] Off-site backup in another location; full restore drill passed (runbook §5)
+  limited (docs/ops/keycloak.md)
+- [ ] Retention periods (`RETENTION_*`) agreed with the vendor and set (docs/ops/security.md)
+- [ ] SMTP and WhatsApp (whose accounts?), notification rules, live delivery test (docs/ops/notifications.md)
+- [ ] Off-site backup in another location; full restore drill passed (docs/ops/backups.md)
 - [ ] Alerts and outside uptime check reach the operator; a test alert received
-- [ ] Tablet APK for this server, signing key safe, MDM (runbook §3)
+- [ ] Tablet APK for this server, signing key safe, MDM (docs/ops/tablets.md)
 
-Monthly: restore drill, alerts and disk, updates (runbook §7), staff access review. Quarterly: full restore drill.
-Daily until TAQ-22 exists, on a schedule you set up: `signer export` copied off the server (runbook §10).
+Monthly: restore drill, alerts and disk, updates (docs/ops/releases.md), staff access review. Quarterly: full restore drill.
+Daily until TAQ-22 exists, on a schedule you set up: `signer export` copied off the server (docs/ops/signer.md).
 
 End of contract: hand over data and proof packs, remove operator access, delete data and backups as agreed, record it.
 
@@ -173,5 +172,5 @@ None of these is decided here.
 | 2 | What written permission does a paying vendor get (the repository is proprietary, D-105)? | settle with a lawyer first, with the draft `LICENSE` and §5 |
 | 3 | Pricing structure (§3) | setup fee plus flat monthly per install |
 | 4 | Support level (§4) | business hours |
-| 5 | Who holds the offline signer key copy in a managed install? Runbook §10 keeps it from whoever holds the database backups, which in B is the vendor and the operator | a third party named in the contract; clients keep the fingerprint and exports |
+| 5 | Who holds the offline signer key copy in a managed install? docs/ops/signer.md keeps it from whoever holds the database backups, which in B is the vendor and the operator | a third party named in the contract; clients keep the fingerprint and exports |
 | 6 | Whose WhatsApp Business account? | the vendor's: its number and its recipients |

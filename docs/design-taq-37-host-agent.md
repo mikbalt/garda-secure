@@ -48,7 +48,7 @@ This note subsumes TAQ-70 (private image visibility + signing + release register
 ### 1.3 Migrations — up/down pair coverage
 
 Audited 5 recent migrations:
-- `017_client_orgs.up.sql` + `017_client_orgs.down.sql` — down is lossy (`DROP TABLE client_orgs`, `017_client_orgs.down.sql:1-5`), header says "Only the grouping of sites under client companies is lost. Read docs/runbook.md section 7 first".
+- `017_client_orgs.up.sql` + `017_client_orgs.down.sql` — down is lossy (`DROP TABLE client_orgs`, `017_client_orgs.down.sql:1-5`), header says "Only the grouping of sites under client companies is lost. Read docs/ops/releases.md first".
 - `018_sla_targets.{up,down}.sql` — both present.
 - `019_shift_no_overlap.{up,down}.sql` — both present.
 - `020_guard_sites.{up,down}.sql` — both present.
@@ -56,7 +56,7 @@ Audited 5 recent migrations:
 
 **Convention is already honoured** — every pushed migration ships a `.down.sql`. The contract is not yet machine-checked, though:
 - `ci-backend.yml:72-73` runs integration tests against embedded Postgres 16 (`go test -tags integration -count=1 ./internal/integration/`) but no step iterates `up → down → up` for each migration pair.
-- Runbook §7 (per `017_client_orgs.down.sql:2`) already prescribes "run the down script and set `schema_migrations.version`" for rollbacks across a migration (also in D-097 tail paragraph).
+- docs/ops/releases.md (per `017_client_orgs.down.sql:2`) already prescribes "run the down script and set `schema_migrations.version`" for rollbacks across a migration (also in D-097 tail paragraph).
 - `scripts/deploy.sh:76-84` prints the rollback runbook on failure but does not execute down.sql.
 
 ### 1.4 Existing privileged helpers
@@ -68,7 +68,7 @@ Audited 5 recent migrations:
 ### 1.5 Release docs
 
 - `docs/design-taq-37-update-restore.md` already exists (v `a07317b`) and recommends **option 0** (CLI+CD stays). Owner is now overriding to **option 2**.
-- `docs/runbook.md §7` is the manual update + rollback runbook; `§5` is the restore drill.
+- `docs/ops/releases.md` is the manual update + rollback runbook; `docs/ops/backups.md` is the restore drill.
 - `docs/release-notes.md` exists (D-108 requires it per release).
 
 ---
@@ -256,7 +256,7 @@ Today's fleet: 1 vendor, 0 real customers yet (the install path is still a demo)
 
 **Lock what is already true**: every migration ships with a `*.down.sql`. Confirmed 017-021 (§1.3).
 
-**Breaking-back-compat** case: a migration whose data is genuinely irreversible (e.g. dropping a column holding newly-captured data) still ships a down.sql. The down may be lossy; it must document the loss in a comment header. Example already in-tree at `017_client_orgs.down.sql:1-2` ("Only the grouping of sites under client companies is lost. Read docs/runbook.md section 7 first").
+**Breaking-back-compat** case: a migration whose data is genuinely irreversible (e.g. dropping a column holding newly-captured data) still ships a down.sql. The down may be lossy; it must document the loss in a comment header. Example already in-tree at `017_client_orgs.down.sql:1-2` ("Only the grouping of sites under client companies is lost. Read docs/ops/releases.md first").
 
 The convention header format:
 
@@ -264,7 +264,7 @@ The convention header format:
 -- <nnn>_<name>.down.sql
 -- rollback: <lossy|clean>
 -- loses: <columns/tables/triggers, or "nothing">
--- notes: <what runbook §7 adds, if anything>
+-- notes: <what docs/ops/releases.md adds, if anything>
 ```
 
 A migration whose `rollback: lossy` is set triggers a DECISIONS entry pointer in the same release (see §3.4).
@@ -311,7 +311,7 @@ A truly irreversible migration (no `.down.sql`) is **not supported**. If it is e
     4. `git checkout --detach refs/tags/<previous>`,
     5. `docker compose up -d --wait`.
   - This is exactly what `scripts/deploy.sh:77-83`'s failure message tells a human to do today; the agent encodes that runbook.
-- **Refusal to roll back past an irreversible point**: if any `<n>_*.down.sql` claims `rollback: lossy` AND the lost data would include post-deploy writes, the state machine refuses to auto-rollback and transitions to `Needs_Human` with a message pointing at runbook §7. The judgement is the agent's, not the UI's; the UI shows a loud banner.
+- **Refusal to roll back past an irreversible point**: if any `<n>_*.down.sql` claims `rollback: lossy` AND the lost data would include post-deploy writes, the state machine refuses to auto-rollback and transitions to `Needs_Human` with a message pointing at docs/ops/releases.md. The judgement is the agent's, not the UI's; the UI shows a loud banner.
 
 ---
 
@@ -382,7 +382,7 @@ A truly irreversible migration (no `.down.sql`) is **not supported**. If it is e
 Explicit anti-collision with the three in-flight branches:
 - **nixie** owns `web/src/pages/settings/*.tsx`, `web/src/types/index.ts`, `web/src/lib/roles.ts`, `web/src/App.tsx`, `web/src/i18n/*.ts`, `web/src/demo/mockApi.ts`. **Every PR below that touches those files is scheduled strictly after nixie merges.**
 - **skipjack** owns `backend/internal/handler/health.go` + the `/health` APP_VERSION DECISIONS entry. **Every PR below leaves `health.go` alone** and consumes `h.Cfg.AppVersion` only after skipjack merges.
-- **mojarra** owns `docs/rehearsal-taq-25.md`. **No PR below touches `docs/`** (per task constraint). If `docs/runbook.md` or `docs/release-notes.md` need updates they are deferred to a trailing docs-only PR after mojarra merges.
+- **mojarra** owns `docs/rehearsal-taq-25.md`. **No PR below touches `docs/`** (per task constraint). If `docs/ops/README.md` or `docs/release-notes.md` need updates they are deferred to a trailing docs-only PR after mojarra merges.
 
 | PR # | Scope | Touches | Depends on | Gate |
 |---|---|---|---|---|

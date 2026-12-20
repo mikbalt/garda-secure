@@ -88,7 +88,7 @@ flutter build apk --release   --dart-define=SP_FCM_API_KEY=<API key>   --dart-de
    same key is `current_key` in the `google-services.json` the console offers — you
    may read it from there, but don't commit that file).
 4. For the server: *Project settings → Service accounts → Generate new private key*;
-   the backend sends the messages (see [runbook: Enabling push (FCM)](../docs/runbook.md#enabling-push-fcm)).
+   the backend sends the messages (see [Enabling push (FCM)](../docs/ops/notifications.md#enabling-push-fcm)).
 
 **Why no `google-services.json`:** the values come from the build, so one source tree
 builds with or without push, nothing Firebase-specific is committed, and the Google
@@ -158,6 +158,6 @@ before. The health beacon reports `push` (`active` / `unconfigured` / `denied` /
 
 ## Tablet provisioning
 
-See [docs/runbook.md](../docs/runbook.md) §3 (incl. kiosk / MDM setup). With a
+See [docs/ops/tablets.md](../docs/ops/tablets.md) (incl. kiosk / MDM setup). With a
 private-CA server certificate, build the APK with the CA bundled (above);
 installing the CA in Android settings is not enough for the app.

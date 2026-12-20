@@ -84,7 +84,7 @@ services:
   # MinIO-compatible object storage. MinIO Inc. stopped publishing community
   # images (minio/minio is gone from Docker Hub), so this is the maintained
   # community fork "Silo" by Pigsty (same MINIO_* env, /minio/* routes and
-  # data format), pinned by digest. See docs/runbook.md §9 for alternatives.
+  # data format), pinned by digest. See docs/ops/components.md for alternatives.
   minio:
     image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z@sha256:635197cb9f36d01bee221d34d1c7d7960f6a95c48b0b6c01d99cd13bdae51a46
     restart: always
@@ -139,7 +139,7 @@ services:
       - securepatrol
 
   keycloak:
-    # Keycloak 26 (D-034 / runbook §2). The first start of a new minor
+    # Keycloak 26 (D-034 / docs/ops/keycloak.md). The first start of a new minor
     # migrates the Keycloak database schema one way: take `make backup-db`
     # first (deploy.sh does) — rollback = old image + that dump.
     image: quay.io/keycloak/keycloak:26.8.0@sha256:27b3230fbabb8c9ff3c66c864cf09dcd8a41aca82e5100679d109ef0eeb05741
@@ -155,7 +155,7 @@ services:
     command: ["start", "--import-realm"]
     environment:
       # Temporary admin of the master realm, created only on the very first
-      # start (empty database); ignored afterwards (runbook §2).
+      # start (empty database); ignored afterwards (docs/ops/keycloak.md).
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
       KC_DB: postgres

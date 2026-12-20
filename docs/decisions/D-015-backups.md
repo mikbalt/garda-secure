@@ -10,4 +10,4 @@ amended_by: [D-029]
 - **Date:** 2026-10-07 · **Status:** Accepted
 - Worker runs `pg_dump -Fc` daily at `BACKUP_HOUR` and on demand from the web UI,
   streaming into the versioned MinIO backups bucket. Runtime image is Alpine with
-  `postgresql16-client` (replaces distroless). Restore steps in `docs/runbook.md`.
+  `postgresql16-client` (replaces distroless). Restore steps in `docs/ops/backups.md`.

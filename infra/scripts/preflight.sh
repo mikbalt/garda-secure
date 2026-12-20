@@ -31,7 +31,7 @@ load_env "$envfile"
 defaults=$(grep -E '^[A-Za-z_][A-Za-z0-9_]*=.*change_me' "$envfile" | cut -d= -f1 | tr '\n' ' ' || true)
 if [ -n "$defaults" ]; then fail "still set to change_me: $defaults"; else ok "no change_me values"; fi
 
-# ── Keycloak 24 -> 26 rename (runbook §2) ───────────────────────────────────
+# ── Keycloak 24 -> 26 rename (docs/ops/keycloak.md) ───────────────────────────────────
 if grep -Eq '^KEYCLOAK_ADMIN(_PASSWORD)?=' "$envfile"; then
   fail "KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD are Keycloak 24 names — rename them: sed -i 's/^KEYCLOAK_ADMIN=/KC_BOOTSTRAP_ADMIN_USERNAME=/; s/^KEYCLOAK_ADMIN_PASSWORD=/KC_BOOTSTRAP_ADMIN_PASSWORD=/' $envfile"
 fi

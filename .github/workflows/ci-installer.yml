@@ -69,7 +69,7 @@ jobs:
           ip=$(hostname -I | awk '{print $1}')
           echo "SERVER_IP=$ip" >> "$GITHUB_ENV"
           start=$(date +%s)
-          # as in runbook section 1: the script and the source at the same commit,
+          # as in docs/ops/install.md: the script and the source at the same commit,
           # both downloaded from GitHub (--repo only differs for a fork)
           curl -fsSL "https://raw.githubusercontent.com/$HEAD_REPO/$HEAD_SHA/install.sh" \
             | sudo timeout 1800 sh -s -- --ref "$HEAD_SHA" --host "$ip" --offsite /mnt/garda-ci-offsite \
