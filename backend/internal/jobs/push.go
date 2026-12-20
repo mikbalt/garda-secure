@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/securepatrol/backend/internal/config"
+	"github.com/securepatrol/backend/internal/metrics"
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
@@ -166,15 +167,33 @@ func sameDay(a, b time.Time, loc *time.Location) bool {
 	return ay == by && am == bm && ad == bd
 }
 
+// setOutboxPendingSum replaces the per-realm outbox backlog gauge with the
+// sum of the latest beacons of the active tablets; a realm without any
+// disappears.
+func setOutboxPendingSum(devices []repository.DeviceHealthRow) {
+	sum := map[string]int{}
+	for _, d := range devices {
+		var b beacon
+		_ = json.Unmarshal(d.Health, &b) // no or bad beacon counts as 0
+		sum[d.Realm] += b.OutboxPending
+	}
+	metrics.DeviceOutboxPendingSum.Reset()
+	for realm, n := range sum {
+		metrics.DeviceOutboxPendingSum.WithLabelValues(realm).Set(float64(n))
+	}
+}
+
 // CheckDeviceHealth raises device_unhealthy (push to admins) for tablets
 // whose beacon shows a problem, at most once per tablet every 6 hours.
+// It also sets sp_device_outbox_pending_sum{realm}, with or without push.
 func (s *Scheduler) CheckDeviceHealth(ctx context.Context) error {
-	if !s.notifier.Push().WebEnabled() {
-		return nil // push-only event
-	}
 	devices, err := repository.ListActiveDeviceHealth(ctx, s.pool)
 	if err != nil {
 		return err
+	}
+	setOutboxPendingSum(devices)
+	if !s.notifier.Push().WebEnabled() {
+		return nil // push-only event
 	}
 	now := service.Now()
 	return eachIsolated(s.log, "device health", len(devices), func(i int) error {

@@ -101,7 +101,8 @@ var (
 	}, []string{"job"})
 
 	// DeviceOutboxPendingSum is the outbox backlog the active tablets of a
-	// realm last reported (POST /device/telemetry); realm = the site's realm.
+	// realm last reported, set by the device_health job (worker); realm = the
+	// device's realm.
 	// Replaces the per-device sp_device_outbox_pending (one series per
 	// tablet, never deleted).
 	DeviceOutboxPendingSum = prometheus.NewGaugeVec(prometheus.GaugeOpts{
@@ -109,10 +110,10 @@ var (
 		Help: "Pending outbox items last reported by the active tablets of a realm (health beacon).",
 	}, []string{"realm"})
 
-	// DeviceBeacons counts stored tablet health beacons by the site's realm.
+	// DeviceBeacons counts stored tablet health beacons by the device's realm.
 	DeviceBeacons = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "sp_device_beacons_total",
-		Help: "Tablet health beacons stored, by the site's realm.",
+		Help: "Tablet health beacons stored, by the device's realm.",
 	}, []string{"realm"})
 
 	// DeviceBeaconLegacyFields counts beacon fields received in the legacy
@@ -173,7 +174,7 @@ var AuditWriteFailures = prometheus.NewCounter(prometheus.CounterOpts{
 
 // RegisterAPI registers the API metrics and the Go/process collectors.
 func RegisterAPI(r prometheus.Registerer) {
-	r.MustRegister(HTTPRequests, HTTPDuration, DeviceOutboxPendingSum, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors,
+	r.MustRegister(HTTPRequests, HTTPDuration, DeviceBeacons, DeviceBeaconLegacyFields, PushSent, TenancyErrors,
 		AuditWriteFailures)
 	registerRuntime(r)
 }
@@ -181,7 +182,7 @@ func RegisterAPI(r prometheus.Registerer) {
 // RegisterWorker registers the worker metrics and the Go/process collectors.
 func RegisterWorker(r prometheus.Registerer) {
 	r.MustRegister(Notifications, QueueDepth, NotificationsFailed, SOSUnacknowledged, SOSDelivery,
-		WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
+		DeviceOutboxPendingSum, WorkerHeartbeat, JobRuns, JobLastSuccess, BackupLastSuccess, RetentionItems, PushSent,
 		ChainVerifyRuns, ChainBreakDetected, ChainLastVerified)
 	registerRuntime(r)
 }

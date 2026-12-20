@@ -203,14 +203,7 @@ func (h *Handler) deviceTelemetry(c *fiber.Ctx) error {
 	if err := repository.SetDeviceHealth(c.Context(), h.DB, d.ID, raw, b.ReceivedAt); err != nil {
 		return err
 	}
-	if d.SiteID != nil { // always set for an active device
-		if realm, pending, err := repository.OutboxPendingByRealm(c.Context(), h.DB, *d.SiteID); err != nil {
-			h.Log.Warn().Err(err).Str("device_id", d.ID).Msg("beacon metrics")
-		} else {
-			metrics.DeviceBeacons.WithLabelValues(realm).Inc()
-			metrics.DeviceOutboxPendingSum.WithLabelValues(realm).Set(float64(pending))
-		}
-	}
+	metrics.DeviceBeacons.WithLabelValues(d.KeycloakRealm).Inc()
 	ev := h.Log.Info().Str("device_id", d.ID).Str("app_version", b.AppVersion).Str("app_build", b.AppBuild).
 		Int("outbox_pending", b.OutboxPending).Int("outbox_failed", b.OutboxFailed).Int("sos_pending", int(b.SOSPending)).
 		Int("errors", len(b.Errors))
