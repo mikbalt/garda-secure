@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/securepatrol/backend/internal/metrics"
 	"github.com/securepatrol/backend/internal/push"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/settings"
@@ -15,27 +16,34 @@ import (
 // rule registry (Channels): nobody types a recipient, users subscribe their
 // browsers and tablets register an FCM token.
 
-// IsPushChannel reports whether a delivery channel is a push transport.
-func IsPushChannel(ch string) bool {
-	return ch == repository.ChannelWebPush || ch == repository.ChannelFCM
+// pushRoute routes a push transport: counted in sp_push_sent_total, best
+// effort. Push reads no channel settings.
+func pushRoute(send func(context.Context, *repository.Delivery) error) route {
+	return route{counter: metrics.PushSent, bestEffort: true,
+		send: func(ctx context.Context, _ settings.Channels, d *repository.Delivery) error { return send(ctx, d) }}
 }
 
-// webPushChannel sends a staged browser push. recipient is the
-// subscription ID, body the JSON payload.
+// pushDisabled is the sender of a push transport that is not configured.
+func pushDisabled(_ context.Context, d *repository.Delivery) error {
+	return fmt.Errorf("%w: %s", push.ErrDisabled, d.Channel)
+}
+
+// webPushChannel sends a staged browser push. The recipient is the
+// subscription ID, the body the JSON payload.
 type webPushChannel struct {
 	web *push.WebPush
 	db  repository.DBTX
 }
 
-func (c webPushChannel) Send(ctx context.Context, _ settings.Channels, recipient, _, body string) error {
-	sub, err := repository.GetPushSubscription(ctx, c.db, recipient)
+func (c webPushChannel) send(ctx context.Context, d *repository.Delivery) error {
+	sub, err := repository.GetPushSubscription(ctx, c.db, d.Recipient)
 	if errors.Is(err, repository.ErrNotFound) {
 		return fmt.Errorf("%w: subscription was removed", push.ErrGone)
 	}
 	if err != nil {
 		return err
 	}
-	return SendWebPush(ctx, c.db, c.web, sub.ID, push.Subscription{Endpoint: sub.Endpoint, P256dh: sub.P256dh, Auth: sub.Auth}, []byte(body))
+	return SendWebPush(ctx, c.db, c.web, sub.ID, push.Subscription{Endpoint: sub.Endpoint, P256dh: sub.P256dh, Auth: sub.Auth}, []byte(d.Body))
 }
 
 // SendWebPush sends one payload to a subscription and keeps its bookkeeping:
@@ -58,32 +66,32 @@ func SendWebPush(ctx context.Context, db repository.DBTX, web *push.WebPush, id 
 	return err
 }
 
-// fcmChannel sends a staged tablet data message. recipient is the FCM token,
-// body the JSON TabletMessage.
+// fcmChannel sends a staged tablet data message. The recipient is the FCM
+// token, the body the JSON TabletMessage.
 type fcmChannel struct {
 	fcm *push.FCM
 	db  repository.DBTX
 }
 
-func (c fcmChannel) Send(ctx context.Context, _ settings.Channels, recipient, _, body string) error {
+func (c fcmChannel) send(ctx context.Context, d *repository.Delivery) error {
 	var m push.TabletMessage
-	if err := json.Unmarshal([]byte(body), &m); err != nil {
+	if err := json.Unmarshal([]byte(d.Body), &m); err != nil {
 		return fmt.Errorf("%w: invalid tablet message", push.ErrGone)
 	}
-	err := c.fcm.Send(ctx, recipient, m)
+	err := c.fcm.Send(ctx, d.Recipient, m)
 	if errors.Is(err, push.ErrGone) {
-		_ = repository.ClearPushToken(ctx, c.db, recipient)
+		_ = repository.ClearPushToken(ctx, c.db, d.Recipient)
 	}
 	return err
 }
 
-// UsePush adds the push channels to the dispatcher (no-op for a disabled
-// transport: its queued rows then fail with "unsupported channel").
+// UsePush routes the push channels to their transports. A disabled transport
+// keeps its default route, whose queued rows fail with push.ErrDisabled.
 func (w *Worker) UsePush(s *push.Service) {
 	if s.WebEnabled() {
-		w.channels[repository.ChannelWebPush] = webPushChannel{web: s.Web, db: w.db}
+		w.channels[repository.ChannelWebPush] = pushRoute(webPushChannel{web: s.Web, db: w.db}.send)
 	}
 	if s.FCMEnabled() {
-		w.channels[repository.ChannelFCM] = fcmChannel{fcm: s.FCM, db: w.db}
+		w.channels[repository.ChannelFCM] = pushRoute(fcmChannel{fcm: s.FCM, db: w.db}.send)
 	}
 }

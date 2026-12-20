@@ -83,11 +83,12 @@ type fakeStore struct {
 	sent    map[string]time.Time
 	retried map[string]time.Time
 	failed  map[string]string
+	alerted map[string]bool // MarkFailed carried an ops alert
 }
 
 func newFakeStore(rows ...*repository.Delivery) *fakeStore {
 	return &fakeStore{rows: rows, claimed: map[string]bool{}, sent: map[string]time.Time{},
-		retried: map[string]time.Time{}, failed: map[string]string{}}
+		retried: map[string]time.Time{}, failed: map[string]string{}, alerted: map[string]bool{}}
 }
 
 func (s *fakeStore) add(d *repository.Delivery) {
@@ -123,10 +124,11 @@ func (s *fakeStore) MarkRetry(_ context.Context, id, _ string, next time.Time) e
 	return nil
 }
 
-func (s *fakeStore) MarkFailed(_ context.Context, id, msg string, _ func(repository.DBTX) error) error {
+func (s *fakeStore) MarkFailed(_ context.Context, id, msg string, also func(repository.DBTX) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.failed[id] = msg
+	s.alerted[id] = also != nil
 	return nil
 }
 
@@ -169,7 +171,7 @@ func delivery(id, lane, channel, event string, attempts int) *repository.Deliver
 
 func testWorker(store deliveryStore, channels map[string]Channel, workers int) *Worker {
 	return &Worker{
-		store: store, channels: channels, workers: workers, log: zerolog.Nop(),
+		store: store, channels: routes(channels), workers: workers, log: zerolog.Nop(),
 		config: func(context.Context) (settings.Channels, error) { return settings.Channels{}, nil },
 		poll:   20 * time.Millisecond, wakeCh: make(chan struct{}),
 	}
