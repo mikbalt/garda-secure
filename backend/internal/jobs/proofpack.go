@@ -17,25 +17,21 @@ import (
 	"github.com/securepatrol/backend/internal/storage"
 )
 
-// PackStore is the object store the scheduled proof packs are kept in. The
-// status of the pack is stored with the object.
+// PackStore is the object store the scheduled proof packs are kept in
+// (*storage.Client). The status of the pack is stored with the object.
 type PackStore interface {
 	Exists(ctx context.Context, bucket, key string) (bool, error)
-	// PutNew writes once (storage.ErrExists when the key is taken).
-	PutNew(ctx context.Context, bucket, key string, data []byte, status, unpinned string) error
-	// Put replaces.
-	Put(ctx context.Context, bucket, key string, data []byte, status, unpinned string) error
+	PutBytes(ctx context.Context, bucket, key string, data []byte, o storage.PutOptions) error
 }
 
-// objectStore adapts the MinIO client.
-type objectStore struct{ *storage.Client }
-
-func (o objectStore) PutNew(ctx context.Context, bucket, key string, data []byte, status, unpinned string) error {
-	return o.PutPack(ctx, bucket, key, data, status, unpinned, false)
-}
-
-func (o objectStore) Put(ctx context.Context, bucket, key string, data []byte, status, unpinned string) error {
-	return o.PutPack(ctx, bucket, key, data, status, unpinned, true)
+// packPut is how a pack is stored: as a PDF with its status (and the unpinned keys, if any) as
+// metadata. writeOnce makes the write fail with storage.ErrExists when the key is taken.
+func packPut(status, unpinned string, writeOnce bool) storage.PutOptions {
+	meta := map[string]string{proofpack.MetaStatus: status}
+	if unpinned != "" {
+		meta[proofpack.MetaUnpinned] = unpinned
+	}
+	return storage.PutOptions{ContentType: "application/pdf", Meta: meta, WriteOnce: writeOnce}
 }
 
 // PackMaxEntries bounds the chain read of one month, as the export endpoint does; tests lower it.
@@ -57,7 +53,7 @@ func (s *Scheduler) ProofPacks(ctx context.Context) error {
 	if s.stg == nil {
 		return nil
 	}
-	return s.RunProofPacks(ctx, objectStore{s.stg}, service.Now())
+	return s.RunProofPacks(ctx, s.stg, service.Now())
 }
 
 // RunProofPacks is one run of the job at time now.
@@ -155,7 +151,7 @@ func (s *Scheduler) packSite(ctx context.Context, store PackStore, site *model.S
 	}
 	status := string(data.Chain.Status)
 	if data.Chain.Status == proofpack.StatusSigned {
-		err := store.PutNew(ctx, bucket, proofpack.KeyFinal(site.ID, month), pdf, status, data.Chain.UnpinnedList())
+		err := store.PutBytes(ctx, bucket, proofpack.KeyFinal(site.ID, month), pdf, packPut(status, data.Chain.UnpinnedList(), true))
 		switch {
 		case errors.Is(err, storage.ErrExists):
 			return nil
@@ -166,7 +162,7 @@ func (s *Scheduler) packSite(ctx context.Context, store PackStore, site *model.S
 		in := row("status "+status+" (final copy kept)", len(pdf))
 		return repository.InsertExportAudit(ctx, s.pool, in)
 	}
-	if err := store.Put(ctx, bucket, openKey, pdf, status, data.Chain.UnpinnedList()); err != nil {
+	if err := store.PutBytes(ctx, bucket, openKey, pdf, packPut(status, data.Chain.UnpinnedList(), false)); err != nil {
 		failed("store")
 		return err
 	}
