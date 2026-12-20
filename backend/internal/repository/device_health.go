@@ -45,15 +45,3 @@ func ListDeviceHealth(ctx context.Context, db DBTX, ids []string) (map[string]De
 	})
 	return out, err
 }
-
-// OutboxPendingByRealm returns the realm of the site and the outbox backlog
-// last reported by the active tablets of all sites in that realm.
-func OutboxPendingByRealm(ctx context.Context, db DBTX, siteID string) (realm string, pending int64, err error) {
-	err = db.QueryRow(ctx, `
-		SELECT s.keycloak_realm, COALESCE((
-			SELECT sum((d.health->>'outbox_pending')::bigint)
-			FROM devices d JOIN sites ds ON ds.id = d.site_id
-			WHERE ds.keycloak_realm = s.keycloak_realm AND d.status = 'active' AND d.health IS NOT NULL), 0)
-		FROM sites s WHERE s.id = $1`, siteID).Scan(&realm, &pending)
-	return realm, pending, mapNoRows(err)
-}

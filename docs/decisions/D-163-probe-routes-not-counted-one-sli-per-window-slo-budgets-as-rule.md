@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-162 - Probe routes are not counted at the metrics source; each SLI is recorded once per window; the SLO budgets are a recording rule
+# D-163 - Probe routes are not counted at the metrics source; each SLI is recorded once per window; the SLO budgets are a recording rule
 - **Status.** accepted (2026-12-20, TAQ-107). D-030's metric names and D-156's SLO targets do not change.
 - **Context.** "Probe traffic is not API traffic" was enforced by hand with a `route!~"/health|/ready|/metrics"`
   filter in 10 places (8 in `alerts.yml`, 2 in the Overview dashboard) and missed in 5 (`APILatencyHigh` and the

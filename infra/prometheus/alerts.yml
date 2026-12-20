@@ -223,7 +223,7 @@ groups:
   # within 60 s over 30 d. sp:slo_error_budget:ratio below is the only copy of the
   # targets: the burn-rate alerts and the Overview dashboard read it.
   # Multi-window burn rate (Google SRE workbook): 14.4x over 1h+5m pages,
-  # 6x over 6h+30m warns. Probe routes are never counted (metrics.Fiber, D-162).
+  # 6x over 6h+30m warns. Probe routes are never counted (metrics.Fiber, D-163).
   # Prometheus 3 stores le="60" as "60.0".
   - name: securepatrol-slo
     rules:

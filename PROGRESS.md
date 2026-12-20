@@ -21,7 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
-| 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-162 | #238 |
+| 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-163 | #238 |
 | 2026-12-20 | TAQ-111: edge includes the SPA CSP from web/nginx-security-headers.conf, no copy | - | #242 |
 | 2026-12-20 | TAQ-88: per-channel delivery routes replace the isPush branches | - | #240 |
 | 2026-12-20 | TAQ-109: one stack start sequence in scripts/up.sh | - | #235 |

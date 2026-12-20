@@ -3,7 +3,7 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
-## Next release: probes no longer count as API traffic (TAQ-107, D-162)
+## Next release: probes no longer count as API traffic (TAQ-107, D-163)
 
 - The API no longer records `/health`, `/ready` and `/metrics` in its request metrics. Docker, Prometheus and the
   blackbox exporter call them every 15 s, so they are not user traffic.

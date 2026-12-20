@@ -4,7 +4,7 @@ date: 2026-12-19
 supersedes: []
 superseded_by: []
 amends: [D-049]
-amended_by: []
+amended_by: [D-162]
 ---
 # D-144 - The tablet health beacon is accepted in both shapes for one release (observability PR 1)
 - **Status.** accepted. Owner decision 9 in `docs/observability.md`: no forced tablet update.

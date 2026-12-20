@@ -228,7 +228,7 @@ Total target: < 20k active series per box at 10 realms (measure with `prometheus
 | `sp_sla_breaches_total` | counter | realm, kind=`late\|missed` | worker | `sla_check` job |
 | `sp_sos_delivery_seconds` | histogram (1,5,15,30,60,120,300,900) | channel | worker | SOS created -> first `sent` per channel |
 | `sp_notification_send_seconds` | histogram (0.1..30) | channel | worker | around `w.send` (`worker.go:214`) |
-| `sp_device_outbox_pending_sum` | gauge | realm | api | replaces `sp_device_outbox_pending{device}` |
+| `sp_device_outbox_pending_sum` | gauge | realm | worker | `device_health` job (D-162); replaces `sp_device_outbox_pending{device}` |
 | `sp_device_beacons_total` | counter | realm, result=`ok\|rejected` | api | `deviceTelemetry` (catches §6 contract drift) |
 
 Add `realm` (site's realm, not caller's) to `sp_notifications_total`, `sp_push_sent_total` and
@@ -238,13 +238,13 @@ realm; business metrics carry the **site's** realm (`sites.keycloak_realm`).
 **Recording rules** (new group `securepatrol-slo` in `alerts.yml`):
 
 ```yaml
-- record: sp:slo_error_budget:ratio         # the only copy of the SLO targets (D-162)
+- record: sp:slo_error_budget:ratio         # the only copy of the SLO targets (D-163)
   expr: vector(0.005)
   labels: {slo: api}
 - record: sp:slo_error_budget:ratio
   expr: vector(0.01)
   labels: {slo: sos}
-- record: sp:http_errors:ratio_rate5m       # and 30m, 1h, 6h; probes are not recorded (D-162)
+- record: sp:http_errors:ratio_rate5m       # and 30m, 1h, 6h; probes are not recorded (D-163)
   expr: sum(rate(sp_http_requests_total{status=~"5.."}[5m])) / sum(rate(sp_http_requests_total[5m]))
 - record: sp:sos_delivery_slow:ratio_rate5m # and 30m, 1h, 6h
   expr: 1 - sum(rate(sp_sos_delivery_seconds_bucket{le="60.0"}[5m])) / sum(rate(sp_sos_delivery_seconds_count[5m]))
