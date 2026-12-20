@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/redis/go-redis/v9"
 	"github.com/rs/zerolog"
 
@@ -73,7 +74,7 @@ type Worker struct {
 	store    deliveryStore
 	rdb      *redis.Client
 	config   func(context.Context) (settings.Channels, error)
-	channels map[string]Channel
+	channels map[string]route
 	notifier *Notifier
 	workers  int
 	log      zerolog.Logger
@@ -92,7 +93,7 @@ func NewWorker(pool *pgxpool.Pool, rdb *redis.Client, st *settings.Store, n *Not
 		workers = 2
 	}
 	return &Worker{
-		db: pool, store: pgStore{pool}, rdb: rdb, config: st.Channels, channels: defaultChannels(),
+		db: pool, store: pgStore{pool}, rdb: rdb, config: st.Channels, channels: routes(senders()),
 		notifier: n, workers: workers,
 		log:    log.With().Str("component", "notification-worker").Logger(),
 		poll:   pollInterval,
@@ -100,8 +101,34 @@ func NewWorker(pool *pgxpool.Pool, rdb *redis.Client, st *settings.Store, n *Not
 	}
 }
 
-// defaultChannels returns a sender for every registered channel (F10).
-func defaultChannels() map[string]Channel { return senders() }
+// route is how the worker sends on one channel and treats the outcome.
+type route struct {
+	send    func(context.Context, settings.Channels, *repository.Delivery) error
+	counter *prometheus.CounterVec // sp_notifications_total or sp_push_sent_total
+	// bestEffort (push): a gone target or a disabled transport drops the
+	// delivery at once, and giving up raises neither an ops alert nor
+	// sp_notifications_failed_total.
+	bestEffort bool
+}
+
+func ruleRoute(ch Channel) route {
+	return route{counter: metrics.Notifications, send: func(ctx context.Context, cfg settings.Channels, d *repository.Delivery) error {
+		return ch.Send(ctx, cfg, d.Recipient, d.Subject, d.Body)
+	}}
+}
+
+// routes routes every rule channel (F10) to its sender; push stays disabled
+// until UsePush.
+func routes(rules map[string]Channel) map[string]route {
+	out := map[string]route{
+		repository.ChannelWebPush: pushRoute(pushDisabled),
+		repository.ChannelFCM:     pushRoute(pushDisabled),
+	}
+	for n, ch := range rules {
+		out[n] = ruleRoute(ch)
+	}
+	return out
+}
 
 // SendTest delivers a test message immediately, bypassing the queue, so an
 // admin can verify channel settings from the web UI.
@@ -211,8 +238,7 @@ func (w *Worker) deliver(d *repository.Delivery) {
 		log = log.With().Str("request_id", *d.RequestID).Logger()
 	}
 
-	sendErr := w.send(d.Channel, d.Recipient, d.Subject, d.Body)
-	isPush := IsPushChannel(d.Channel)
+	r, sendErr := w.send(d)
 
 	ctx, cancel := context.WithTimeout(context.Background(), dbTimeout)
 	defer cancel()
@@ -220,7 +246,7 @@ func (w *Worker) deliver(d *repository.Delivery) {
 		if err := w.store.MarkSent(ctx, d.ID); err != nil {
 			log.Error().Err(err).Msg("mark sent failed (may be sent again after the lease)")
 		}
-		w.count(d, isPush, metrics.ResultSent)
+		r.count(d, metrics.ResultSent)
 		if d.EventType == EventSOS {
 			// created_at is set in the transaction that raised the SOS.
 			metrics.SOSDelivery.WithLabelValues(d.Channel).Observe(time.Since(d.CreatedAt).Seconds())
@@ -230,13 +256,13 @@ func (w *Worker) deliver(d *repository.Delivery) {
 	}
 
 	msg := sendErr.Error()
-	if isPush && (errors.Is(sendErr, push.ErrGone) || errors.Is(sendErr, push.ErrDisabled)) {
+	if r.bestEffort && (errors.Is(sendErr, push.ErrGone) || errors.Is(sendErr, push.ErrDisabled)) {
 		// The subscription/token is gone (already removed) or push was
 		// switched off: retrying cannot help.
 		if err := w.store.MarkFailed(ctx, d.ID, msg, nil); err != nil {
 			log.Error().Err(err).Msg("mark failed failed")
 		}
-		w.count(d, isPush, metrics.ResultGone)
+		r.count(d, metrics.ResultGone)
 		log.Info().Str("error", msg).Msg("push target gone; delivery dropped")
 		return
 	}
@@ -247,7 +273,7 @@ func (w *Worker) deliver(d *repository.Delivery) {
 		if err := w.store.MarkRetry(ctx, d.ID, msg, next); err != nil {
 			log.Error().Err(err).Msg("mark retry failed")
 		}
-		w.count(d, isPush, metrics.ResultRetry)
+		r.count(d, metrics.ResultRetry)
 		log.Warn().Str("error", msg).Dur("retry_in", delay).Msg("delivery failed; will retry")
 		return
 	}
@@ -257,7 +283,7 @@ func (w *Worker) deliver(d *repository.Delivery) {
 	// claimed again, so nobody would learn the alarm did not go out.
 	var staged Staged
 	var alert func(repository.DBTX) error
-	if !isPush && d.EventType == EventSOS && w.notifier != nil {
+	if !r.bestEffort && d.EventType == EventSOS && w.notifier != nil {
 		alert = func(db repository.DBTX) (err error) {
 			staged, err = w.notifier.Stage(ctx, db, sosUndelivered(d, msg))
 			return err
@@ -267,9 +293,9 @@ func (w *Worker) deliver(d *repository.Delivery) {
 		log.Error().Err(err).Msg("mark failed failed (attempted again after the lease)")
 		return
 	}
-	w.count(d, isPush, metrics.ResultFailed)
+	r.count(d, metrics.ResultFailed)
 	log.Error().Str("error", msg).Msg("delivery failed permanently")
-	if isPush {
+	if r.bestEffort {
 		return // best effort: never an ops alert or a NotificationsFailing page
 	}
 	metrics.NotificationsFailed.WithLabelValues(d.EventType).Inc()
@@ -278,14 +304,9 @@ func (w *Worker) deliver(d *repository.Delivery) {
 	}
 }
 
-// count records a delivery attempt: push in sp_push_sent_total, rule
-// channels in sp_notifications_total.
-func (w *Worker) count(d *repository.Delivery, isPush bool, result string) {
-	if isPush {
-		metrics.PushSent.WithLabelValues(d.Channel, d.EventType, result).Inc()
-		return
-	}
-	metrics.Notifications.WithLabelValues(d.Channel, d.EventType, result).Inc()
+// count records a delivery attempt in the route's counter.
+func (r route) count(d *repository.Delivery, result string) {
+	r.counter.WithLabelValues(d.Channel, d.EventType, result).Inc()
 }
 
 // sosUndelivered is the ops alert for an SOS delivery that gave up.
@@ -299,21 +320,20 @@ func sosUndelivered(d *repository.Delivery, reason string) Event {
 	}
 }
 
-func (w *Worker) send(channel, recipient, subject, body string) error {
-	ch, ok := w.channels[channel]
+// send sends d on its channel's route; an unknown channel fails like a rule
+// channel.
+func (w *Worker) send(d *repository.Delivery) (route, error) {
+	r, ok := w.channels[d.Channel]
 	if !ok {
-		if IsPushChannel(channel) {
-			return fmt.Errorf("%w: %s", push.ErrDisabled, channel)
-		}
-		return errors.New("unsupported channel " + channel)
+		return route{counter: metrics.Notifications}, errors.New("unsupported channel " + d.Channel)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
 	defer cancel()
 	cfg, err := w.config(ctx)
 	if err != nil {
-		return err
+		return r, err
 	}
-	return ch.Send(ctx, cfg, recipient, subject, body)
+	return r, r.send(ctx, cfg, d)
 }
 
 // ── Store ────────────────────────────────────────────────────────────────────

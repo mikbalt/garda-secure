@@ -8,7 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
+
+	"github.com/securepatrol/backend/internal/metrics"
 	"github.com/securepatrol/backend/internal/push"
+	"github.com/securepatrol/backend/internal/repository"
 )
 
 func TestAvailablePushEventsByRole(t *testing.T) {
@@ -132,33 +137,102 @@ func TestPushTemplatesRenderInBothLanguages(t *testing.T) {
 	}
 }
 
-// Push deliveries whose target is gone are dropped at once, without the
-// rule-channel alarms (no ops alert, no sp_notifications_failed_total).
-func TestDeliverDropsGonePushTargets(t *testing.T) {
-	gone := &fakeChannel{fail: fmt.Errorf("%w: status 410", push.ErrGone)}
-	flaky := &fakeChannel{fail: errors.New("push service status 503")}
-	store := newFakeStore(
-		delivery("gone", LaneSOS, "webpush", EventSOS, 0),
-		delivery("flaky", LaneSOS, "fcm", EventSOS, 0),
-		delivery("off", LaneNormal, "fcm", "sync", 0),
-	)
-	w := testWorker(store, map[string]Channel{"webpush": gone, "fcm": flaky}, 2)
-	for w.claimAndSend(context.Background(), []string{LaneSOS, LaneNormal}) {
+// Every channel keeps its delivery policy: rule channels count in
+// sp_notifications_total and alarm when they give up (ops alert for an SOS,
+// sp_notifications_failed_total); push counts in sp_push_sent_total, drops a
+// gone target or a missing transport at once, and never alarms.
+func TestDeliveryPolicyPerChannel(t *testing.T) {
+	gone := fmt.Errorf("%w: status 410", push.ErrGone)
+	busy := errors.New("status 503")
+	last := sosMaxAttempts - 1
+	cases := []struct {
+		name, channel string
+		push          bool  // registered as a push transport
+		missing       bool  // no sender registered
+		sendErr       error // what the sender returns
+		attempts      int
+		outcome       string // sent | retry | failed
+		counter       *prometheus.CounterVec
+		result        string
+		alarm         bool
+	}{
+		{"email sent", "email", false, false, nil, 0, "sent", metrics.Notifications, metrics.ResultSent, false},
+		{"email retries", "email", false, false, busy, 0, "retry", metrics.Notifications, metrics.ResultRetry, false},
+		{"email ignores push gone", "email", false, false, gone, 0, "retry", metrics.Notifications, metrics.ResultRetry, false},
+		{"email gives up", "email", false, false, busy, last, "failed", metrics.Notifications, metrics.ResultFailed, true},
+		{"unknown channel retries", "pigeon", false, true, nil, 0, "retry", metrics.Notifications, metrics.ResultRetry, false},
+		{"unknown channel gives up", "pigeon", false, true, nil, last, "failed", metrics.Notifications, metrics.ResultFailed, true},
+		{"webpush sent", "webpush", true, false, nil, 0, "sent", metrics.PushSent, metrics.ResultSent, false},
+		{"webpush retries", "webpush", true, false, busy, 0, "retry", metrics.PushSent, metrics.ResultRetry, false},
+		{"webpush gone", "webpush", true, false, gone, 0, "failed", metrics.PushSent, metrics.ResultGone, false},
+		{"webpush gives up", "webpush", true, false, busy, last, "failed", metrics.PushSent, metrics.ResultFailed, false},
+		{"webpush without transport", "webpush", true, true, nil, 0, "failed", metrics.PushSent, metrics.ResultGone, false},
+		{"fcm sent", "fcm", true, false, nil, 0, "sent", metrics.PushSent, metrics.ResultSent, false},
+		{"fcm gone", "fcm", true, false, gone, 0, "failed", metrics.PushSent, metrics.ResultGone, false},
+		{"fcm gives up", "fcm", true, false, busy, last, "failed", metrics.PushSent, metrics.ResultFailed, false},
+		{"fcm without transport", "fcm", true, true, nil, 0, "failed", metrics.PushSent, metrics.ResultGone, false},
 	}
-	if _, ok := store.failed["gone"]; !ok {
-		t.Errorf("gone target not dropped: retried=%v", store.retried)
+	others := map[*prometheus.CounterVec]*prometheus.CounterVec{metrics.Notifications: metrics.PushSent, metrics.PushSent: metrics.Notifications}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			store := newFakeStore(delivery("d", LaneSOS, c.channel, EventSOS, c.attempts))
+			w := policyWorker(store, c.channel, c.push, c.missing, c.sendErr)
+			w.notifier = &Notifier{}
+			counted := func(v *prometheus.CounterVec, result string) float64 {
+				return counterValue(t, v.WithLabelValues(c.channel, EventSOS, result))
+			}
+			before, otherBefore := counted(c.counter, c.result), counted(others[c.counter], c.result)
+			failedBefore := counterValue(t, metrics.NotificationsFailed.WithLabelValues(EventSOS))
+
+			w.claimAndSend(context.Background(), []string{LaneSOS})
+
+			_, sent := store.sent["d"]
+			_, retried := store.retried["d"]
+			_, failed := store.failed["d"]
+			if got := map[string]bool{"sent": sent, "retry": retried, "failed": failed}; !got[c.outcome] || sent && retried || retried && failed {
+				t.Fatalf("outcome sent=%v retried=%v failed=%q, want %s", sent, retried, store.failed["d"], c.outcome)
+			}
+			if d := counted(c.counter, c.result) - before; d != 1 {
+				t.Errorf("%s counter rose by %v, want 1", c.result, d)
+			}
+			if d := counted(others[c.counter], c.result) - otherBefore; d != 0 {
+				t.Errorf("the other family's %s counter rose by %v", c.result, d)
+			}
+			if store.alerted["d"] != c.alarm {
+				t.Errorf("ops alert staged = %v, want %v", store.alerted["d"], c.alarm)
+			}
+			want := 0.0
+			if c.alarm {
+				want = 1
+			}
+			if d := counterValue(t, metrics.NotificationsFailed.WithLabelValues(EventSOS)) - failedBefore; d != want {
+				t.Errorf("sp_notifications_failed_total rose by %v, want %v", d, want)
+			}
+			if c.missing && failed && !strings.Contains(store.failed["d"], map[bool]string{true: "not configured", false: "unsupported channel"}[c.push]) {
+				t.Errorf("failed with %q", store.failed["d"])
+			}
+		})
 	}
-	if _, ok := store.retried["gone"]; ok {
-		t.Error("gone target rescheduled")
+}
+
+func counterValue(t *testing.T, c prometheus.Counter) float64 {
+	t.Helper()
+	var m dto.Metric
+	if err := c.Write(&m); err != nil {
+		t.Fatal(err)
 	}
-	if _, ok := store.retried["flaky"]; !ok {
-		t.Error("transient push failure must follow the retry policy")
+	return m.GetCounter().GetValue()
+}
+
+// policyWorker routes one channel to a sender that returns sendErr.
+func policyWorker(store deliveryStore, channel string, asPush, missing bool, sendErr error) *Worker {
+	w := testWorker(store, nil, 2)
+	switch {
+	case missing: // unrouted; push keeps the disabled route NewWorker gives it
+	case asPush:
+		w.channels[channel] = pushRoute(func(context.Context, *repository.Delivery) error { return sendErr })
+	default:
+		w.channels[channel] = ruleRoute(&fakeChannel{fail: sendErr})
 	}
-	delete(w.channels, "fcm")
-	store.add(delivery("off2", LaneNormal, "fcm", "sync", 0))
-	for w.claimAndSend(context.Background(), []string{LaneNormal}) {
-	}
-	if msg := store.failed["off2"]; !strings.Contains(msg, "not configured") {
-		t.Errorf("push without transport: failed=%q retried=%v", msg, store.retried)
-	}
+	return w
 }
