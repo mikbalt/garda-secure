@@ -239,6 +239,7 @@ jobs:
           # (admin allow-list + photos location) before `nginx -t`.
           docker run --rm \
             -e ADMIN_ALLOW_CIDRS="10.0.0.0/8 192.168.0.0/16 127.0.0.1/32" \
+            -e SP_DOCKER_SUBNET=172.28.0.0/24 \
             -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
             -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
             -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
@@ -247,11 +248,29 @@ jobs:
             -v /tmp/certs:/etc/nginx/certs:ro \
             nginx:1.30-alpine nginx -t
           # An invalid allow-list entry must stop the container.
-          if docker run --rm -e ADMIN_ALLOW_CIDRS="10.0.0.0/8; deny none" \
+          if docker run --rm -e ADMIN_ALLOW_CIDRS="10.0.0.0/8; deny none" -e SP_DOCKER_SUBNET=172.28.0.0/24 \
                -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
                nginx:1.30-alpine nginx -t; then
             echo "invalid ADMIN_ALLOW_CIDRS was accepted" >&2; exit 1
           fi
+          # TAQ-124: the stack's own subnet is denied on line 1, before an operator allow that overlaps it.
+          conf=$(docker run --rm --entrypoint sh \
+            -e ADMIN_ALLOW_CIDRS="172.16.0.0/12 127.0.0.1/32" -e SP_DOCKER_SUBNET=172.28.0.0/24 \
+            -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+            nginx:1.30-alpine -c 'sh /docker-entrypoint.d/40-securepatrol.sh >/dev/null && cat /etc/nginx/generated/admin-allow.conf')
+          printf '%s\n' "$conf"
+          if [ "$(printf '%s\n' "$conf" | head -n 1)" != "deny 172.28.0.0/24;" ]; then
+            echo "line 1 of admin-allow.conf is not 'deny 172.28.0.0/24;'" >&2; exit 1
+          fi
+          printf '%s\n' "$conf" | grep -qx 'allow 172.16.0.0/12;'
+          # An empty or invalid SP_DOCKER_SUBNET must stop the container.
+          for subnet in "" "172.28.0.0/24; allow all"; do
+            if docker run --rm -e ADMIN_ALLOW_CIDRS="127.0.0.1/32" -e SP_DOCKER_SUBNET="$subnet" \
+                 -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+                 nginx:1.30-alpine nginx -t; then
+              echo "SP_DOCKER_SUBNET='$subnet' was accepted" >&2; exit 1
+            fi
+          done
           docker run --rm \
             -v "$PWD/../web/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
             -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/snippets/web-security-headers.conf:ro" \
@@ -259,6 +278,49 @@ jobs:
           docker run --rm \
             -v "$PWD/nginx/nginx-infra-only.conf:/etc/nginx/nginx.conf:ro" \
             nginx:1.30-alpine nginx -t
+
+  nginx-admin-deny-live:
+    name: Nginx denies the stack subnet on admin paths (live)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: a peer on the stack network gets 403 even when ADMIN_ALLOW_CIDRS overlaps it (TAQ-124)
+        # The client is a peer container on the bridge, so its source is its own 172.28.0.x
+        # address (same /24 as the gateway 172.28.0.1): this does not depend on userland-proxy.
+        run: |
+          mkdir -p /tmp/certs
+          openssl req -x509 -nodes -days 1 -newkey rsa:2048 -subj "/CN=ci" \
+            -keyout /tmp/certs/key.pem -out /tmp/certs/cert.pem
+          docker network create --subnet 172.28.0.0/24 sp
+          docker run -d --name nginx --network sp \
+            -e ADMIN_ALLOW_CIDRS="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1/32" \
+            -e SP_DOCKER_SUBNET=172.28.0.0/24 \
+            -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
+            -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/web-security-headers.conf:ro" \
+            -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+            -v /tmp/certs:/etc/nginx/certs:ro \
+            nginx:1.30-alpine
+          for _ in $(seq 30); do
+            docker exec nginx curl -fs -o /dev/null http://127.0.0.1/nginx-health && break
+            sleep 1
+          done
+          docker logs nginx
+          fail=0
+          for path in /auth/admin/ /auth/realms/master/; do
+            # Control: localhost inside the nginx container is allowed.
+            code=$(docker exec nginx curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1$path")
+            echo "127.0.0.1 $path -> $code"
+            [ "$code" != 403 ] || { echo "control request from 127.0.0.1 was denied" >&2; fail=1; }
+            code=$(docker run --rm --network sp --entrypoint curl nginx:1.30-alpine \
+              -sk -o /dev/null -w '%{http_code}' "https://nginx$path")
+            echo "peer 172.28.0.x $path -> $code"
+            [ "$code" = 403 ] || { echo "peer on the stack subnet got $code, want 403" >&2; fail=1; }
+          done
+          exit "$fail"
 
   validate-monitoring:
     name: Validate Prometheus / Alertmanager / Blackbox / Grafana
