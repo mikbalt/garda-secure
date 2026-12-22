@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/States'
 import { TabPanel, Tabs, type TabItem } from '../components/ui/Tabs'
 import { useAuth } from '../hooks/useAuth'
+import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../hooks/usePatrolLive'
 import { useTabParam } from '../hooks/useTabParam'
 import { useSite } from '../context/site'
 import { useT } from '../i18n/context'
@@ -25,11 +26,13 @@ export default function Patrol() {
   const showRoutes = can('manageIncidents')
   const canEdit = can('editRoutes')
 
-  // Shares the cache entry polled by the live tab and the dashboard.
+  // One socket for the page; the live tab gets `connected` so both observers of
+  // the shared cache entry poll at the same rate (the shortest interval wins).
+  const { connected } = usePatrolLive(siteId)
   const live = useQuery({
     ...patrolLive.list(siteId),
     enabled: !!siteId,
-    refetchInterval: 10_000,
+    refetchInterval: connected ? LIVE_POLL_CONNECTED_MS : LIVE_POLL_FALLBACK_MS,
   })
   const overdue = (live.data ?? []).filter((p) => (p.progress.checkpoints ?? []).some((c) => c.status === 'overdue')).length
 
@@ -74,7 +77,7 @@ export default function Patrol() {
           <>
             <Tabs idBase="pat" label={t('pat.title')} tabs={tabs} active={tab} onChange={setTab} />
             <TabPanel idBase="pat" active={tab} className="pt-5">
-              {tab === 'live' && <LiveTab site={site} onShowHistory={() => setTab('sessions')} />}
+              {tab === 'live' && <LiveTab site={site} connected={connected} onShowHistory={() => setTab('sessions')} />}
               {tab === 'sessions' && <SessionsTab site={site} />}
               {tab === 'routes' && <RoutesTab site={site} canEdit={canEdit} />}
             </TabPanel>

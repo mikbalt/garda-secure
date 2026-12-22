@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-131: the Patrol page owns the live socket; its badge poll backs off while it is up | D-174 | #269 |
 | 2026-12-22 | TAQ-132: realm-wide log and audit rows use their own site's time zone | D-175 | #270 |
 | 2026-12-22 | TAQ-125: updateShift checks for attendance inside its transaction, under the shift row lock | D-171 | #268 |
 | 2026-12-22 | TAQ-123: deactivating a guard deactivates their templates and removes shifts past the 24 h SOS bound | D-170 | #267 |

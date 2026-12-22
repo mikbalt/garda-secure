@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-176. Numbers never used for a decision: D-139, D-172, D-173, D-174. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-176. Numbers never used for a decision: D-139, D-172, D-173. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -184,4 +184,5 @@ The next free number is D-176. Numbers never used for a decision: D-139, D-172, 
 | [D-169](D-169-the-printed-command-test-reads-the-last-page-of-the-proof-pack.md) | The printed-command test reads the last page of the proof pack | Accepted | 2026-12-22 |  |
 | [D-170](D-170-deactivating-a-guard-closes-their-roster-past-the-sos-bound.md) | Deactivating a guard closes their roster past the SOS bound | Accepted | 2026-12-22 |  |
 | [D-171](D-171-a-shift-edit-checks-for-attendance-under-the-shift-lock.md) | A shift edit checks for attendance under the shift's row lock | Accepted | 2026-12-22 |  |
+| [D-174](D-174-the-patrol-page-owns-the-live-socket.md) | The Patrol page owns the live socket, so its badge poll backs off too | Accepted | 2026-12-22 |  |
 | [D-175](D-175-realm-wide-lists-use-each-rows-own-site-time-zone.md) | Realm-wide lists use each row's own site time zone | Accepted | 2026-12-22 |  |
