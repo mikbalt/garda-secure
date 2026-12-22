@@ -516,6 +516,13 @@ func TestProofPackPrintedCommandRuns(t *testing.T) {
 	admin := e.web(realm4, "pp-cmd", "admin")
 	s, key := newSigner(t)
 	site := packSite(t, e, "Pack Command")
+	// Enough guards that the per-guard table pushes the pack past three pages (TAQ-120).
+	if _, err := e.pool.Exec(context.Background(), `WITH g AS (INSERT INTO guards (name, role, site_id)
+		SELECT 'Filler ' || i, 'guard', $1 FROM generate_series(1, 60) i RETURNING id)
+		INSERT INTO incidents (site_id, guard_id, type, severity, occurred_at, photo_object_keys)
+		SELECT $1, id, 'theft', 'low', now(), '{}' FROM g`, site.site); err != nil {
+		t.Fatal(err)
+	}
 	signAt(t, s, site.site, nextMonthStart().Add(time.Hour))
 
 	dir := t.TempDir()
