@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-148: home "Perlu tindakan" card shows the open SOS instead of "Semua aman" | D-185 | #TBD |
 | 2026-12-22 | TAQ-138: the dashboard backs off its live patrol poll while the socket is up | D-180 | #275 |
 | 2026-12-22 | TAQ-142: the demo mock deactivates a deactivated guard's templates and drops their shifts past the 24 h SOS bound | D-181 | #276 |
 | 2026-12-22 | TAQ-98: one push refresh table and executor; push_service.dart split into message, platform and service | D-182 | #239 |
