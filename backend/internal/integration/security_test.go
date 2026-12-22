@@ -235,3 +235,38 @@ func TestSecurityLimitsAndAudit(t *testing.T) {
 		}
 	}
 }
+
+// TAQ-126: an SOS is a safety path, so neither the per-IP auth-failure
+// limiter nor the per-principal write limiter may refuse it.
+func TestSosSkipsGenericLimiters(t *testing.T) {
+	e := newEnv(t, func(c *config.Config) {
+		c.TrustedProxies = []string{"0.0.0.0"} // app.Test connections come from 0.0.0.0
+		c.RateLimitAuthFailures = 3
+		c.RateLimitUserWrites = 1000
+		c.RateLimitDeviceWrites = 5 // field-site setup spends 3 of them
+		c.RateLimitSOS = 1000
+	})
+	admin := e.web(realm3, "sos-rl-admin", "admin")
+	a := e.newFieldSite(realm3, admin, "SOS RL")
+
+	// Auth failures from one IP trip its limiter; an SOS from that IP still lands.
+	ip := map[string]string{"X-Real-IP": "198.51.100.66"}
+	for i := 0; i < 3; i++ {
+		e.expect(e.doH("GET", "/api/v1/sites", "garbage", "", nil, ip), 401, "bad token")
+	}
+	e.expect(e.doH("GET", "/api/v1/sites", admin, "", nil, ip), 429, "throttled IP")
+	e.expect(e.doH("POST", "/api/v1/sos", a.tablet, a.guard, map[string]any{}, ip), 201, "SOS from a throttled IP")
+	e.expect(e.doH("POST", "/api/v1/sos", "garbage", a.guard, map[string]any{}, ip), 401, "SOS still needs a valid token")
+
+	// The tablet exhausts its write budget; its SOS still lands.
+	for i := 0; ; i++ {
+		r := e.do("POST", "/api/v1/incidents", a.tablet, a.guard, map[string]any{"type": "x", "description": "d"})
+		if r.status == 429 {
+			break
+		}
+		if i == 10 {
+			t.Fatalf("write limiter never tripped: %d %s", r.status, r.raw)
+		}
+	}
+	e.expect(e.do("POST", "/api/v1/sos", a.tablet, a.guard, map[string]any{}), 201, "SOS from a tablet out of write budget")
+}

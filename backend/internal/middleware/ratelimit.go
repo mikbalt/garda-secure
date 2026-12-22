@@ -97,14 +97,15 @@ func TooManyRequests(c *fiber.Ctx, retry time.Duration) error {
 
 // LimitAuthFailures throttles clients (by IP) that keep failing
 // authentication: each 401 consumes one of perMinute; once exhausted, the IP
-// gets 429 before its token is even parsed. Must run before JWT.
-func LimitAuthFailures(l *Limiter, perMinute int) fiber.Handler {
+// gets 429 before its token is even parsed. POSTs to the exempt paths (SOS)
+// are never refused, though their 401s still count. Must run before JWT.
+func LimitAuthFailures(l *Limiter, perMinute int, exempt ...string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		if perMinute <= 0 {
 			return c.Next()
 		}
 		key := "authfail:" + ClientIP(c)
-		if ok, retry := l.Peek(c.Context(), key, perMinute); !ok {
+		if ok, retry := l.Peek(c.Context(), key, perMinute); !ok && !isExemptPost(c, exempt) {
 			return TooManyRequests(c, retry)
 		}
 		err := c.Next()
@@ -116,10 +117,13 @@ func LimitAuthFailures(l *Limiter, perMinute int) fiber.Handler {
 }
 
 // LimitWrites caps mutating requests per authenticated principal: tablets
-// (role device) get devicePerMinute, web users userPerMinute. Must run after
-// JWT.
-func LimitWrites(l *Limiter, userPerMinute, devicePerMinute int) fiber.Handler {
+// (role device) get devicePerMinute, web users userPerMinute. POSTs to the
+// exempt paths (SOS) are neither limited nor counted. Must run after JWT.
+func LimitWrites(l *Limiter, userPerMinute, devicePerMinute int, exempt ...string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
+		if isExemptPost(c, exempt) {
+			return c.Next()
+		}
 		switch c.Method() {
 		case fiber.MethodPost, fiber.MethodPut, fiber.MethodPatch, fiber.MethodDelete:
 		default:
@@ -160,6 +164,19 @@ func LimitJSONBody(max int, uploads ...string) fiber.Handler {
 		}
 		return c.Next()
 	}
+}
+
+// isExemptPost reports whether c is a POST to one of the exempt paths.
+func isExemptPost(c *fiber.Ctx, exempt []string) bool {
+	if c.Method() != fiber.MethodPost {
+		return false
+	}
+	for _, p := range exempt {
+		if pathMatches(p, c.Path()) {
+			return true
+		}
+	}
+	return false
 }
 
 // pathMatches compares a path with a pattern whose "*" segments match any
