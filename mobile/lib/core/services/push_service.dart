@@ -260,33 +260,55 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
     // refreshes data but does not ring.
     final otherSite = m.siteId.isNotEmpty && session.site != null && session.site!.id != m.siteId;
     final ring = inUse && !otherSite;
-    // Alert first: the alarm never waits on the network.
-    switch (m.kind) {
-      case PushKind.sos || PushKind.patrolNotStarted:
-        if (ring) await _show(m);
-      case PushKind.sosAck:
-        await _cancel(sosNotificationId(m.refId));
-      default:
-        break;
-    }
-    await _refresh({?m.kind.refresh});
+    // A new alert rings before the refresh: the alarm never waits on the
+    // network. An sos_ack cancels only after the refresh confirms it (TAQ-122).
+    if (ring && (m.kind == PushKind.sos || m.kind == PushKind.patrolNotStarted)) await _show(m);
+    await _refresh({?m.kind.refresh}, sosAcks: {if (m.kind == PushKind.sosAck) m.refId});
   }
 
   /// The only place that maps a refresh to a DeviceSession call.
   /// Runs in enum order. One failure does not skip the rest.
-  Future<void> _refresh(Set<PushRefresh> what) async {
+  Future<void> _refresh(Set<PushRefresh> what, {Set<String> sosAcks = const {}}) async {
     for (final r in PushRefresh.values.where(what.contains)) {
       try {
         await switch (r) {
           PushRefresh.device => session.refreshDevice(),
           PushRefresh.sync => session.syncReference(),
-          PushRefresh.sos => session.refreshSos(),
+          PushRefresh.sos => session.refreshSos().then((ok) => _cancelIfAcknowledged(sosAcks, ok)),
           PushRefresh.status => session.guard == null ? Future<void>.value() : session.refreshGuardStatus(),
         };
       } catch (e, st) {
+        if (r == PushRefresh.sos) await _keepAcks(sosAcks);
         onError?.call(e, st);
       }
     }
+  }
+
+  /// Cancels the SOS alarms of [refIds] the server no longer lists as
+  /// unacknowledged ([refreshed]: the list was just re-read). An ack the
+  /// server does not confirm leaves the alarm ringing.
+  Future<void> _cancelIfAcknowledged(Set<String> refIds, bool refreshed) async {
+    if (refIds.isEmpty) return;
+    if (!refreshed) {
+      debugPrint('push: sos_ack for ${refIds.join(' ')} not checked (server unreachable); alarm kept');
+      return _keepAcks(refIds);
+    }
+    for (final id in refIds) {
+      if (session.sosAlerts.any((a) => a.id == id)) {
+        debugPrint('push: sos_ack for $id dropped, the server still lists the SOS as active');
+      } else {
+        await _cancel(sosNotificationId(id));
+      }
+    }
+  }
+
+  /// Leaves unchecked acks for the next resume.
+  Future<void> _keepAcks(Set<String> refIds) async {
+    try {
+      for (final id in refIds) {
+        await _flags.addSosAck(id);
+      }
+    } catch (_) {}
   }
 
   Future<void> _show(PushMessage m) async {
@@ -323,13 +345,13 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _consumeFlags() async {
     if (!_canRefresh) return;
-    Set<PushRefresh> f;
+    PushPending p;
     try {
-      f = await _flags.take();
+      p = await _flags.take();
     } catch (_) {
       return;
     }
-    await _refresh(f);
+    await _refresh({...p.refresh, if (p.sosAcks.isNotEmpty) PushRefresh.sos}, sosAcks: p.sosAcks);
   }
 
   @override

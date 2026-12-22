@@ -191,50 +191,89 @@ class LocalPushNotifier implements PushNotifier {
 abstract class PushFlagStore {
   Future<void> add(PushRefresh r);
 
-  /// Returns and clears the pending refreshes.
-  Future<Set<PushRefresh>> take();
+  /// An sos_ack the app confirms with the server before it cancels the
+  /// alarm (TAQ-122): the push alone is not proof of an acknowledgement.
+  Future<void> addSosAck(String refId);
+
+  /// Returns and clears what is pending.
+  Future<PushPending> take();
 }
+
+/// What the background isolate left for the app.
+typedef PushPending = ({Set<PushRefresh> refresh, Set<String> sosAcks});
 
 class FilePushFlagStore implements PushFlagStore {
   Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}push_pending');
 
-  /// Comma-separated [PushRefresh.name]s; names this build does not know are dropped.
-  static Set<PushRefresh> parse(String s) {
+  static const _ackPrefix = 'sos_ack:';
+
+  /// Comma-separated [PushRefresh.name]s and `sos_ack:<id>` entries; names
+  /// this build does not know are dropped.
+  static PushPending parse(String s) {
     final byName = PushRefresh.values.asNameMap();
-    return {for (final e in s.split(',')) ?byName[e.trim()]};
+    final refresh = <PushRefresh>{};
+    final acks = <String>{};
+    for (final e in s.split(',').map((e) => e.trim())) {
+      if (e.startsWith(_ackPrefix)) {
+        if (e.length > _ackPrefix.length) acks.add(e.substring(_ackPrefix.length));
+      } else if (byName[e] case final r?) {
+        refresh.add(r);
+      }
+    }
+    return (refresh: refresh, sosAcks: acks);
   }
 
-  static Future<Set<PushRefresh>> _read(File f) async {
-    if (!await f.exists()) return <PushRefresh>{};
+  static String format(PushPending p) => [
+        for (final r in PushRefresh.values.where(p.refresh.contains)) r.name,
+        for (final id in p.sosAcks) '$_ackPrefix$id',
+      ].join(',');
+
+  static Future<PushPending> _read(File f) async {
+    if (!await f.exists()) return (refresh: <PushRefresh>{}, sosAcks: <String>{});
     return parse(await f.readAsString());
   }
 
-  @override
-  Future<void> add(PushRefresh r) async {
+  Future<void> _update(void Function(PushPending p) change) async {
     final f = await _file();
-    final cur = await _read(f)..add(r);
-    await f.writeAsString(cur.map((e) => e.name).join(','), flush: true);
+    final cur = await _read(f);
+    change(cur);
+    await f.writeAsString(format(cur), flush: true);
   }
 
   @override
-  Future<Set<PushRefresh>> take() async {
+  Future<void> add(PushRefresh r) => _update((p) => p.refresh.add(r));
+
+  @override
+  Future<void> addSosAck(String refId) async {
+    // An id with a comma would split into two entries of the file.
+    if (refId.isEmpty || refId.contains(',')) return;
+    await _update((p) => p.sosAcks.add(refId));
+  }
+
+  @override
+  Future<PushPending> take() async {
     final f = await _file();
     final cur = await _read(f);
-    if (cur.isNotEmpty) await f.delete();
+    if (await f.exists()) await f.delete();
     return cur;
   }
 }
 
 class MemoryPushFlagStore implements PushFlagStore {
   final Set<PushRefresh> flags = {};
+  final Set<String> sosAcks = {};
 
   @override
   Future<void> add(PushRefresh r) async => flags.add(r);
 
   @override
-  Future<Set<PushRefresh>> take() async {
-    final out = {...flags};
+  Future<void> addSosAck(String refId) async => sosAcks.add(refId);
+
+  @override
+  Future<PushPending> take() async {
+    final out = (refresh: {...flags}, sosAcks: {...sosAcks});
     flags.clear();
+    sosAcks.clear();
     return out;
   }
 }
@@ -256,15 +295,17 @@ Future<void> pushBackgroundHandler(RemoteMessage message) async {
         debugPrint('push: flag not stored: $e');
       }
     }
+    if (m.kind == PushKind.sosAck) {
+      // The push itself is not proof of an acknowledgement (TAQ-122): the
+      // alarm keeps ringing until the app has asked the server on resume.
+      await FilePushFlagStore().addSosAck(m.refId);
+      return;
+    }
     final note = noteFor(m);
-    if (note == null && m.kind != PushKind.sosAck) return;
+    if (note == null) return;
     final notifier = LocalPushNotifier();
     await notifier.init();
-    if (m.kind == PushKind.sosAck) {
-      await notifier.cancel(sosNotificationId(m.refId));
-    } else {
-      await notifier.show(note!);
-    }
+    await notifier.show(note);
   } catch (e) {
     debugPrint('push background: $e');
   }
