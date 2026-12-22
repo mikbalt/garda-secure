@@ -41,7 +41,8 @@ answers 400 `field_too_long` with `field`. Rate limits answer **429
 `rate_limited`** with `Retry-After` (seconds): writes per web user (default
 120/min) and per tablet (600/min), new SOS alerts per tablet (5/min; retries of
 a known `id` are never limited), and failed authentications per client IP
-(30/min). Limits fail open when Redis is down.
+(30/min). `POST /sos` is never refused by the write or failed-authentication
+limits, only by its own (D-166). Limits fail open when Redis is down.
 
 **Plausibility flags.** Attendance records, checkpoint scans, incidents and SOS
 alerts carry `flags: []` (never null) and the server receipt time
