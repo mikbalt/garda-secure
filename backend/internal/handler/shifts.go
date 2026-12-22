@@ -288,11 +288,17 @@ func (h *Handler) updateShift(c *fiber.Ctx) error {
 	if err := validateShiftTimes(b.StartTime, b.EndTime); err != nil {
 		return err
 	}
-	if _, err := repository.GetAttendanceByShift(c.Context(), h.DB, s.ID); err == nil {
-		return service.Conflict("shift_has_attendance", "shift already has attendance; use an attendance override instead")
-	}
 	var out *model.Shift
 	err = pgx.BeginFunc(c.Context(), h.DB, func(tx pgx.Tx) error {
+		// Every attendance insert key-share locks its shift (foreign key), so after this lock the check sees any of them.
+		if err := repository.LockShift(c.Context(), tx, s.ID); err != nil {
+			return err
+		}
+		if _, err := repository.GetAttendanceByShift(c.Context(), tx, s.ID); err == nil {
+			return service.Conflict("shift_has_attendance", "shift already has attendance; use an attendance override instead")
+		} else if !errors.Is(err, repository.ErrNotFound) {
+			return err
+		}
 		if err := checkGuardAtSite(c.Context(), tx, b.GuardID, s.SiteID); err != nil {
 			return err
 		}
