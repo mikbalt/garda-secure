@@ -38,8 +38,11 @@ Off-site and secrets:
   staging keeps what it had. Read `docker compose logs backup-offsite` and fix the cause. Licences and the source notice of what the
   image contains: `docker compose exec backup-offsite cat /usr/share/licenses/NOTICE`.
 * A disk or share mounted on that path while the stack runs (or late at boot) is
-  seen by the job without a restart. It then starts a new repository there; copies
-  taken before are still under the mount point on the system disk.
+  seen by the job without a restart. The scheduled job never creates a repository
+  (D-168): on a new or empty disk, or with the disk not mounted, it fails and
+  `OffsiteBackupFailed` fires. Mount the disk, then run `make offsite-backup` once by
+  hand; that run creates the repository. A wrong `OFFSITE_RESTIC_PASSWORD` also fails
+  the run and leaves the repository alone.
 
 **Encryption at rest (INF-B6):** put `/var/lib/docker` (database, photos, dumps) and
 the backup disk on LUKS-encrypted volumes (`cryptsetup luksFormat`, unlock at boot
