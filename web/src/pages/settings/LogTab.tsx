@@ -104,7 +104,7 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
       cell: (r) => (
         <div className="min-w-[8rem]">
           <StatusBadge status={r.status} />
-          {r.last_error && <p className="mt-1 max-w-[14rem] break-words text-xs text-red-700">{deliveryErrorText(r.last_error, lang)}</p>}
+          {r.last_error && <p className="mt-1 max-w-[14rem] break-words text-xs text-red-700">{deliveryErrorText(r.last_error, lang, r.channel)}</p>}
         </div>
       ),
     },

@@ -88,6 +88,54 @@ make ps                                      # every service "healthy" (minio-in
 * Install the **CA certificate** on every tablet and admin PC ([Certificates](certificates.md)) — otherwise the
   browser blocks the login page and photo links (`:9443`).
 
+## WhatsApp Cloud token (vendor)
+
+SOS alerts reach phones only through WhatsApp or e-mail, and the customer's admin
+cannot set up channels (`platform-admin` only). Without this step an SOS rule saves
+fine but never delivers: *Riwayat notifikasi* shows "Pengiriman WhatsApp gagal. Coba
+lagi atau hubungi vendor. Saluran belum diatur." Do it during the install, before
+handing over.
+
+1. **Before you go on site, check the credentials from your own laptop** (Go and
+   bash). In Meta Business Manager, get the permanent system-user **access token**,
+   the business number's **phone number ID**, and the name and language of an
+   **approved template** with one body variable (e.g. `GARDA: {{1}}`). Then run the
+   TAQ-7 smoke test for WhatsApp only. It sends one real message:
+
+   ```bash
+   cd backend
+   WA_SMOKE_TOKEN=... WA_SMOKE_PHONE_ID=... WA_SMOKE_TO=+62812... \
+   WA_SMOKE_TEMPLATE=garda_alert WA_SMOKE_TEMPLATE_LANG=id \
+     go test -tags smoke -run TestSmokeWhatsApp -count=1 -v ./internal/notification
+   ```
+
+   Pass = `--- PASS: TestSmokeWhatsApp` and the message arrives. A failure names
+   Meta's error (401/190 = bad or expired token, 132001 = unknown template name or
+   language). [Notifications](notifications.md#pre-release-live-alert-smoke) has the details.
+2. **On the customer's server**, put the values in `infra/.env` (the file is
+   chmod 600 and goes into the off-site backup; never commit it):
+
+   ```bash
+   WHATSAPP_API_TOKEN=<access token>
+   WHATSAPP_PHONE_NUMBER_ID=<phone number ID>
+   WHATSAPP_TEMPLATE_NAME=garda_alert
+   WHATSAPP_TEMPLATE_LANG=id
+   ```
+
+   Then `sudo make restart` in `/opt/securepatrol/infra`. The `api` and
+   `notification-worker` read `.env` only at start. A value saved in
+   *Pengaturan → Kanal pengiriman* overrides `.env` field by field, so leave that
+   page empty unless you mean to replace the token there.
+3. **Check it on the server.** Sign in as `platform-admin` and open *Pengaturan →
+   Kanal pengiriman → Kirim pesan WhatsApp uji coba* to your own phone. Then fire
+   one test SOS at a site with a WhatsApp rule. The *Riwayat notifikasi* row must
+   turn *Terkirim*. If it shows "Pengiriman WhatsApp gagal…", the cause is in the
+   worker log: `sudo make logs | grep "delivery failed"` shows `reason`,
+   `provider_status` and `provider_code` (Meta's error code). The token and the
+   message text are never logged.
+
+When Meta rotates or revokes the token, repeat steps 2 and 3.
+
 
 ## Database roles (INF-S4)
 

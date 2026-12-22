@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-189. Numbers never used for a decision: D-139, D-176, D-179, D-187. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-189. Numbers never used for a decision: D-139, D-176, D-179. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -197,4 +197,5 @@ The next free number is D-189. Numbers never used for a decision: D-139, D-176, 
 | [D-184](D-184-the-debug-apk-job-caches-gradle-dependencies.md) | The debug APK job caches Gradle dependencies | Accepted | 2026-12-22 |  |
 | [D-185](D-185-home-needs-action-card-shows-open-sos.md) | The home "Perlu tindakan" card shows an open SOS | Accepted | 2026-12-22 |  |
 | [D-186](D-186-the-clients-list-is-not-re-asked-on-mount-after-an-error.md) | The client companies list is not re-asked on mount after an error | Accepted | 2026-12-22 |  |
+| [D-187](D-187-delivery-log-stores-a-reason-code-whatsapp-failure-in-indonesian.md) | The delivery log stores a reason code; a WhatsApp failure reads in Indonesian | Accepted | 2026-12-22 |  |
 | [D-188](D-188-one-setup-wizard-the-checklist-page-is-gone.md) | One setup wizard; the checklist page is gone | Accepted | 2026-12-22 | amends [D-101](D-101-guided-onboarding-wizard-taq-36.md) |

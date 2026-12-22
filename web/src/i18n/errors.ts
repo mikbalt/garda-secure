@@ -354,6 +354,12 @@ export const DELIVERY_REASONS: Record<string, Pair> = {
   failed: { en: 'Sending failed (details in the server log).', id: 'Pengiriman gagal (detail di log server).' },
 }
 
+/** Headline of a failed WhatsApp delivery in the notification log (TAQ-146). */
+export const WHATSAPP_DELIVERY_FAILED: Pair = {
+  en: 'WhatsApp delivery failed. Try again or contact your vendor.',
+  id: 'Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor.',
+}
+
 /** Display names of input fields reported by `field_too_long`. */
 const FIELD_NAMES: Record<string, Pair> = {
   name: { en: 'Name', id: 'Nama' },

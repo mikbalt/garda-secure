@@ -2,6 +2,7 @@ package notification
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"net"
@@ -83,12 +84,13 @@ type fakeStore struct {
 	sent    map[string]time.Time
 	retried map[string]time.Time
 	failed  map[string]string
-	alerted map[string]bool // MarkFailed carried an ops alert
+	lastErr map[string]string // last_error written by MarkRetry or MarkFailed
+	alerted map[string]bool   // MarkFailed carried an ops alert
 }
 
 func newFakeStore(rows ...*repository.Delivery) *fakeStore {
 	return &fakeStore{rows: rows, claimed: map[string]bool{}, sent: map[string]time.Time{},
-		retried: map[string]time.Time{}, failed: map[string]string{}, alerted: map[string]bool{}}
+		retried: map[string]time.Time{}, failed: map[string]string{}, lastErr: map[string]string{}, alerted: map[string]bool{}}
 }
 
 func (s *fakeStore) add(d *repository.Delivery) {
@@ -117,10 +119,11 @@ func (s *fakeStore) MarkSent(_ context.Context, id string) error {
 	return nil
 }
 
-func (s *fakeStore) MarkRetry(_ context.Context, id, _ string, next time.Time) error {
+func (s *fakeStore) MarkRetry(_ context.Context, id, msg string, next time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.retried[id] = next
+	s.lastErr[id] = msg
 	return nil
 }
 
@@ -128,6 +131,7 @@ func (s *fakeStore) MarkFailed(_ context.Context, id, msg string, also func(repo
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.failed[id] = msg
+	s.lastErr[id] = msg
 	s.alerted[id] = also != nil
 	return nil
 }
@@ -174,6 +178,52 @@ func testWorker(store deliveryStore, channels map[string]Channel, workers int) *
 		store: store, channels: routes(channels), workers: workers, log: zerolog.Nop(),
 		config: func(context.Context) (settings.Channels, error) { return settings.Channels{}, nil },
 		poll:   20 * time.Millisecond, wakeCh: make(chan struct{}),
+	}
+}
+
+// TAQ-146: a failed WhatsApp send records a reason code the dashboard
+// translates, never the raw English provider error; the server log keeps the
+// real cause (reason, provider status and code) but not the token or the
+// message body.
+func TestWorkerRecordsWhatsAppFailureReason(t *testing.T) {
+	srv, _ := fakeWhatsApp(t, 401, `{"error":{"message":"Invalid OAuth access token","type":"OAuthException","code":190}}`)
+	for _, tc := range []struct {
+		name   string
+		cfg    settings.Channels
+		reason string
+		logs   []string
+	}{
+		{"not configured", settings.Channels{}, "not_configured", []string{`"reason":"not_configured"`}},
+		{"token rejected", waCfg(srv.URL), "auth_failed", []string{`"reason":"auth_failed"`, `"provider_status":401`, `"provider_code":190`}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := newFakeStore()
+			var logs bytes.Buffer
+			w := testWorker(store, map[string]Channel{"whatsapp": waChannel()}, 2)
+			w.config = func(context.Context) (settings.Channels, error) { return tc.cfg, nil }
+			w.log = zerolog.New(&logs)
+			d := delivery("sos1", LaneSOS, "whatsapp", EventSOS, 0)
+			d.Recipient, d.Subject, d.Body = "628123456789", "[SOS] Budi", "Budi menekan SOS di Pos 1"
+			w.deliver(d)
+
+			if got := store.lastErr["sos1"]; got != tc.reason {
+				t.Errorf("last_error = %q, want reason code %q", got, tc.reason)
+			}
+			if _, ok := store.retried["sos1"]; !ok {
+				t.Error("failed SOS was not rescheduled")
+			}
+			out := logs.String()
+			for _, want := range tc.logs {
+				if !strings.Contains(out, want) {
+					t.Errorf("log lacks %s: %s", want, out)
+				}
+			}
+			for _, secret := range []string{"tok-dry-run", "menekan SOS"} {
+				if strings.Contains(out, secret) {
+					t.Errorf("log leaks %q: %s", secret, out)
+				}
+			}
+		})
 	}
 }
 
@@ -245,8 +295,8 @@ func TestDeliverRetriesThenFails(t *testing.T) {
 	if next, ok := store.retried["first"]; !ok || time.Until(next) < 25*time.Second || time.Until(next) > 35*time.Second {
 		t.Errorf("first failure: retry at %v (ok=%v), want ~30 s", time.Until(next), ok)
 	}
-	if msg := store.failed["last"]; !strings.Contains(msg, "451") {
-		t.Errorf("last attempt should fail permanently with the error, got %q", msg)
+	if msg := store.failed["last"]; msg != "failed" {
+		t.Errorf("last attempt should fail permanently with its reason code, got %q", msg)
 	}
 	if next, ok := store.retried["sos"]; !ok || time.Until(next) > 61*time.Second {
 		t.Errorf("SOS after 4 attempts should retry within a minute, got %v (ok=%v)", time.Until(next), ok)
@@ -257,7 +307,7 @@ func TestUnknownChannelIsAFailure(t *testing.T) {
 	store := newFakeStore(delivery("x", LaneNormal, "pigeon", EventAbsent, len(normalDelays)))
 	w := testWorker(store, map[string]Channel{}, 2)
 	w.claimAndSend(context.Background(), []string{LaneNormal})
-	if !strings.Contains(store.failed["x"], "unsupported channel") {
+	if store.failed["x"] != "failed" {
 		t.Errorf("failed = %v", store.failed)
 	}
 }
