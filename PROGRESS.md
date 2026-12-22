@@ -21,7 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
-| 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-166 | TBD |
+| 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-166 | #258 |
 | 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-163 | #238 |
 | 2026-12-20 | TAQ-117: split runbook.md into task-scoped docs/ops pages, one symptom table | - | #245 |
 | 2026-12-20 | TAQ-111: edge includes the SPA CSP from web/nginx-security-headers.conf, no copy | - | #242 |
