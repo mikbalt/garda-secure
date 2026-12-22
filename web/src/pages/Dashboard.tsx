@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   ListChecks,
   ShieldAlert,
+  Siren,
   Tablet,
   TimerOff,
   UserX,
@@ -20,6 +21,7 @@ import { Card, ErrorState } from '../components/ui/States'
 import { Badge, Dot, SeverityBadge, StatusBadge } from '../components/ui/Badge'
 import { buttonClass, type Tone } from '../components/ui/styles'
 import { SegmentedBar } from './patrol/kit'
+import { useNow } from './patrol/format'
 import { isGraphiteRoute } from '../lib/graphite'
 import { devices as devicesApi } from '../api/resources/devices'
 import { incidents as incidentsApi } from '../api/resources/incidents'
@@ -27,8 +29,10 @@ import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
 import { patrolLive } from '../api/resources/patrol'
 import { reports } from '../api/resources/reports'
+import { useActiveSos } from '../hooks/useActiveSos'
 import { useAuth } from '../hooks/useAuth'
 import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../hooks/usePatrolLive'
+import { useSite } from '../context/site'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
@@ -166,9 +170,12 @@ function Today({ site }: { site: Site }) {
     refetchInterval: 120_000,
   })
   const devices = useQuery({ ...devicesApi.list(), enabled: can('viewSetup') })
+  // Same realm-wide list and poll as the SOS banner, so the card never says "all clear" under it.
+  const openSos = useActiveSos().data ?? []
+  const { sites } = useSite()
 
   const s = summary.data
-  const now = Date.now()
+  const now = useNow(30_000)
 
   const onDuty = useMemo(
     () =>
@@ -179,6 +186,15 @@ function Today({ site }: { site: Site }) {
   )
 
   const actions: ActionItem[] = []
+  if (openSos.length > 0) {
+    const a = openSos[0] // newest first
+    actions.push({
+      id: 'sos', tone: 'red', icon: Siren,
+      title: t('today.act.sos', { site: sites.find((x) => x.id === a.site_id)?.name ?? '—', min: Math.max(0, Math.floor((now - Date.parse(a.fired_at)) / 60_000)) }),
+      hint: openSos.length > 1 ? t('today.act.sosMore', { n: openSos.length - 1 }) : undefined,
+      to: `/incidents?tab=sos&site=${a.site_id}`, cta: t('sos.acknowledge'),
+    })
+  }
   for (const p of live.data ?? []) {
     for (const cp of (p.progress.checkpoints ?? []).filter((c) => c.status === 'overdue')) {
       actions.push({
