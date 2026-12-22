@@ -235,8 +235,10 @@ services:
           create_host_path: true
       - offsite-staging:/cache
       - offsite-status:/status
-      # Config bundle (read-only): secrets, TLS/CA keys, realm files.
-      - ./.env:/config/infra.env:ro
+      # Config bundle (read-only): secrets, TLS/CA keys, realm files. .env comes
+      # through its directory: a single-file mount keeps the inode from container
+      # start, and sed -i (deploy.sh) replaces it, so the bundle would be stale (TAQ-128).
+      - ./:/config/infra:ro
       - ./nginx/certs:/config/certs:ro
       - ./keycloak/realms:/config/realms:ro
     depends_on:
