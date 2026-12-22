@@ -66,6 +66,18 @@ describe('onboarding wizard', () => {
     expect(screen.queryByRole('button', { name: /Perusahaan klien/ })).toBeNull()
   })
 
+  // TAQ-145: opening the form re-asked /clients, the reload put the page back to its skeleton,
+  // which closed the form, which re-asked on reopening: hundreds of requests a second.
+  it('opens the location form once when client companies are not enabled', async () => {
+    data['/clients'] = apiError('clients_disabled')
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat lokasi' }))
+    expect(await screen.findByLabelText(/Nama lokasi/)).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(screen.getByLabelText(/Nama lokasi/)).toBeInTheDocument()
+    expect(get.mock.calls.filter(([url]) => url === '/clients')).toHaveLength(1)
+  })
+
   it('creates the first location under the new client company', async () => {
     post.mockImplementation((url: string, body: { name: string }) =>
       Promise.resolve({ data: url === '/clients' ? { id: 'c1', name: body.name, active: true } : { id: 's1', ...body } }),

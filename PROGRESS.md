@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-145: the setup wizard's *Buat lokasi* no longer blanks the page and loops `GET /clients` when client companies are off | D-186 | #280 |
 | 2026-12-22 | TAQ-148: home "Perlu tindakan" card shows the open SOS instead of "Semua aman" | D-185 | #279 |
 | 2026-12-22 | TAQ-138: the dashboard backs off its live patrol poll while the socket is up | D-180 | #275 |
 | 2026-12-22 | TAQ-142: the demo mock deactivates a deactivated guard's templates and drops their shifts past the 24 h SOS bound | D-181 | #276 |
