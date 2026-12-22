@@ -197,7 +197,7 @@ func TestGuardDeactivationClosesTheRoster(t *testing.T) {
 	g := r.guard("RD guard", a)
 	today := time.Now().UTC().Format("2006-01-02")
 	e.expect(r.template(a, g, "01:00", "02:00", today, everyDay...), 201, "template")
-	later := time.Now().UTC().Truncate(24*time.Hour).Add(5*24*time.Hour + 10*time.Hour)
+	later := time.Now().UTC().Truncate(24 * time.Hour).Add(5*24*time.Hour + 10*time.Hour)
 	e.expect(r.shift(a, g, later, later.Add(time.Hour)), 201, "one-off in five days")
 	worked := time.Now().UTC().Add(-48 * time.Hour)
 	past := e.expect(r.shift(a, g, worked, worked.Add(time.Hour)), 201, "past shift").str("id")
