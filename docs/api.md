@@ -285,8 +285,8 @@ guard is reactivated. Shifts not touched by an edit stay in the schedule.
 | DELETE | `/shift-templates/:id` | removes future shifts without attendance, except a deactivated guard's shifts that still count (TAQ-66) |
 | GET | `/shifts?site_id=&from=&to=&guard_id=` | max 62 days |
 | POST | `/shifts` | one-off `{site_id, guard_id, start_time, end_time}` (RFC 3339); 409 `shift_overlap` |
-| PUT | `/shifts/:id` | `{guard_id?, start_time, end_time}` — detaches from template; 409 if attendance exists, 409 `shift_overlap` |
-| DELETE | `/shifts/:id` | 409 if attendance exists |
+| PUT | `/shifts/:id` | `{guard_id?, start_time, end_time}` — detaches from template; 409 `shift_has_attendance` (use an attendance override), 409 `shift_overlap` |
+| DELETE | `/shifts/:id` | 409 `shift_has_attendance` |
 
 A guard never has two shifts at the same time, over all sites (TAQ-30, migration 019): `[start, end)`
 compared as instants, so back-to-back shifts are fine. `shift_overlap` never names the other shift.
