@@ -21,7 +21,7 @@ Plain-language version for day-to-day checks: [operator guide](../operator-guide
 | [keycloak.md](keycloak.md) | Users, roles, MFA, realms, master realm hardening, Keycloak settings and upgrades |
 | [client-companies.md](client-companies.md) | Client companies inside one vendor (`VENDOR_REALM`), client users, contract end |
 | [tablets.md](tablets.md) | Shared post tablets: approve, revoke, QR codes, patrol schedules, kiosk / MDM |
-| [notifications.md](notifications.md) | E-mail and WhatsApp channels, live delivery test, ops alerts, daily anchor, push (Web Push, FCM) |
+| [notifications.md](notifications.md) | E-mail and WhatsApp channels, live delivery test, pre-release live-alert smoke, ops alerts, daily anchor, push (Web Push, FCM) |
 | [backups.md](backups.md) | Backups, *System status*, monthly and full restore drills, restoring one database |
 | [certificates.md](certificates.md) | Private CA, leaf rotation and rollback, CA rotation, locked-out box, Let's Encrypt |
 | [releases.md](releases.md) | Releases, deploys, rollback across migrations, deactivating a guard on shift |
@@ -36,6 +36,8 @@ Alerts: each Prometheus alert has its section in the alert catalogue
 
 Records of past rehearsals: [Keycloak 24 → 26 (TAQ-11)](../rehearsal-taq-11.md),
 [Let's Encrypt tooling on Pebble (TAQ-10)](../rehearsal-taq-10.md).
+
+Repo-tidy audit (deletion and consolidation candidates, 2026-12-22): [repo-tidy-20261222.md](repo-tidy-20261222.md).
 
 ## Old runbook section numbers
 
