@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-182 - Unit tests stamp animation frames with performance.now()
+# D-183 - Unit tests stamp animation frames with performance.now()
 - **Status.** accepted (2026-12-22, TAQ-137). Test setup only; no app or API change.
 - **Context.** Vitest's jsdom environment keeps Node's `performance`, which counts from process start,
   while jsdom stamps `requestAnimationFrame` callbacks from window creation. recharts schedules each

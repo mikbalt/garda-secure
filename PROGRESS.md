@@ -21,7 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
-| 2026-12-22 | TAQ-137: unit tests stamp jsdom animation frames with performance.now(); WeeklyChart no longer times out under load | D-182 | #277 |
+| 2026-12-22 | TAQ-137: unit tests stamp jsdom animation frames with performance.now(); WeeklyChart no longer times out under load | D-183 | #277 |
 | 2026-12-22 | TAQ-155: the debug APK CI job caches Gradle dependencies, so Maven Central's 429 stops failing it | D-184 | #278 |
 | 2026-12-22 | TAQ-145: the setup wizard's *Buat lokasi* no longer blanks the page and loops `GET /clients` when client companies are off | D-186 | #280 |
 | 2026-12-22 | TAQ-148: home "Perlu tindakan" card shows the open SOS instead of "Semua aman" | D-185 | #279 |
