@@ -234,6 +234,11 @@ shifts without attendance there; history stays. Removing a site where the guard 
 the clock window before its start until the window after its end, without a clock-out) answers
 409 `guard_on_duty`.
 
+`PUT /guards/:id` with `"status": "inactive"` on an active guard deactivates all their templates and
+removes their shifts without attendance that start more than 24 hours after the deactivation, at
+every site; the earlier ones stay for the SOS of a running shift (D-110, D-170). Activating the guard
+again restores neither.
+
 A tablet of a site the guard was removed from is still accepted, for an active guard, on
 `POST /attendance/clock-in`, `/attendance/clock-out`, `/sos` and `/media` with `kind=selfie`: what it
 queued offline, and an SOS, are never refused because of the removal. Its other records answer 403
