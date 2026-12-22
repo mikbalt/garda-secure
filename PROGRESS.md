@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-129: OffsiteMetricMissing absent() alert, warning 1 h / critical 2 h | - | #262 |
 | 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-167 | #258 |
 | 2026-12-22 | TAQ-122: tablet cancels an SOS alarm only after the server confirms the ack | D-166 | #254 |
 | 2026-12-22 | TAQ-124: nginx admin allow-list denies the stack subnet first; 172.16.0.0/12 out of the default | D-165 | #256 |
