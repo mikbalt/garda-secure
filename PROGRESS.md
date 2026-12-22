@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-121/128/130: unattended off-site runs never restic init; the bundle reads the live .env; e2e off-site guards + restic restore manifest | D-168 | #259 #263 #261 |
 | 2026-12-22 | TAQ-129: OffsiteMetricMissing absent() alert, warning 1 h / critical 2 h | - | #262 |
 | 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-167 | #258 |
 | 2026-12-22 | TAQ-122: tablet cancels an SOS alarm only after the server confirms the ack | D-166 | #254 |
