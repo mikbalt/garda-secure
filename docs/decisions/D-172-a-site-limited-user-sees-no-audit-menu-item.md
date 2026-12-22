@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-169 - A site-limited user sees no Audit menu item
+# D-172 - A site-limited user sees no Audit menu item
 - **Status.** accepted (2026-12-22, TAQ-119). No API change.
 - **Context.** `GET /audit` answers 403 `audit_site_limited` to a user with a `sites` claim, because audit rows
   have no site (D-092). The sidebar still showed the Audit item to such an admin, who then got the translated
