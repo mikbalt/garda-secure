@@ -1,0 +1,24 @@
+# 1) wsl --install Ubuntu-24.04 --name garda-qa (2026-12-22T18:06:01+07:00 -> 18:07:20)
+Downloading: Ubuntu 24.04 LTS
+Installing: Ubuntu 24.04 LTS
+WSL2 is unable to start since virtualization is not enabled on this machine.
+Error code: Wsl/InstallDistro/Service/RegisterDistro/CreateVm/HCS/HCS_E_HYPERV_NOT_INSTALLED
+# (Win32_Processor.VirtualizationFirmwareEnabled = False; no Docker engine; no Android SDK)
+
+# 2) Real installer, check mode, from a fresh clone at 9cba303 in Git Bash (2026-12-22T18:10:38+07:00)
+$ git clone https://github.com/mikbalt/garda-secure.git && git checkout 9cba303
+$ sh install.sh --check --host patrol.local
+==> checking the server
+FAIL:  run as root: put sudo in front of sh
+FAIL:  cannot read /etc/os-release: this installer needs Ubuntu
+WARN:  patrol.local does not resolve on this server yet: add the DNS record before devices can connect
+ok:    server address patrol.local
+ok:    memory 32748 MB
+ok:    free disk 140 GB
+
+2 problem(s) above. Nothing was changed. Fix the FAIL lines and run again.
+
+# 3) What the docs' one-command line would need on Ubuntu (install.sh usage):
+Usage: sudo sh install.sh --host <dns-name-or-ip> --ghcr-token <token> [options]
+  --ghcr-token T  per-customer GHCR read:packages PAT ... (first run only, required non-interactively)
+# docs/ops/install.md's command has no --ghcr-token (TAQ-153).

@@ -1,0 +1,31 @@
+# garda-verify (built from backend/cmd/garda-verify @ 9cba303) on the December bundle downloaded from Laporan > Paket bukti, after one signed head (2026-12-22 18:42 WIB)
+
+$ garda-verify --pin <fp> --expect-from 2026-12-01 --expect-to 2026-12-31 garda-chain-af428c31-2026-12-01_2026-12-31.zip   # the command printed in the PDF
+Site         af428c31-ddd9-42c3-89ea-a773263ed942 (Asia/Jakarta)
+Range        2026-11-30T17:00:00Z to 2026-12-31T17:00:00Z (UTC, end not included): NOT AUTHENTICATED, this is only what the exporter says
+Entries      seq 1 to 3, 3 checked, from the start of the chain
+Signed heads 1 checked, newest at seq 3, signed 2026-12-22T11:42:26Z
+Exported     2026-12-22T11:42:46.5617352Z (by the exporter's clock)
+Trust        pinned a9e8c34f18e971d9f538700b34991b8e0dc9764ce3b2d32f76004cfcf7b49a8b
+Bundle       sha256 545d2168ff0e9a60161dbe60d51852c10003bf68c32307f9d3bc4f984ea2d5c3
+
+RESULT: RANGE MISMATCH (NOT VALID, NOT PROVEN)
+Reason: the newest signed head is from 2026-12-22T11:42:26Z, before the end of the range you expect (2026-12-31): entries between are not vouched for. Export again once a later head exists
+exit=10
+
+$ garda-verify --pin <fp> --no-range-check <same zip>
+RESULT: VALID (range not checked)
+The entries in this bundle link to each other, the records it carries match their entries, and its signed heads are genuine and match the chain.
+This does NOT prove nothing is missing, that the bundle is current, or what the host or the signer could have done: see docs/chain-verification.md, "What VALID does not prove".
+WARNING: the range 2026-11-30T17:00:00Z to 2026-12-31T17:00:00Z is the exporter's claim: the range is not authenticated. Give --expect-from and --expect-to to check it
+exit=0
+
+$ garda-verify --pin <fp> --no-range-check <zip with one byte of entries.jsonl changed>
+garda-verify: bundle: entries.jsonl does not match the hash in the manifest (the file was changed after the export)
+exit=3
+
+$ garda-verify --pin 000…0 --no-range-check <genuine zip>   # wrong pinned fingerprint
+RESULT: BROKEN
+First problem at seq 3, signed_head a9e8c34f18e971d9f538700b34991b8e0dc9764ce3b2d32f76004cfcf7b49a8b
+Reason: signing key not trusted: epoch 1 key is not pinned: re-pin a9e8c34f18e971d9f538700b34991b8e0dc9764ce3b2d32f76004cfcf7b49a8b out of band
+exit=4

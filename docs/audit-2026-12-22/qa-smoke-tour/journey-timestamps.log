@@ -1,0 +1,544 @@
+[2026-12-22T11:21:47.813Z +0.4s] S2 open app
+[2026-12-22T11:21:50.469Z +3.1s] shot 02a-first-open
+[2026-12-22T11:21:50.470Z +3.1s] url http://localhost:5173/
+[2026-12-22T11:21:50.482Z +3.1s] text GARDA | Operasional keamanan, dalam satu layar. | Patroli dengan QR & batas waktu per titik | Kehadiran & rekap bulanan untuk penggajian | SOS & insiden langsung ke supervisor | ID | EN | Pilih organisasi |  | Pilih perusahaan yang ingin Anda masuki. |  | Client 1 | Client 2
+[2026-12-22T11:21:53.935Z +6.6s] shot 02b-keycloak-login
+[2026-12-22T11:21:53.935Z +6.6s] url http://localhost:5173/auth/realms/securepatrol-client1/protocol/openid-connect/auth?client_id=securepatrol-web&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2F&state=39330125-9e1f-4524-9103-b2406695a38e&response_mode=fragment&response_type=code&scope=openid&nonce=69c57051-5880-4464-af89-3b123f771a01&code_challenge=alSRtiQ8Pi9ucuyokKUySqy5S_3zTTAbf4Jv6oDdsns&code_challenge_method=S256
+[2026-12-22T11:21:53.949Z +6.6s] text GARDA — CLIENT 1 | Sign in to your account | Username or email | Password | Remember me | Forgot Password? | Sign In
+[2026-12-22T11:21:55.569Z +8.2s] try admin -> GARDA — CLIENT 1 | Sign in to your account | Username or email | Invalid username or password. | Password | Remember me | Forgot Password? | Sign In
+[2026-12-22T11:21:57.184Z +9.8s] try admin@garda.test -> GARDA — CLIENT 1 | Sign in to your account | Username or email | Invalid username or password. | Password | Remember me | Forgot Password? | Sign In
+[2026-12-22T11:21:57.206Z +9.8s] shot 02c-guess-default-fails
+[2026-12-22T11:22:15.554Z +0.3s] S2 keycloak admin console
+[2026-12-22T11:22:16.055Z +0.8s] shot 02d-kc-admin-login
+[2026-12-22T11:22:20.246Z +5.0s] url http://localhost:5173/auth/admin/master/console/
+[2026-12-22T11:22:24.284Z +9.1s] shot 02e-kc-add-user
+[2026-12-22T11:22:27.379Z +12.2s] after create You are logged in as a temporary admin user. To harden security, create a permanent admin account and delete the temporary one. | You are logged in as a temporary admin user. To harden security, create a permanent admin account and delete the temporary one. | admin | Keycloak  | Current realm | Manage realms | 
+[2026-12-22T11:22:30.003Z +14.8s] shot 02f-kc-set-password
+[2026-12-22T11:22:36.519Z +21.3s] shot 02g-kc-assign-role
+[2026-12-22T11:22:38.617Z +23.4s] shot 02h-kc-role-assigned
+[2026-12-22T11:22:38.618Z +23.4s] roles tab Users | User details | agus | Enabled | Action |  | Details | Credentials | Role mapping | Groups | Consents | Identity provider links | Sessions | Events | Workflows | Hide inherited roles | Assign role | Unassign |  Refresh | 1 - 2 | 	Name	Inherited	Description |  | 	admin	False	Admin	 |  | 	default-roles-master	False	Default roles	 | 1 - 2
+[2026-12-22T11:22:57.711Z +0.4s] S2b retry in GARDA realm
+[2026-12-22T11:22:58.105Z +0.8s] shot 02rd-kc-admin-login
+[2026-12-22T11:23:02.232Z +4.9s] url http://localhost:5173/auth/admin/master/console/
+[2026-12-22T11:23:04.302Z +7.0s] shot 02re0-kc-manage-realms
+[2026-12-22T11:23:10.951Z +13.6s] shot 02re-kc-add-user
+[2026-12-22T11:23:14.025Z +16.7s] after create You are logged in as a temporary admin user. To harden security, create a permanent admin account and delete the temporary one. | You are logged in as a temporary admin user. To harden security, create a permanent admin account and delete the temporary one. | admin | GARDA — Client 1  | Current realm | Manage
+[2026-12-22T11:23:16.635Z +19.3s] shot 02rf-kc-set-password
+[2026-12-22T11:23:23.100Z +25.8s] shot 02rg-kc-assign-role
+[2026-12-22T11:23:25.199Z +27.9s] shot 02rh-kc-role-assigned
+[2026-12-22T11:23:25.201Z +27.9s] roles tab Users | User details | agus | Enabled | Action |  | Details | Credentials | Role mapping | Groups | Consents | Identity provider links | Sessions | Events | Workflows | Hide inherited roles | Assign role | Unassign |  Refresh | 1 - 2 | 	Name	Inherited	Description |  | 	admin	False	Operations manager: sites, schedules, guards, devices, reports, system settings	 |  | 	default-roles-securepatrol-client1	False	Default roles	 | 1 - 2
+[2026-12-22T11:23:36.312Z +0.4s] S2 first GARDA login as agus
+[2026-12-22T11:23:40.851Z +4.9s] shot 02i-otp-enrol
+[2026-12-22T11:23:40.861Z +4.9s] text GARDA — CLIENT 1 | Mobile Authenticator Setup | You need to set up Mobile Authenticator to activate your account. |  | Install one of the following applications on your mobile: |  | Google Authenticator | FreeOTP | Microsoft Authenticator |  | Open the application and scan the barcode: |  | Unable to scan? |  | Enter the one-time code provided by the application and click Submit to finish the setup. |  | Provide a Device Name to help you manage your OTP devices. |  | One-time code * | Device Name | Sign out from other devices | Submit
+[2026-12-22T11:23:41.757Z +5.8s] secret captured
+[2026-12-22T11:23:46.890Z +11.0s] url http://localhost:5173/auth/realms/securepatrol-client1/login-actions/required-action?execution=UPDATE_PASSWORD&client_id=securepatrol-web&tab_id=pwxpA8egbVw&client_data=eyJydSI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTE3My8iLCJydCI6ImNvZGUiLCJybSI6ImZyYWdtZW50Iiwic3QiOiI1YWI4M2RhNS0wZmM1LTQ0NDQtOTZlOS0yNzRmZDE4ZWM3NmEifQ
+[2026-12-22T11:23:46.917Z +11.0s] shot 02j-first-home
+[2026-12-22T11:23:46.927Z +11.0s] home GARDA — CLIENT 1 | Update password | You need to change your password to activate your account. | New Password | Confirm password | Sign out from other devices | Submit
+[2026-12-22T11:23:56.000Z +0.3s] S2 login again (temp password)
+[2026-12-22T11:23:59.845Z +4.2s] text GARDA — CLIENT 1 | Sign In | Username or email | One-time code | Sign In
+[2026-12-22T11:24:01.940Z +6.2s] text GARDA — CLIENT 1 | Sign In | Username or email | One-time code | Invalid authenticator code. | Sign In
+[2026-12-22T11:24:07.951Z +12.3s] url http://localhost:5173/auth/realms/securepatrol-client1/login-actions/authenticate?execution=13669b87-b292-4c6b-8fbb-08459f80383a&client_id=securepatrol-web&tab_id=2zpcb2knhr4&client_data=eyJydSI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTE3My8iLCJydCI6ImNvZGUiLCJybSI6ImZyYWdtZW50Iiwic3QiOiJmMzk1YWNhZS05OWMzLTQ3ZTQtODE3YS01MjlhY2VhMzNmZGEifQ
+[2026-12-22T11:24:07.986Z +12.3s] shot 02l-first-home
+[2026-12-22T11:24:07.988Z +12.3s] home GARDA — CLIENT 1 | Sign In | Username or email | One-time code | Invalid authenticator code. | Sign In
+[2026-12-22T11:24:23.235Z +0.3s] S2 login again (temp password)
+[2026-12-22T11:24:27.094Z +4.1s] text GARDA — CLIENT 1 | Sign In | Username or email | One-time code | Sign In
+[2026-12-22T11:24:27.096Z +4.1s] otp 676760
+[2026-12-22T11:24:29.194Z +6.2s] text GARDA — CLIENT 1 | Update password | You need to change your password to activate your account. | New Password | Confirm password | Sign out from other devices | Submit
+[2026-12-22T11:24:29.217Z +6.3s] shot 02k-forced-password-change
+[2026-12-22T11:24:35.345Z +12.4s] url http://localhost:5173/
+[2026-12-22T11:24:35.371Z +12.4s] shot 02l-first-home
+[2026-12-22T11:24:35.382Z +12.4s] home Langsung ke konten |  | Client 1 |  | Hari ini |  | OPERASIONAL |  | Patroli | Insiden | Kehadiran | Sinyal kecurangan |  | PERSONEL |  | Jadwal | Satpam |  | ANALISIS |  | Laporan | Laporan Penggajian |  | ADMINISTRASI |  | Panduan pengaturan | Pengaturan | Pengguna & akses | Log audit | Lanjutkan setup | 0/6 | Menu pengguna: | A | agus | Administrator | Belum ada lokasi | ID | EN | Selamat datang di GARDA |  | Organisasi Anda belum memiliki lokasi. Mulai dengan membuat lokasi pertama — panduan setup akan menemani Anda sampai patroli pertama berjalan. |  …[truncated]
+[2026-12-22T11:24:59.660Z +3.6s] S3 start wizard
+[2026-12-22T11:25:01.758Z +5.7s] url http://localhost:5173/setup/wizard
+[2026-12-22T11:25:01.783Z +5.8s] shot 03a-wizard-site
+[2026-12-22T11:25:01.785Z +5.8s] Pengaturan terpandu | Dari instalasi kosong sampai patroli uji coba pertama. Anda bisa berhenti di langkah mana pun dan melanjutkan nanti. | Tidak ada langkah perusahaan klien: fitur perusahaan klien belum diaktifkan pada instalasi ini. Operator server mengaktifkannya lewat pengaturan VENDOR_REALM, dijelaskan di docs/ops/client-companies.md, "Client companies inside one vendor". | 0 dari 6 langkah selesai | 1 | Lokasi | Tempat yang dijaga. Untuk mengerjakan lokasi lain yang sudah ada, pilih di pemilih lokasi di atas. | Buat lokasi | 2 | Rute patroli | 3 | Satpa …[truncated]
+[2026-12-22T11:25:01.789Z +5.8s] button[button] name= id= aria= ph= txt=Menu pengguna:
+A
+agus
+Administ
+button[button] name= id= aria=ID - Bahasa Indonesia ph= txt=ID
+button[button] name= id= aria=EN - English ph= txt=EN
+button[button] name= id= aria=Tema: Ikuti sistem (klik untuk ganti) ph= txt=
+button[button] name= id= aria= ph= txt=1
+Lokasi
+button[button] name= id= aria= ph= txt=Buat lokasi
+button[button] name= id= aria= ph= txt=2
+Rute patroli
+button[button] name= id= aria= ph= txt=3
+Satpam dan PIN
+button[button] name= id= aria= ph= txt=4
+Tablet pos jaga
+button[button] name= id= aria= ph= txt=5
+Cetak kode QR
+button[button] name= id= aria= ph= txt=6
+Patroli uji coba
+[2026-12-22T11:25:01.789Z +5.8s] errs 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict)
+[2026-12-22T11:25:16.549Z +7.4s] shot 03b-site-form
+[2026-12-22T11:25:16.557Z +7.5s] 
+[2026-12-22T11:25:16.560Z +7.5s] button[button] name= id= aria= ph= txt=Menu pengguna:
+A
+agus
+Administ
+button[button] name= id= aria=ID - Bahasa Indonesia ph= txt=ID
+button[button] name= id= aria=EN - English ph= txt=EN
+button[button] name= id= aria=Tema: Ikuti sistem (klik untuk ganti) ph= txt=
+[2026-12-22T11:25:16.560Z +7.5s] errs 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict) ;; 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict) ;; 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict) ;; 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict) ;; 409 GET http://localhost:5173/api/v1/clients ; …[truncated]
+[2026-12-22T11:25:41.270Z +15.8s] S3 BUG: /clients requests in 10s after click = 1118 body= {"code":"clients_disabled","error":"client companies are not enabled on this installation (VENDOR_REALM)"}
+[2026-12-22T11:25:41.274Z +15.8s] main text: ""
+[2026-12-22T11:25:41.275Z +15.8s] url http://localhost:5173/setup/wizard
+[2026-12-22T11:25:41.318Z +15.8s] shot 03b-site-form-blank
+[2026-12-22T11:25:58.916Z +6.2s] shot 03c-settings
+[2026-12-22T11:25:58.928Z +6.2s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh insta …[truncated]
+[2026-12-22T11:25:58.934Z +6.2s] button[button] name= id= aria= ph= txt=Menu pengguna:
+A
+agus
+Administ
+button[button] name= id= aria=ID - Bahasa Indonesia ph= txt=ID
+button[button] name= id= aria=EN - English ph= txt=EN
+button[button] name= id= aria=Tema: Ikuti sistem (klik untuk ganti) ph= txt=
+button[button] name= id= aria= ph= txt=Lokasi
+Alamat, zona waktu, dan
+button[button] name= id= aria= ph= txt=Tablet
+Setujui tablet pos jaga
+button[button] name= id= aria= ph= txt=Aturan peringatan
+Siapa meneri
+button[button] name= id= aria= ph= txt=Aturan penggajian
+Lembur, tunj
+button[button] name= id= aria= ph= txt=Riwayat notifikasi
+Semua pesan
+button[button] name= id= aria= ph= txt=Pengaturan seluruh instalasi
+D
+button[button] name= id= aria= ph= txt=Tambah lokasi
+[2026-12-22T11:25:58.934Z +6.2s] errs 0 
+[2026-12-22T11:26:13.950Z +8.7s] clients requests after Tambah lokasi: 1
+[2026-12-22T11:26:14.021Z +8.8s] shot 03d-add-site-form
+[2026-12-22T11:26:14.025Z +8.8s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh insta …[truncated]
+[2026-12-22T11:26:14.029Z +8.8s] INPUT name= id=_r_4_ type=text label=Nama lokasi * val=
+INPUT name= id=_r_5_ type=text label=ID klien (opsional) val=
+INPUT name= id=_r_6_ type=text label=Zona waktu * val=Asia/Jakarta
+INPUT name= id=_r_7_ type=text label=Alamat (opsional) val=
+INPUT name= id=_r_8_ type=number label=Jendela absen (menit) * val=15
+INPUT name= id=_r_9_ type=number label=Toleransi terlambat (menit) * val=5
+INPUT name= id=_r_a_ type=number label=Toleransi pulang awal (menit) * val=5
+INPUT name= id=_r_b_ type=number label=Dianggap tidak hadir setelah (menit) * val=30
+INPUT name= id=_r_c_ type=number label=Kunci otomatis tablet (menit) * val=5
+INPUT name= id=_r_d_ type=number label=Radius pindai (m) * val=150
+SELECT name= id=_r_e_ type=select-one label=Bahasa notifikasi * val=id
+[2026-12-22T11:26:14.030Z +8.8s] errs 2 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict)
+[2026-12-22T11:26:31.626Z +7.3s] shot 03e-site-form-filled
+[2026-12-22T11:26:31.631Z +7.3s] save btn Simpan
+[2026-12-22T11:26:34.697Z +10.3s] shot 03f-site-created
+[2026-12-22T11:26:34.699Z +10.3s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh inst …[truncated]
+[2026-12-22T11:26:34.702Z +10.3s] errs 2 409 GET http://localhost:5173/api/v1/clients ;; Failed to load resource: the server responded with a status of 409 (Conflict)
+[2026-12-22T11:26:49.133Z +6.1s] shot 04a-guards-empty
+[2026-12-22T11:26:49.143Z +6.1s] Satpam | Semua satpam yang bertugas di lokasi ini. Satpam membuka tablet dengan PIN masing-masing. | Tambah satpam | Belum ada satpam | Daftarkan satpam yang bertugas di Perumahan Bumi Harapan, Jakarta. Setelah punya PIN, mereka bisa absen dan patroli lewat tablet. | Tambah satpam
+[2026-12-22T11:26:49.147Z +6.1s] add Tambah satpam
+[2026-12-22T11:26:50.806Z +7.8s] shot 04b-guard-form
+[2026-12-22T11:26:50.808Z +7.8s] INPUT type=text label=Nama lengkap * val= ph=mis. Budi Santoso
+INPUT type=text label=NIK (opsional) val= ph=
+SELECT type=select-one label=Lokasi * val=af428c31-ddd9-42c3-89ea-a773263ed942 ph=undefined
+SELECT type=select-one label=Peran * val=guard ph=undefined
+SELECT type=select-one label=Status * val=active ph=undefined
+[2026-12-22T11:26:50.811Z +7.8s] Tambah satpam
+
+Daftarkan satpam agar bisa dijadwalkan. PIN tablet diatur di langkah berikutnya.
+
+Nama lengkap *
+NIK (opsional)
+
+Nomor induk karyawan dari HR. Muncul di laporan dan ekspor penggajian.
+
+Lokasi *
+—
+Perumahan Bumi Harapan, Jakarta
+
+Lokasi utama: yang mengelola data dan PIN satpam. Mengubahnya menghapus shift mendatang di lokasi lama.
+
+Peran *
+Satpam
+Supervisor
+Status *
+Aktif
+Nonaktif
+Lanjutan
+Batal
+Tambah satpam
+[2026-12-22T11:26:50.811Z +7.8s] errs 0 
+[2026-12-22T11:27:10.054Z +9.3s] shot 04c-after-add-budi
+[2026-12-22T11:27:10.058Z +9.3s] after add Budi Santoso :: Atur PIN untuk Budi Santoso | Budi Santoso sudah ditambahkan. Atur PIN sekarang — PIN dibutuhkan untuk masuk di tablet. | Satpam mengetik PIN ini di tablet untuk membuka kunci, absen, dan mulai patroli. Sampaikan langsung kepada satpam. | PIN * | 4–6 angka. PIN mudah seperti 1234 ditolak. | Ulangi PIN * | Tampilkan PIN | Nanti saja | Simpan PIN
+[2026-12-22T11:27:10.062Z +9.3s] pin inputs 2
+[2026-12-22T11:27:10.131Z +9.4s] shot 04d-pin-budi
+[2026-12-22T11:27:10.133Z +9.4s] pin btn Simpan PIN
+[2026-12-22T11:27:42.203Z +41.4s] after pin no dialog
+[2026-12-22T11:27:42.227Z +41.5s] shot 04e-pin-done-budi
+[2026-12-22T11:27:46.886Z +46.1s] shot 04c-after-add-slamet
+[2026-12-22T11:27:46.888Z +46.1s] after add Slamet Riyadi :: Atur PIN untuk Slamet Riyadi | Slamet Riyadi sudah ditambahkan. Atur PIN sekarang — PIN dibutuhkan untuk masuk di tablet. | Satpam mengetik PIN ini di tablet untuk membuka kunci, absen, dan mulai patroli. Sampaikan langsung kepada satpam. | PIN * | 4–6 angka. PIN mudah seperti 1234 ditolak. | Ulangi PIN * | Tampilkan PIN | Nanti saja | Simpan PIN
+[2026-12-22T11:27:46.891Z +46.1s] pin inputs 2
+[2026-12-22T11:27:46.956Z +46.2s] shot 04d-pin-slamet
+[2026-12-22T11:27:46.959Z +46.2s] pin btn Simpan PIN
+[2026-12-22T11:28:19.002Z +78.2s] after pin no dialog
+[2026-12-22T11:28:19.027Z +78.3s] shot 04e-pin-done-slamet
+[2026-12-22T11:28:20.033Z +79.3s] Satpam | Semua satpam yang bertugas di lokasi ini. Satpam membuka tablet dengan PIN masing-masing. | Tambah satpam | Cari satpam | Semua | 2 | Aktif | 2 | Nonaktif | 0 | Belum ada PIN | 0 | Satpam | SATPAM	PIN TABLET	STATUS	 | AKSI | BS | Budi Santoso | GN-0001 | 	 | PIN aktif	 | Aktif	 | Ubah | SR | Slamet Riyadi | GN-0002 | 	 | PIN aktif	 | Aktif	 | Ubah | Menampilkan 2 dari 2 satpam
+[2026-12-22T11:28:20.061Z +79.3s] shot 04f-guards-list
+[2026-12-22T11:28:20.061Z +79.3s] errs 0 
+[2026-12-22T11:28:37.211Z +7.7s] shot 04g-tablets
+[2026-12-22T11:28:37.214Z +7.7s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh insta …[truncated]
+[2026-12-22T11:28:37.218Z +7.7s] Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Pengaturan seluruh instalasi / Lokasi
+Alamat, zona waktu, dan toleransi absensi / Tablet
+Setujui tablet pos jaga baru, cabut yang hilang / Aturan peringatan
+Siapa menerima peringatan apa, lewat email atau WhatsApp / Aturan penggajian
+Lembur, tunjangan malam, hari libur dan tunjangan per klien / Riwayat notifikasi
+Semua pesan terkirim, termasuk yang gagal / Pengaturan seluruh instalasi
+Dikelola operator platform / Akun tablet baru / Akun tablet baru
+[2026-12-22T11:28:37.218Z +7.7s] errs 0 
+[2026-12-22T11:28:55.554Z +8.4s] shot 04h-tablet-account-form
+[2026-12-22T11:28:55.557Z +8.5s] Akun tablet baru
+
+Beri nama sesuai pos jaga. Kata sandi kuat dibuat otomatis dan ditampilkan sekali — masukkan di tablet.
+
+Nama tablet / pos *
+
+mis. "Gerbang utama Cikarang".
+
+Batal
+Buat akun
+[2026-12-22T11:28:55.559Z +8.5s] INPUT type=text label=Nama tablet / pos * val=
+[2026-12-22T11:28:58.699Z +11.6s] shot 04i-tablet-secret-once
+[2026-12-22T11:28:58.701Z +11.6s] secret dialog: Akun tablet untuk pos-gerbang-utama | Hanya ditampilkan sekali | Salin sekarang dan serahkan dengan aman. Tidak disimpan dan tidak bisa ditampilkan lagi — jika hilang, reset kata sandinya. | Kata sandi tablet | Salin | Cara masuk di tablet | Buka aplikasi GARDA, lalu isi alamat server dan kode organisasi di bawah. | Masuk dengan nama pengguna dan kata sandi di atas. | Tablet lalu muncul di "Menunggu persetujuan" di atas — setujui dan pilih lokasinya. | Alamat server | localhost:5173 | Kode organisasi | securepatrol-client1 | Nama pengguna | devi …[truncated]
+[2026-12-22T11:28:58.703Z +11.6s] errs 0 
+[2026-12-22T11:29:16.997Z +8.5s] shot 04h2-tablet-form
+[2026-12-22T11:29:16.999Z +8.5s] Akun tablet baru
+
+Beri nama sesuai pos jaga. Kata sandi kuat dibuat otomatis dan ditampilkan sekali — masukkan di tablet.
+
+Nama tablet / pos *
+
+mis. "Gerbang utama Cikarang".
+
+Batal
+Buat akun
+[2026-12-22T11:29:17.001Z +8.5s] INPUT type=text label=Nama tablet / pos * val=
+[2026-12-22T11:29:20.112Z +11.6s] shot 04i2-tablet-secret
+[2026-12-22T11:29:20.114Z +11.6s] secret dialog: Akun tablet untuk pos-belakang | Hanya ditampilkan sekali | Salin sekarang dan serahkan dengan aman. Tidak disimpan dan tidak bisa ditampilkan lagi — jika hilang, reset kata sandinya. | Kata sandi tablet | Salin | Cara masuk di tablet | Buka aplikasi GARDA, lalu isi alamat server dan kode organisasi di bawah. | Masuk dengan nama pengguna dan kata sandi di atas. | Tablet lalu muncul di "Menunggu persetujuan" di atas — setujui dan pilih lokasinya. | Alamat server | localhost:5173 | Kode organisasi | securepatrol-client1 | Nama pengguna | device-po …[truncated]
+[2026-12-22T11:29:20.125Z +11.6s] secret fields 1
+[2026-12-22T11:29:20.125Z +11.6s] errs 0 
+[2026-12-22T11:30:03.510Z +7.7s] shot 04j-tablet-pending
+[2026-12-22T11:30:03.512Z +7.7s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | 1 | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh i …[truncated]
+[2026-12-22T11:30:06.092Z +10.3s] shot 04k-tablet-approved
+[2026-12-22T11:30:06.094Z +10.3s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | 1 | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh  …[truncated]
+[2026-12-22T11:30:06.094Z +10.3s] errs 0 
+[2026-12-22T11:30:19.209Z +7.7s] shot 04j-tablet-pending
+[2026-12-22T11:30:19.212Z +7.7s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | 1 | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh i …[truncated]
+[2026-12-22T11:30:21.791Z +10.3s] shot 04k-tablet-approved
+[2026-12-22T11:30:21.793Z +10.3s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | 1 | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh  …[truncated]
+[2026-12-22T11:30:21.793Z +10.3s] errs 0 
+[2026-12-22T11:30:39.824Z +7.8s] shot 04j-tablet-pending
+[2026-12-22T11:30:39.827Z +7.8s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | 1 | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh i …[truncated]
+[2026-12-22T11:31:09.836Z +37.8s] ERR locator.click: Timeout 30000ms exceeded.
+[2026-12-22T11:31:09.855Z +37.8s] shot 04x-err
+[2026-12-22T11:31:09.855Z +37.8s] errs 0 
+[2026-12-22T11:31:26.859Z +7.7s] "Tablet\n1\nSetujui tablet pos jaga baru, cabut yang hilang" disabled=false aria=null / "Setujui" disabled=false aria=Setujui — Tablet Pos Belakang / "Tolak" disabled=false aria=Tolak — Tablet Pos Belakang
+[2026-12-22T11:31:26.861Z +7.7s] selects 1
+[2026-12-22T11:31:27.375Z +8.2s] "Tablet\n1\nSetujui tablet pos jaga baru, cabut yang hilang" disabled=false aria=null / "Setujui" disabled=false aria=Setujui — Tablet Pos Belakang / "Tolak" disabled=false aria=Tolak — Tablet Pos Belakang
+[2026-12-22T11:31:30.427Z +11.2s] shot 04k-tablet-approved
+[2026-12-22T11:31:30.429Z +11.2s] Tablet aktif (1) | Online = mengirim data dalam 10 menit terakhir. | Tablet Pos Belakang | Perumahan Bumi Harapan, Jakarta | Belum pernah mengirim data | Tanpa push | Belum ada laporan | Offline | Ubah | Cabut | Reset ke pending | Akun tablet (2) | Setiap tablet pos masuk dengan akunnya sendiri. Buat akun, masu
+[2026-12-22T11:31:30.431Z +11.2s] errs 0 
+[2026-12-22T11:31:43.408Z +6.1s] shot 05a-patrol-page
+[2026-12-22T11:31:43.419Z +6.1s] Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute titik periksa. | Langsung | Riwayat | Rute | Tampilan | Kartu | Denah | Diperbarui sekarang | Belum ada patroli yang berjalan | Satpam memulai patroli dari tablet pos dengan memindai titik pertama. Patroli yang berjalan akan muncul di sini otomatis, tanpa perlu memuat ulang. | Lihat riwayat patroli
+[2026-12-22T11:31:43.421Z +6.1s] Langsung / Riwayat / Rute / Kartu / Denah / Lihat riwayat patroli
+[2026-12-22T11:31:43.421Z +6.1s] errs 0 
+[2026-12-22T11:31:58.639Z +7.7s] shot 05b-routes-empty
+[2026-12-22T11:31:58.642Z +7.7s] Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute titik periksa. | Rute baru | Langsung | Riwayat | Rute | Denah lokasi | Unggah gambar atau foto denah lokasi, lalu tempatkan setiap titik di editor rute. Supervisor memantau patroli langsung di denah ini. | Unggah denah | Belum ada denah | Unggah denah lokasi agar patroli terlihat di peta — sepenuhnya di server Anda sendiri, tanpa peta online. | Belum ada rute patroli | Rute adalah urutan titik periksa yang dipindai satpam setiap putaran. Buat rute, lalu ceta …[truncated]
+[2026-12-22T11:32:00.259Z +9.3s] shot 05c-route-form
+[2026-12-22T11:32:00.261Z +9.3s] Rute baru
+Nama rute *
+Aktif (bisa dimulai dari tablet)
+Titik periksa
+Denah
+Jadwal
+Titik periksa
+
+Urutkan sesuai jalur satpam. Titik pertama adalah awal putaran.
+
+SLA = batas menit untuk mencapai sebuah titik sejak titik sebelumnya dipindai (titik pertama: sejak patroli dimulai). Kosongkan jika tidak perlu peringatan.
+
+Tidak perlu mengisi GPS: posisi GPS tiap checkpoint dipelajari dari scan satpam (setelah 5 scan oleh minimal 2 satpam) dan dipakai untuk menandai scan yang jauh dari checkpoint.
+
+Belum ada titik. Tambahkan titik awal putaran, mis. Gerbang Utama.
+Tambah titik
+Batal
+Buat rute
+[2026-12-22T11:32:00.263Z +9.3s] INPUT type=text label=Nama rute * aria=null ph=mis. Patroli Malam Perimeter val=
+INPUT type=checkbox label=Aktif (bisa dimulai dari tablet) aria=null ph= val=on
+[2026-12-22T11:32:00.263Z +9.3s] errs 0 
+[2026-12-22T11:32:20.879Z +10.1s] INPUT type=text label=Nama rute * aria=null ph=mis. Patroli Malam Perimeter val=Patroli Malam Perimeter
+INPUT type=checkbox label=Aktif (bisa dimulai dari tablet) aria=null ph= val=on
+INPUT type=text label=Nama titik 1 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 2 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 3 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 4 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+[2026-12-22T11:32:20.882Z +10.1s] ERR Cannot read properties of undefined (reading 'fill')
+[2026-12-22T11:32:20.944Z +10.2s] shot 05x-err
+[2026-12-22T11:32:20.945Z +10.2s] errs 0 
+[2026-12-22T11:32:37.235Z +10.1s] INPUT type=text label=Nama rute * aria=null ph=mis. Patroli Malam Perimeter val=Patroli Malam Perimeter
+INPUT type=checkbox label=Aktif (bisa dimulai dari tablet) aria=null ph= val=on
+INPUT type=text label=Nama titik 1 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 2 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 3 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+INPUT type=text label=Nama titik 4 aria=null ph=mis. Gerbang Utama val=
+INPUT type=text label=Kode QR aria=null ph=otomatis (bertanda tangan) val=
+INPUT type=number label=SLA aria=null ph=— val=
+[2026-12-22T11:32:37.333Z +10.2s] shot 05d-route-filled
+[2026-12-22T11:32:40.403Z +13.3s] shot 05e-route-created
+[2026-12-22T11:32:40.405Z +13.3s] Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute titik periksa. | Rute baru | Langsung | Riwayat | Rute | Denah lokasi | Unggah gambar atau foto denah lokasi, lalu tempatkan setiap titik di editor rute. Supervisor memantau patroli langsung di denah ini. | Unggah denah | Belum ada denah | Unggah denah lokasi agar patroli terlihat di peta — sepenuhnya di server Anda sendiri, tanpa peta online. | Cetak kode QR dan tempel masing-masing di titiknya. Satpam memindainya sesuai urutan di bawah. | Patroli Malam Per …[truncated]
+[2026-12-22T11:32:40.406Z +13.3s] Rute baru / Langsung / Riwayat / Rute / Unggah denah / Cetak kode QR / Ubah
+[2026-12-22T11:32:40.407Z +13.3s] errs 0 
+[2026-12-22T11:33:10.541Z +14.4s] popup? false url http://localhost:5173/patrol?tab=routes
+[2026-12-22T11:33:10.595Z +14.4s] shot 05f-qr-print-view
+[2026-12-22T11:33:10.598Z +14.4s] Langsung ke konten | Client 1 | Hari ini | OPERASIONAL | Patroli | Insiden | Kehadiran | Sinyal kecurangan | PERSONEL | Jadwal | Satpam | ANALISIS | Laporan | Laporan Penggajian | ADMINISTRASI | Panduan pengaturan | Pengaturan | Pengguna & akses | Log audit | Lanjutkan setup | 4/6 | Menu pengguna: | A | agus | Administrator | Ganti lokasi: | Perumahan Bumi Harapan, Jakarta | Jl. Bumi Harapan Raya No. 12, RT 003/RW 07, Cakung, Jakarta Timur 13910 | ID | EN | Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute  …[truncated]
+[2026-12-22T11:33:10.721Z +14.6s] pdf written
+[2026-12-22T11:33:10.722Z +14.6s] errs 0 
+[2026-12-22T11:33:41.098Z +8.7s] dialog buttons:  / Buat ulang kode QR / Tutup / Cetak / Simpan PDF
+[2026-12-22T11:33:41.142Z +8.7s] shot 05f-qr-dialog
+[2026-12-22T11:33:41.145Z +8.7s] click Cetak / Simpan PDF
+[2026-12-22T11:33:42.669Z +10.3s] window.print called 1
+[2026-12-22T11:33:43.285Z +10.9s] pdf written
+[2026-12-22T11:33:43.285Z +10.9s] errs 0 
+[2026-12-22T11:34:45.385Z +6.6s] shot 06a-live-before
+[2026-12-22T11:34:45.435Z +6.7s] S6 roster 200 Budi Santoso(pin), Slamet Riyadi(pin)
+[2026-12-22T11:34:45.610Z +6.9s] wrong PIN -> 401 {"attempts_left":4,"code":"invalid_pin","error":"wrong PIN"}
+[2026-12-22T11:34:45.783Z +7.0s] PIN -> 200
+[2026-12-22T11:34:45.788Z +7.0s] routes 200 Patroli Malam Perimeter 4
+[2026-12-22T11:34:45.794Z +7.0s] session 201 []
+[2026-12-22T11:34:45.809Z +7.1s] scan 1 201 flags []
+[2026-12-22T11:34:52.983Z +14.2s] dashboard shows Budi after 7.174 s (no reload)
+[2026-12-22T11:34:53.018Z +14.3s] shot 06b-live-after-scan1
+[2026-12-22T11:34:53.019Z +14.3s] Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute titik periksa. | Langsung | Riwayat | Rute | 1 patroli berjalan | Tampilan | Kartu | Denah | Diperbarui sekarang | BS | Budi Santoso | Patroli Malam Perimeter | Sesuai jadwal | 1/4 titik | 25% | Berikutnya: Taman Blok C · batas 18:49 | Mulai 18:34 · berjalan 0 menit | Lihat linimasa | Tepat waktu | Terlambat | Lewat batas | Terlewat | Menunggu
+[2026-12-22T11:34:53.026Z +14.3s] replay same id -> 200
+[2026-12-22T11:34:53.036Z +14.3s] scan 2 201 []
+[2026-12-22T11:34:53.043Z +14.3s] forged scan 3 201 ["qr_invalid"]
+[2026-12-22T11:34:56.082Z +17.3s] shot 06c-live-after-scans
+[2026-12-22T11:34:56.084Z +17.3s] Patroli | Pantau satpam yang sedang berpatroli secara langsung, tinjau riwayat patroli, dan kelola rute titik periksa. | Langsung | Riwayat | Rute | 1 patroli berjalan | Tampilan | Kartu | Denah | Diperbarui sekarang | BS | Budi Santoso | Patroli Malam Perimeter | Sesuai jadwal | 1/4 titik | 25% | Berikutnya: Taman Blok C · batas 18:49 | Mulai 18:34 · berjalan 0 menit | Lihat linimasa | Tepat waktu | Terlambat | Lewat batas | Terlewat | Menunggu
+[2026-12-22T11:34:56.084Z +17.3s] errs 0 
+[2026-12-22T11:35:17.855Z +6.8s] S7 SOS fired 201 {"id":"c4e948f3-b65d-4aef-bbeb-003bab375804","guard_id":"945e7d65-c4cd-41d4-950c-c26840cad256","guard_name":"Budi Santoso","site_id":"af428c31-ddd9-42c3-89ea-a773263ed942","device_id":"1f553b04-34a7-4e96-9d15-817e7d6a4b85","fired_at":"2026-12-22T18:35:17.848915+07:00","received_at":"2026-12-22T18:35
+[2026-12-22T11:35:25.024Z +14.0s] banner seen after 7.169 s
+[2026-12-22T11:35:25.052Z +14.0s] shot 07a-sos-banner
+[2026-12-22T11:35:25.053Z +14.0s] Langsung ke konten | GARDA | Client 1 | Hari ini | OPERASIONAL | Patroli | Insiden | Kehadiran | Sinyal kecurangan | PERSONEL | Jadwal | Satpam | ANALISIS | Laporan | Laporan Penggajian | ADMINISTRASI | Panduan pengaturan | Pengaturan | Pengguna & akses | Log audit | Lanjutkan setup | 4/6 | Menu pengguna: | A | agus | Administrator | Ganti lokasi: | Perumahan Bumi Harapan, Jakarta | Jl. Bumi Harapan Raya No. 12, RT 003/RW 07, Cakung, Jakarta Timur 13910 | ID | EN | SOS — Perumahan Bumi Harapan, Jakarta. Budi Santoso menekan SOS pukul 22 Des 2026, 18.35 | Perin …[truncated]
+[2026-12-22T11:35:28.116Z +17.1s] shot 07b-notification-history
+[2026-12-22T11:35:28.125Z +17.1s] Notifikasi | Terima peringatan GARDA di perangkat ini meski aplikasi ditutup, dan pilih peringatan yang Anda inginkan. | Kirim tes | Perangkat ini | Chrome on Windows | Mati | Aktifkan notifikasi agar SOS dan peringatan lain tetap masuk ke sini meski GARDA ditutup. Browser akan meminta izin. | Aktifkan notifikasi | Perangkat Anda | Browser dan aplikasi tempat Anda menerima notifikasi GARDA. | Belum ada perangkat yang menerima notifikasi. Aktifkan di atas untuk menambahkan perangkat ini. | Yang dikirim ke saya | Berlaku untuk semua perangkat Anda. Hanya peringa …[truncated]
+[2026-12-22T11:35:31.785Z +20.8s] shot 07c-alert-rules
+[2026-12-22T11:35:31.787Z +20.8s] Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh inst …[truncated]
+[2026-12-22T11:35:31.787Z +20.8s] errs 0 
+[2026-12-22T11:35:57.967Z +12.2s] shot 07d-push-enable
+[2026-12-22T11:35:57.970Z +12.2s] push page: Notifikasi | Terima peringatan GARDA di perangkat ini meski aplikasi ditutup, dan pilih peringatan yang Anda inginkan. | Kirim tes | Perangkat ini | Chrome on Windows | Mati | Aktifkan notifikasi agar SOS dan peringatan lain tetap masuk ke sini meski GARDA ditutup. Browser akan meminta izin. | Aktifkan notifikasi | Perangkat Anda | Browser dan aplikasi tempat Anda menerima notifikasi GARDA. | Belum ada perangkat yang menerima notifikasi. Aktifkan di atas untuk menambahkan perangkat ini. | Yang dikirim ke saya | Berlaku untuk semua perangkat Anda. Ha …[truncated]
+[2026-12-22T11:36:01.583Z +15.8s] shot 07e-install-settings
+[2026-12-22T11:36:01.585Z +15.8s] install settings: Pengaturan | Atur lokasi, tablet pos jaga, dan siapa yang diberi tahu saat terjadi sesuatu. Hanya administrator yang melihat halaman ini. | LOKASI & PERANGKAT | Lokasi | Alamat, zona waktu, dan toleransi absensi | Tablet | Setujui tablet pos jaga baru, cabut yang hilang | NOTIFIKASI | Aturan peringatan | Siapa menerima peringatan apa, lewat email atau WhatsApp | Aturan penggajian | Lembur, tunjangan malam, hari libur dan tunjangan per klien | Riwayat notifikasi | Semua pesan terkirim, termasuk yang gagal | SELURUH INSTALASI (OPERATOR) | Penga …[truncated]
+[2026-12-22T11:36:34.673Z +48.9s] ERR locator.innerText: Timeout 30000ms exceeded.
+[2026-12-22T11:36:34.699Z +48.9s] shot 07x-err
+[2026-12-22T11:36:34.699Z +48.9s] errs 1 Chrome currently does not support the Push API in incognito mode (https://crbug.com/41124656). There is deliberately no way to feature-detect this, since incognito mode needs to be undetectable by websites.
+[2026-12-22T11:37:02.368Z +9.6s] shot 07g-sos-rule-added
+[2026-12-22T11:37:02.371Z +9.6s] Tombol SOS ditekan | Penerima aktif: 1 | Satpam menekan tombol darurat di tablet. Kirim ke orang yang bisa langsung bertindak, siang maupun malam. | WhatsApp: | +6281234567890 | Tambah | SOS belum ditanggapi | Belum dikirim ke siapa pun | Dikirim bila SOS masih belum 
+[2026-12-22T11:37:02.606Z +9.8s] SOS #2 201
+[2026-12-22T11:37:20.198Z +27.4s] shot 07h-delivery-history
+[2026-12-22T11:37:20.200Z +27.4s] SELURUH INSTALASI (OPERATOR) | Pengaturan seluruh instalasi | Dikelola operator platform | Riwayat notifikasi | Semua peringatan yang dicoba dikirim GARDA. Pesan gagal dicoba ulang 3 kali otomatis; Anda bisa mencobanya lagi di sini. | Muat ulang | Semua | 1 | Gagal | 0 | Antre | 1 | Terkirim | 0 | Riwayat notifikasi | WAKTU	PESAN	STATUS	PERCOBAAN	 | AKSI | sekarang | 22 Des 2026, 18.37 | 	 | Tombol SOS ditekan | WhatsApp: | +6281234567890 | [SOS] Budi Santoso di Perumahan Bumi Harapan, Jakarta | 	 | Antre | channel is not configured: WhatsApp token and phone n …[truncated]
+[2026-12-22T11:37:20.202Z +27.4s] errs 0 
+[2026-12-22T11:37:57.713Z +6.6s] shot 08a-schedules
+[2026-12-22T11:37:57.724Z +6.6s] Jadwal | Siapa bertugas kapan. Pola shift mengisi roster secara otomatis setiap minggu. | Shift sekali | Buat pola shift | Roster mingguan | Pola shift | Minggu ini | 21 – 27 Des 2026 | Minggu ini · 0 shift · 0 jam · 2 satpam tanpa shift | Pagi | 05–11 | Siang | 11–17 | Malam | 17–05 | Sekali | selesai besok | Belum ada shift minggu ini. Buat pola shift agar roster terisi otomatis 14 hari ke depan. | Buat pola shift | Roster mingguan 21 – 27 Des 2026 | SATPAM	 | Senin, 21 Desember 2026 | SEN | 21 | 	 | Selasa, 22 Desember 2026 | SEL | 22 | 	 | Rabu, 23 Desember …[truncated]
+[2026-12-22T11:37:57.728Z +6.6s] Shift sekali / Buat pola shift / Roster mingguan / Pola shift / Minggu ini / Buat pola shift
+[2026-12-22T11:37:57.729Z +6.6s] errs 0 
+[2026-12-22T11:38:12.268Z +7.8s] shot 08b-template-form
+[2026-12-22T11:38:12.271Z +7.8s] Buat pola shift | Pilih satpam, jam, dan hari. Shift untuk 14 hari ke depan langsung dibuat saat Anda menyimpan. | Satpam * | Pilih satpam… | Budi Santoso (GN-0001) | Slamet Riyadi (GN-0002) | Jam * | 07:00–15:00 | 15:00–23:00 | 23:00–07:00 | 07:00–19:00 | 19:00–07:00 | Mulai | Waktu Asia/Jakarta. | Selesai | Hari * | Sen | Sel | Rab | Kam | Jum | Sab | Min | Pilih cepat: | Setiap hari | Sen–Jum | Sen–Sab | Akhir pekan | Berlaku mulai * | Berlaku sampai (opsional) | Kosongkan jika berlaku terus. | Pola aktif | Hapus centang untuk menjeda pola tanpa menghapusnya …[truncated]
+[2026-12-22T11:38:12.275Z +7.8s] BUTTON type=button label= aria=Tutup pressed=null txt= val=
+SELECT type=select-one label=Satpam * aria=null pressed=null txt=Pilih satpam…
+Budi S val=
+BUTTON type=button label= aria=null pressed=true txt=07:00–15:00 val=
+BUTTON type=button label= aria=null pressed=false txt=15:00–23:00 val=
+BUTTON type=button label= aria=null pressed=false txt=23:00–07:00 val=
+BUTTON type=button label= aria=null pressed=false txt=07:00–19:00 val=
+BUTTON type=button label= aria=null pressed=false txt=19:00–07:00 val=
+INPUT type=time label=Mulai aria=null pressed=null txt= val=07:00
+INPUT type=time label=Selesai aria=null pressed=null txt= val=15:00
+BUTTON type=button label= aria=null pressed=true txt=Sen val=
+BUTTON type=button label= aria=null pressed=true txt=Sel val=
+BUTTON type=button label= aria=null pressed=true txt=Rab val=
+BUTTON type=button label= aria=null pressed=true txt=Kam val=
+BUTTON type=button label= aria=null pressed=true txt=Jum val=
+BUTTON type=button label= aria=null pressed=true txt=Sab val=
+BUTTON type=button label= aria=null pressed=false txt=Min val=
+BUTTON type=button label= aria=null pressed=false txt=Setiap hari val=
+BUTTON type=button label= aria=null pressed=false txt=Sen–Jum val=
+BUTTON type=button label= aria=null pressed=true txt=Sen–Sab val=
+BUTTON type=button label= aria=null pressed=false txt=Akhir pekan val=
+INPUT type=date label=Berlaku mulai * aria=null pressed=null txt= val=2026-12-22
+INPUT type=date label=Berlaku sampai (opsional) aria=null pressed=null txt= val=
+INPUT type=checkbox label=Pola aktif aria=null pressed=null txt= val=on
+BUTTON type=button label= aria=null pressed=null txt=Batal val=
+BUTTON type=submit label= aria=null pressed=null txt=Simpan pola val=
+[2026-12-22T11:38:12.275Z +7.8s] errs 0 
+[2026-12-22T11:38:50.212Z +13.6s] shot 08c-roster-with-shifts
+[2026-12-22T11:38:50.240Z +13.6s] ERR (intermediate value).map is not a function
+[2026-12-22T11:38:50.262Z +13.6s] shot 08x-err
+[2026-12-22T11:38:50.263Z +13.6s] errs 0 
+[2026-12-22T11:39:07.256Z +9.9s] dialog still open: Buat pola shift | Pilih satpam, jam, dan hari. Shift untuk 14 hari ke depan langsung dibuat saat Anda menyimpan. | Satpam sudah memiliki shift pada waktu itu. | Satpam * | Pilih satpam… | Budi Santoso (GN-0001) | Slamet Riyadi (GN-0002) | Jam * | 07:00–15:00 | 15:00–23:00 | 23:00–07:00 | 07:00–19:00 | 19:00–07:00 | Mulai | Waktu Asia/Jakarta. | Selesai | Berakhir keesokan hari | Hari * | Sen | Sel
+[2026-12-22T11:39:37.264Z +39.9s] ERR locator.click: Timeout 30000ms exceeded.
+[2026-12-22T11:39:37.324Z +39.9s] shot 08x-err
+[2026-12-22T11:39:37.324Z +39.9s] errs 2 409 POST http://localhost:5173/api/v1/shift-templates ;; Failed to load resource: the server responded with a status of 409 (Conflict)
+[2026-12-22T11:39:52.494Z +6.1s] shot 08c-roster-with-shifts
+[2026-12-22T11:39:52.522Z +6.1s] RAW /shifts?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&from=2026-12-22T11:39:52.495Z&to=2027-01-11T11:39:52.495Z&guard_id=cd489bfc-9044-4bb2-a3c3-4c69ba02ce29 {"code":"invalid_date","error":"date must be YYYY-MM-DD"}
+[2026-12-22T11:39:52.525Z +6.1s] RAW /shifts?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&from=2026-12-22T11:39:52.495Z&to=2027-01-11T11:39:52.495Z&guard_id=945e7d65-c4cd-41d4-950c-c26840cad256 {"code":"invalid_date","error":"date must be YYYY-MM-DD"}
+[2026-12-22T11:39:52.525Z +6.1s] BEFORE {"tpl":[{"guard":"Budi","active":true},{"guard":"Slamet","active":true}],"shiftsSlamet":[],"shiftsBudi":0}
+[2026-12-22T11:39:56.443Z +10.1s] shot 08d-deactivate-form
+[2026-12-22T11:39:56.446Z +10.1s] form: Ubah satpam | Nama lengkap * | NIK (opsional) | Nomor induk karyawan dari HR. Muncul di laporan dan ekspor penggajian. | Lokasi * | — | Perumahan Bumi Harapan, Jakarta | Lokasi utama: yang mengelola data dan PIN satpam. Mengubahnya menghapus shift mendatang di lokasi lama. | Peran * | Satpam | Supervisor | Status * | Aktif | Nonaktif | Satpam nonaktif tidak bisa masuk di tablet dan tidak bisa dijadwalkan. | Lanjutan | Batal | Simpan
+[2026-12-22T11:39:58.026Z +11.6s] shot 08f-after-deactivate
+[2026-12-22T11:39:58.028Z +11.7s] Satpam | Semua satpam yang bertugas di lokasi ini. Satpam membuka tablet dengan PIN masing-masing. | Tambah satpam | Cari satpam | Semua | 2 | Aktif | 1 | Nonaktif | 1 | Belum ada PIN | 0 | Satpam | SATPAM	PIN TABLET	STATUS	 | AKSI | BS | Budi Santoso | GN-0001 | 	 | PIN aktif	 | Aktif	 | Ubah | SR | Slamet Riyadi | GN-0002 | 	 | PIN aktif	 | Nonaktif	 | Ubah | Menampilkan 2 dari 2 satpam
+[2026-12-22T11:39:58.035Z +11.7s] RAW /shifts?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&from=2026-12-22T11:39:52.495Z&to=2027-01-11T11:39:52.495Z&guard_id=cd489bfc-9044-4bb2-a3c3-4c69ba02ce29 {"code":"invalid_date","error":"date must be YYYY-MM-DD"}
+[2026-12-22T11:39:58.038Z +11.7s] RAW /shifts?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&from=2026-12-22T11:39:52.495Z&to=2027-01-11T11:39:52.495Z&guard_id=945e7d65-c4cd-41d4-950c-c26840cad256 {"code":"invalid_date","error":"date must be YYYY-MM-DD"}
+[2026-12-22T11:39:58.038Z +11.7s] deactivated_at~ 2026-12-22T11:39:56.446Z
+[2026-12-22T11:39:58.038Z +11.7s] AFTER {"tpl":[{"guard":"Budi","active":true},{"guard":"Slamet","active":false}],"shiftsSlamet":[],"shiftsBudi":0}
+[2026-12-22T11:39:58.041Z +11.7s] RAW /guards/cd489bfc-9044-4bb2-a3c3-4c69ba02ce29 {"id":"cd489bfc-9044-4bb2-a3c3-4c69ba02ce29","name":"Slamet Riyadi","employee_id":"GN-0002","site_id":"af428c31-ddd9-42c3-89ea-a773263ed942","site_ids":["af428c31-ddd9-42c3-89ea-a773263ed942"],"role":"guard","has_pin":true,"status":"inactive","created_at":"2026-12-22T18:27:44.337763+07:00","updated_
+[2026-12-22T11:39:58.041Z +11.7s] guard {}
+[2026-12-22T11:40:00.627Z +14.2s] shot 08g-roster-after
+[2026-12-22T11:40:00.628Z +14.3s] errs 0 
+[2026-12-22T11:40:27.792Z +5.1s] S8 shifts of Slamet right after 1st deactivation (no re-activate yet): ["2026-12-22T19:00"]
+[2026-12-22T11:40:27.825Z +5.1s] roster (device): [{"n":"Budi Santoso","pin":true}]
+[2026-12-22T11:40:27.830Z +5.1s] inactive Slamet PIN unlock -> 403 {"code":"guard_not_allowed","error":"guard is not allowed on this device"}
+[2026-12-22T11:40:33.036Z +10.3s] after re-activate: Slamet template active = false (D-170: not restored)
+[2026-12-22T11:40:33.046Z +10.4s] re-enable template -> {"generated_shifts":15,"skipped_shifts":0,"template":{"id":"5476054b-7850-4a52-8c92-44cc43f41143","site_id":"af428c31-ddd9-42c3-89ea-a773263ed942","guard_id":"cd489bfc-9044-4bb2-a3c3-4c69ba02ce29","st
+[2026-12-22T11:40:33.049Z +10.4s] BEFORE deactivate: Slamet shifts 15 ["2026-12-22T19:00","2026-12-23T19:00","2026-12-24T19:00","2026-12-25T19:00"] ...
+[2026-12-22T11:40:38.194Z +15.5s] deactivated at 2026-12-22T11:40:33.053Z
+[2026-12-22T11:40:38.199Z +15.5s] AFTER deactivate: Slamet shifts 1 ["2026-12-22T19:00"]
+[2026-12-22T11:40:38.202Z +15.5s] Budi shifts before/after (control) 14 14
+[2026-12-22T11:40:38.205Z +15.5s] Slamet template active after = false
+[2026-12-22T11:40:38.205Z +15.5s] 24h bound 2026-12-23T11:40:33.053Z ; kept shifts all start before bound? true
+[2026-12-22T11:40:40.778Z +18.1s] shot 08h-roster-after-deactivate
+[2026-12-22T11:40:42.382Z +19.7s] shot 08i-templates-after
+[2026-12-22T11:40:42.384Z +19.7s] Jadwal | Siapa bertugas kapan. Pola shift mengisi roster secara otomatis setiap minggu. | Shift sekali | Buat pola shift | Roster mingguan | Pola shift | Minggu ini | 21 – 27 Des 2026 | Minggu ini · 6 shift · 72 jam | Pagi | 05–11 | Siang | 11–17 | Malam | 17–05 | Sekali | selesai besok | Roster mingguan 21 – 27 Des 2026 | SATPAM	 | Senin, 21 Desember 2026 | SEN | 21 | 	 | Selasa, 22 Desember 2026 | SEL | 22 | 	 | Rabu, 23 Desember 2026 | RAB | 23 | 	 | Kamis, 24 Desember 2026 | KAM | 24 | 	 | Jumat, 25 Desember 2026 | JUM | 25 | 	 | Sabtu, 26 Desember 2026 |  …[truncated]
+[2026-12-22T11:40:42.385Z +19.7s] errs 0 
+[2026-12-22T11:40:59.696Z +6.6s] shot 09a-reports
+[2026-12-22T11:40:59.706Z +6.6s] Laporan | Laporan siap pakai untuk Perumahan Bumi Harapan, Jakarta. Pilih laporan, tentukan periode, lalu unduh sebagai CSV (Excel) atau cetak / simpan sebagai PDF. | Rapor layanan | Apakah janji layanan kepada klien ini terpenuhi, dan apakah membaik dibanding bulan lalu? | Admin · Supervisor · HR · Klien | Kehadiran harian | Siapa yang hadir, terlambat, atau absen pada hari tertentu — lengkap dengan jam masuk dan pulang. | Supervisor · Klien | Format unduhan: | Excel · CSV | Rekap bulanan untuk penggajian | Jumlah hari hadir, terlambat, dan absen serta jam ker …[truncated]
+[2026-12-22T11:40:59.711Z +6.6s] Rapor layanan  Apakah janji layanan kepada klien ini terpenuhi, dan apakah membaik dibanding bulan lalu?  Admin · Supervisor · HR · Klien / Kehadiran harian  Siapa yang hadir, terlambat, atau absen pada hari tertentu — lengkap dengan jam masuk dan pulang.  Supervisor · Klien Format unduhan: Excel · CSV / Rekap bulanan untuk penggajian  Jumlah hari hadir, terlambat, dan absen serta jam kerja tiap satpam selama sebulan — dasar perhitungan gaji.  HR · Penggajian Format unduhan: Excel · CSV / Kepatuhan patroli  Apakah semua checkpoint dipindai tepat waktu di setiap …[truncated]
+[2026-12-22T11:40:59.712Z +6.6s] errs 0 
+[2026-12-22T11:41:16.277Z +8.7s] shot 09b-proofpack-page
+[2026-12-22T11:41:16.277Z +8.7s] url http://localhost:5173/reports?tab=proofpack
+[2026-12-22T11:41:16.280Z +8.7s] Semua laporan | Paket bukti | PDF yang bisa disimpan dan diperiksa klien: bulan itu dalam angka, ditambah hash rantai dan tanda tangan. | Bulan | Bulan ini | Bahasa | Bahasa lokasi (id) | English | Bahasa Indonesia | Paket bukti memuat bulan Perumahan Bumi Harapan, Jakarta: kehadiran, patroli, insiden, dan tanda peringatan, per hari dan per Satpam, dengan hash rantai catatan dan tanda tangan terbaru. Halaman terakhirnya menjelaskan cara memeriksanya dengan garda-verify. | Unduh paket bukti (PDF) | Bagikan ke WhatsApp | Dibuat sekarang dari catatan terkini. | Un …[truncated]
+[2026-12-22T11:41:16.284Z +8.7s] A:Semua laporan / BUTTON:Bulan sebelumnya / INPUT:2026-11 / BUTTON:Bulan berikutnya / BUTTON:Bulan ini / SELECT:Bahasa lokasi (id) English Bahasa Indone / BUTTON:Unduh paket bukti (PDF) / BUTTON:Bagikan ke WhatsApp / BUTTON:Unduh salinan tersimpan / BUTTON:Unduh berkas ekspor (ZIP)
+[2026-12-22T11:41:16.425Z +8.9s] downloaded garda-chain-af428c31-2026-11-01_2026-11-30.zip
+[2026-12-22T11:41:17.974Z +10.4s] shot 09c-after-download
+[2026-12-22T11:41:17.976Z +10.4s] Semua laporan | Paket bukti | PDF yang bisa disimpan dan diperiksa klien: bulan itu dalam angka, ditambah hash rantai dan tanda tangan. | Bulan | Bulan ini | Bahasa | Bahasa lokasi (id) | English | Bahasa Indonesia | Paket bukti memuat bulan Perumahan Bumi Harapan, Jakarta: kehadiran, patroli, insiden, dan tanda peringatan, per hari dan per Satpam, dengan hash rantai catatan dan tanda tangan terbaru. Halaman terakhirnya menjelaskan cara memeriksanya dengan garda-verify. | Unduh paket bukti (PDF) | Bagikan ke WhatsApp | Dibuat sekarang dari catatan terkini. | U …[truncated]
+[2026-12-22T11:41:17.976Z +10.4s] errs 0 
+[2026-12-22T11:41:35.535Z +7.3s] downloaded proof-pack-af428c31-2026-12-id.open.pdf in 0.151 s
+[2026-12-22T11:41:35.629Z +7.4s] downloaded garda-chain-af428c31-2026-12-01_2026-12-31.zip in 0.093 s
+[2026-12-22T11:41:40.644Z +12.4s] whatsapp share popup url: none
+[2026-12-22T11:41:40.708Z +12.5s] shot 09d-share-whatsapp
+[2026-12-22T11:41:40.711Z +12.5s] ang dari catatan terkini. | Unduh salinan tersimpan | Salinan yang dibuat sistem pada hari-hari pertama bulan. | Unduh berkas ekspor (ZIP) | Berkas yang diperiksa pembaca dengan garda-verify. Isinya catatan bulan itu, jadi bagikan hanya kepada yang boleh melihatnya. | Bila PDF menulis UNSIGNED TAIL, belum ada tanda tangan setelah bulan berakhir yang mencakup catatan terakhir. Buat lagi setelah tanda tangan berikutnya; tidak pernah ditampilkan sebagai terverifikasi penuh. | Bagikan laporan ini? | Laporan ini memuat data pribadi Satpam, jadi bagikan hanya kepada …[truncated]
+[2026-12-22T11:41:40.714Z +12.5s] errs 0 
+[2026-12-22T11:41:56.863Z +8.1s] shot 09d-share-confirm
+[2026-12-22T11:42:04.872Z +16.1s] share target url: http://localhost:5173/reports?tab=proofpack
+[2026-12-22T11:42:04.873Z +16.1s] errs 0 
+[2026-12-22T11:42:46.506Z +7.3s] downloaded proof-pack-af428c31-2026-12-id.open.pdf in 0.138 s
+[2026-12-22T11:42:46.604Z +7.4s] downloaded garda-chain-af428c31-2026-12-01_2026-12-31.zip in 0.097 s
+[2026-12-22T11:42:46.607Z +7.4s]  ini belum selesai, jadi paket belum bisa ditandatangani setelah akhir bulan. | Unduh paket bukti (PDF) | Bagikan ke WhatsApp | Dibuat sekarang dari catatan terkini. | Unduh salinan tersimpan | Salinan yang dibuat sistem pada hari-hari pertama bulan. | Unduh berkas ekspor (ZIP) | Berkas yang diperiksa pembaca dengan garda-verify. Isinya catatan bulan itu, jadi bagikan hanya kepada yang boleh melihatnya. | Bila PDF menulis UNSIGNED TAIL, belum ada tanda tangan setelah bulan berakhir yang mencakup catatan terakhir. Buat lagi setelah tanda tangan berikutnya; tidak …[truncated]
+[2026-12-22T11:42:46.608Z +7.4s] errs 0 
+[2026-12-22T11:44:39.539Z +35.6s] ERR locator.click: Timeout 30000ms exceeded.
+[2026-12-22T11:44:39.570Z +35.6s] shot 10x-err
+[2026-12-22T11:44:39.570Z +35.6s] errs 0 
+[2026-12-22T11:44:59.168Z +5.6s] Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Tambah lokasi / Nonaktifkan / Ubah / Tambah lokasi lain
+[2026-12-22T11:44:59.179Z +5.6s] backup nav 2
+[2026-12-22T11:45:29.184Z +35.6s] ERR locator.click: Timeout 30000ms exceeded.
+[2026-12-22T11:45:29.219Z +35.6s] shot 10x-err
+[2026-12-22T11:45:29.221Z +35.6s] errs 0 
+[2026-12-22T11:45:40.183Z +5.6s] Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Tambah lokasi / Nonaktifkan / Ubah / Tambah lokasi lain
+[2026-12-22T11:45:40.194Z +5.6s] backup nav 1
+[2026-12-22T11:45:42.819Z +8.2s] shot 10b-backups
+[2026-12-22T11:45:42.821Z +8.2s] backups: Cadangan data | Pencadangan database harian dan manual | Status sistem | Versi, pembaruan, dan cadangan | Cadangan data | Salinan seluruh data (kehadiran, patroli, insiden) dibuat otomatis setiap malam. Buat cadangan tambahan sebelum perubahan besar. | Cadangkan sekarang | Cadangan terakhir berhasil 25 menit yang lalu | Selesai 22 Des 2026, 18.20 · 151.2 KB | Ukuran | 151.2 KB | Jadwal | Setiap malam | Riwayat | 60 terakhir | Riwayat cadangan | Cadangan disimpan di bucket penyimpanan berversi. Langkah pemulihan ada di runbook operasional. | Riwayat cad …[truncated]
+[2026-12-22T11:45:42.823Z +8.2s] Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Lokasi / Tablet / Aturan peringatan / Aturan penggajian / Riwayat notifikasi / Kanal pengiriman / Alert operasional / Log alert operasional / Cadangan data / Status sistem / Cadangkan sekarang
+[2026-12-22T11:45:42.823Z +8.2s] errs 0 
+[2026-12-22T11:46:04.288Z +8.7s] backup-now took ~ 1.052 s
+[2026-12-22T11:46:04.319Z +8.8s] shot 10c-backup-now
+[2026-12-22T11:46:04.321Z +8.8s] Cadangan disimpan di bucket penyimpanan berversi. Langkah pemulihan ada di runbook operasional. | Riwayat cadangan | WAKTU	PEMICU	STATUS	UKURAN	BERKAS | 22 Des 2026, 18.46 | sekarang | 	Manual	 | Menunggu | 	—	postgres/securepatrol-20261222-114603.dump | 22 Des 2026, 18.20 | 26 menit yang lalu | 	Otomatis	 | Berhasil | 	151.2 KB | + 279.4 KB | 	postgres/securepatrol-20261222-112012.dump | Database login: keycloak/keycloak-20261222-112012.dump
+[2026-12-22T11:46:04.323Z +8.8s] errs 0 
+[2026-12-22T11:48:18.058Z +6.2s] LIVE     /guards 200 2 items
+[2026-12-22T11:48:18.061Z +6.2s] LIVE     /sites 200 1 items
+[2026-12-22T11:48:18.063Z +6.2s] LIVE     /sos/active 200 2 items
+[2026-12-22T11:48:18.065Z +6.2s] LIVE     /patrol/routes 200 1 items
+[2026-12-22T11:48:18.102Z +6.2s] RESTORED /guards 200 2 items
+[2026-12-22T11:48:18.104Z +6.2s] RESTORED /sites 200 1 items
+[2026-12-22T11:48:18.107Z +6.2s] RESTORED /sos/active 200 2 items
+[2026-12-22T11:48:18.109Z +6.2s] RESTORED /patrol/routes 200 1 items
+[2026-12-22T11:48:41.938Z +3.2s] S11 phone login
+[2026-12-22T11:48:44.046Z +5.3s] shot 11a-phone-org-picker
+[2026-12-22T11:48:44.267Z +5.5s] shot 11b-phone-keycloak
+[2026-12-22T11:49:05.601Z +26.9s] phone url http://localhost:5173/
+[2026-12-22T11:49:08.144Z +29.4s] phone / scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:08.184Z +29.4s] shot 11-phone-home
+[2026-12-22T11:49:10.728Z +32.0s] phone /patrol scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:10.785Z +32.0s] shot 11-phone-patrol
+[2026-12-22T11:49:13.331Z +34.6s] phone /guards scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:13.383Z +34.6s] shot 11-phone-guards
+[2026-12-22T11:49:15.923Z +37.2s] phone /schedules scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:15.968Z +37.2s] shot 11-phone-schedules
+[2026-12-22T11:49:18.515Z +39.8s] phone /reports scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:18.567Z +39.8s] shot 11-phone-reports
+[2026-12-22T11:49:21.117Z +42.4s] phone /settings scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:21.167Z +42.4s] shot 11-phone-settings
+[2026-12-22T11:49:23.705Z +45.0s] phone /incidents scrollWidth 390 innerWidth 390 ok
+[2026-12-22T11:49:23.750Z +45.0s] shot 11-phone-incidents
+[2026-12-22T11:49:25.817Z +47.1s] laptop still logged in: true
+[2026-12-22T11:49:27.874Z +49.1s] phone still logged in: true
+[2026-12-22T11:49:29.487Z +50.7s] shot 11c-phone-menu
+[2026-12-22T11:49:32.544Z +53.8s] laptop after phone activity, logged in: true
+[2026-12-22T11:49:32.578Z +53.8s] shot 11d-laptop-concurrent
+[2026-12-22T11:50:10.538Z +6.1s] / EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:13.091Z +8.6s] /patrol EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:15.637Z +11.2s] /patrol?tab=history EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:18.186Z +13.7s] /patrol?tab=routes EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:20.731Z +16.3s] /incidents EN-words: Status | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:23.284Z +18.8s] /attendance EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:25.841Z +21.4s] /flags EN-words: Status | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:28.398Z +23.9s] /schedules EN-words: Shift | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:30.945Z +26.5s] /guards EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:33.503Z +29.0s] /reports EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:36.072Z +31.6s] /reports?tab=proofpack EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:38.673Z +34.2s] /reports?tab=scorecard EN-words: November,Shift | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:41.276Z +36.8s] /reports/payroll EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:43.832Z +39.4s] /setup EN-words: Shift | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:46.384Z +41.9s] /settings EN-words: Status,No | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:48.955Z +44.5s] /users EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:51.524Z +47.0s] /audit EN-words: Shift | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:54.079Z +49.6s] /notifications EN-words: - | ISO: - | dot-decimal: - 
+[2026-12-22T11:50:57.750Z +53.3s] settings>Lokasi EN-words: No 
+[2026-12-22T11:51:01.347Z +56.9s] settings>Tablet EN-words: - 
+[2026-12-22T11:51:04.953Z +60.5s] settings>Aturan peringatan EN-words: - 
+[2026-12-22T11:51:08.541Z +64.1s] settings>Aturan penggajian EN-words: - 
+[2026-12-22T11:51:12.136Z +67.7s] settings>Riwayat notifikasi EN-words: is,not,and,are,required | EN lines: ["channel is not configured: WhatsApp token and phone number ID are required"]
+[2026-12-22T11:51:15.728Z +71.3s] settings>Kanal pengiriman EN-words: - 
+[2026-12-22T11:51:15.764Z +71.3s] shot 12-settings-kanal-pengiriman
+[2026-12-22T11:51:19.363Z +74.9s] settings>Alert operasional EN-words: Status 
+[2026-12-22T11:51:22.966Z +78.5s] settings>Log alert operasional EN-words: - 
+[2026-12-22T11:51:26.567Z +82.1s] settings>Cadangan data EN-words: - 
+[2026-12-22T11:51:30.172Z +85.7s] settings>Status sistem EN-words: - 
+[2026-12-22T11:51:30.196Z +85.7s] shot 12-settings-status-sistem
+[2026-12-22T11:51:30.197Z +85.7s] errs 2 400 GET http://localhost:5173/api/v1/reports/payroll/monthly?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&period=2026-11 ;; Failed to load resource: the server responded with a status of 400 (Bad Request)
+[2026-12-22T11:51:50.790Z +6.6s] payroll api: 400 {"code":"site_without_client","error":"site has no client, payroll is not defined"}
+[2026-12-22T11:51:50.830Z +6.6s] shot 12a-payroll-page
+[2026-12-22T11:51:50.840Z +6.6s] payroll page: Rekap penggajian bulanan | Jam kerja dan tunjangan per satpam selama satu bulan di Perumahan Bumi Harapan, Jakarta, dihitung dengan aturan penggajian klien. | Koreksi | Bulan | Bulan ini | Format ekspor | Gadjian ringkasan bulanan (CSV) | Talenta monthly payroll (XLSX) | Ekspor | Bagikan ke WhatsApp | Gagal memuat data. | Lokasi ini belum punya perusahaan klien, jadi belum ada penggajiannya. | Coba lagi
+[2026-12-22T11:52:22.901Z +38.7s] ERR locator.click: Timeout 30000ms exceeded.
+[2026-12-22T11:52:22.929Z +38.7s] shot 12x-err
+[2026-12-22T11:52:22.929Z +38.7s] errs 2 400 GET http://localhost:5173/api/v1/reports/payroll/monthly?site_id=af428c31-ddd9-42c3-89ea-a773263ed942&period=2026-11 ;; Failed to load resource: the server responded with a status of 400 (Bad Request)
+[2026-12-22T11:53:04.728Z +6.6s] shot 12d-laptop-home-sos-vs-semua-aman
+[2026-12-22T11:53:04.740Z +6.6s] SOS present: true | "Semua aman" present: false
+[2026-12-22T11:53:04.740Z +6.6s] Perlu tindakan | Checkpoint "Pintu Belakang Blok F" terlambat · Budi Santoso · Patroli Malam Perimeter | Lihat | Kehadiran hari ini | 0/1 | Patroli berjalan | 1 | Insiden terbuka | 0 | Kerusakan terbuka | 0 | Patroli berlangs

@@ -1,0 +1,32 @@
+# Backup -> restore into a fresh install, 2026-12-22 18:46-18:48 WIB
+# Backup: Pengaturan > Cadangan data > Cadangkan sekarang -> postgres/securepatrol-20261222-114603.dump (163546 B) + keycloak/keycloak-20261222-114603.dump (301482 B), fetched from the backups bucket
+# Fresh install: new initdb on :5433 + infra/postgres/init/01-roles.sh + a second API (migrations), then infra/scripts/restore-db.sh's pg_restore flags:
+#   pg_restore --dbname securepatrol --clean --if-exists --no-owner --no-privileges --role securepatrol_app --single-transaction  -> exit 0
+#   pg_restore (keycloak dump, --role keycloak) -> exit 0
+
+# exact row count per table, live (:5432) vs restored (:5433): diff exit 0 (identical), non-empty tables:
+audit_log=39
+backups=2
+checkpoint_scans=3
+devices=1
+export_audit=8
+guards=2
+keyring=1
+notification_log=1
+notification_rules=1
+patrol_sessions=1
+payroll_export_templates=2
+public_holidays=35
+record_chain=3
+record_chain_heads=1
+routes=1
+schema_migrations=1
+shift_templates=2
+shifts=15
+signed_heads=1
+sites=1
+sos_alerts=2
+
+# md5 of full row content (guards, checkpoint_scans, record_chain, shifts, sos_alerts): identical
+# restored Keycloak realm securepatrol-client1 users: agus device-pos-belakang device-pos-gerbang-utama service-account-securepatrol-admin-api
+# restored API (:8090, runtime role sp_runtime) with the owner's token: /guards 200 (2), /sites 200 (1), /sos/active 200 (2), /patrol/routes 200 (1) = same as live
