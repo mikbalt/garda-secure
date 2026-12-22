@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-164. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-165. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -136,7 +136,7 @@ The next free number is D-164. Numbers never used for a decision: D-139. After a
 | [D-120](D-120-host-agent-ipc-uses-pinned-gid-10100-garda-api-shared.md) | Host-agent IPC uses pinned GID 10100 (`garda-api`) shared between the API container's `app` user and the `garda-host-agent` system user; `/srv/garda-agent/{requests,results}` are mode 2770 SGID (TAQ-37 Part 2) | Accepted | 2026-12-10 | amends [D-114](D-114-host-agent-architecture-for-web-triggered-updates-taq-37.md) |
 | [D-121](D-121-tablet-night-watch-graphite-brand-v1-1-as-an-example-on.md) | Tablet: Night Watch · Graphite brand (v1.1) as an example on lock, home, patrol and SOS | Accepted | 2026-12-08 |  |
 | [D-122](D-122-tablet-night-desk-layout-on-lock-pin-home-and-patrol-running.md) | Tablet: Night Desk layout on lock/PIN, home and patrol running | Accepted | 2026-12-10 |  |
-| [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) | Live SMTP and WhatsApp delivery smoke in CI, gated on secrets (TAQ-7) | Accepted | 2026-12-11 |  |
+| [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) | Live SMTP and WhatsApp delivery smoke in CI, gated on secrets (TAQ-7) | Superseded | 2026-12-11 | superseded by [D-164](D-164-live-alert-smoke-is-a-local-pre-release-script-not-ci-supersedes-d-123.md) |
 | [D-124](D-124-go-toolchain-bumped-to-1-26-12-golang-org-x-net-to-v0-64-0.md) | Go toolchain bumped to 1.26.12, golang.org/x/net to v0.64.0 (stdlib CVE sweep) | Accepted | 2026-12-11 |  |
 | [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md) | Public cert path: private CA only, no public/ACME cert in the shipped product ([TAQ-67](https://linear.app/taqyudin/issue/TAQ-67)) | Accepted | 2026-12-11 |  |
 | [D-126](D-126-licence-enforcement-model-trust-based-license-only-taq-68.md) | Licence enforcement model: trust-based, LICENSE only ([TAQ-68](https://linear.app/taqyudin/issue/TAQ-68)) | Accepted | 2026-12-11 |  |
@@ -176,3 +176,4 @@ The next free number is D-164. Numbers never used for a decision: D-139. After a
 | [D-161](D-161-web-api-resources-complete-the-lint-allowlist-is-gone.md) | Web API resources complete: the lint allowlist is gone, K4 clarified (amends D-159, D-160) | Accepted | 2026-12-20 | amends [D-159](D-159-web-api-resource-lint-tests-and-key-rule-k4-amends-d-158.md), [D-160](D-160-attendance-history-key-records-the-id-kind-amends-d-159.md) |
 | [D-162](D-162-the-realm-outbox-gauge-is-set-by-the-device-health-job-amends-d-144.md) | The realm outbox gauge is set by the device_health job (amends D-144) | Accepted | 2026-12-20 | amends [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) |
 | [D-163](D-163-probe-routes-not-counted-one-sli-per-window-slo-budgets-as-rule.md) | Probe routes are not counted at the metrics source; each SLI is recorded once per window; the SLO budgets are a recording rule | Accepted | 2026-12-20 |  |
+| [D-164](D-164-live-alert-smoke-is-a-local-pre-release-script-not-ci-supersedes-d-123.md) | Live alert smoke is a local pre-release script, not CI (supersedes D-123) | Accepted | 2026-12-22 | supersedes [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) |

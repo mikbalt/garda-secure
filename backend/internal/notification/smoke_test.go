@@ -3,13 +3,12 @@
 package notification
 
 // TAQ-7 live smoke: drives the registered email and whatsapp channels against
-// *real* providers using credentials from the environment. Each half is gated
-// on its own secrets: when they are absent the half is skipped (not failed),
-// so a CI run without secrets prints a skip and exits 0. Build tag keeps the
-// smoke off the default unit-test run (ci-backend.yml -> test job).
+// *real* providers using credentials from the environment. Not run in CI
+// (D-164): a human runs scripts/smoke-alerts.sh before a release, which
+// refuses to start until every required var is set, so neither half skips.
+// Build tag keeps the smoke off the default unit-test run.
 //
-// Live checklist for operators: docs/ops/notifications.md section "Live delivery test
-// checklist (TAQ-7)".
+// Runbook: docs/ops/notifications.md section "Pre-release live-alert smoke".
 
 import (
 	"context"
@@ -50,7 +49,7 @@ func TestSmokeEmail(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), smokeDeadline)
 	defer cancel()
 	subject := "GARDA smoke (TAQ-7) " + time.Now().UTC().Format(time.RFC3339)
-	body := "Live SMTP smoke from GARDA CI. If you see this, the real relay accepted a message."
+	body := "Live SMTP smoke from GARDA (pre-release). If you see this, the real relay accepted a message."
 	if err := (Channels["email"].New()).Send(ctx, cfg, env["SMTP_SMOKE_TO"], subject, body); err != nil {
 		t.Fatalf("SMTP smoke to %s via %s: %v", env["SMTP_SMOKE_TO"], env["SMTP_SMOKE_HOST"], err)
 	}
