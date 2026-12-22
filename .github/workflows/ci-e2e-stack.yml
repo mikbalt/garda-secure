@@ -100,6 +100,9 @@ jobs:
       - name: Bucket mirror — copies and removes; a failed mirror fails the run but still snapshots (D-107)
         run: sh scripts/test-e2e-stack.sh mirror
 
+      - name: Off-site guards — no restic init on an unreadable repo (TAQ-121), the bundle carries the live .env (TAQ-128)
+        run: sh scripts/test-e2e-stack.sh offsite-guards
+
       - name: System status inputs — the API can read the off-site result and knows its tag (TAQ-37)
         run: sh scripts/test-e2e-stack.sh status-inputs
 
