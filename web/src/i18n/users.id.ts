@@ -170,7 +170,6 @@ export const usersId: Record<keyof typeof usersEn, string> = {
   'acc.dev.disableBody': 'Tablet dikeluarkan dan tidak bisa mengirim data lagi. Tablet yang sedang offline tetap berjalan sampai tersambung lagi — cabut juga tabletnya bila hilang atau dicuri.',
   'acc.dev.disabledToast': '{name} dinonaktifkan.',
   'acc.dev.enabledToast': '{name} dapat masuk lagi.',
-  'acc.setup.ctaAccount': 'Buat akun tablet',
 
   // ── kesehatan tablet ───────────────────────────────────────────────────────
   'acc.health.title': 'Kesehatan tablet',

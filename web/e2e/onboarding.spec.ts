@@ -15,8 +15,7 @@ test.describe('guided setup (demo) @mobile', () => {
     await page.addInitScript(() => {
       window.print = () => window.dispatchEvent(new Event('afterprint'))
     })
-    await openAs(page, 'admin', '/setup')
-    await page.getByRole('link', { name: 'Mulai pengaturan terpandu' }).click()
+    await openAs(page, 'admin', '/setup/wizard')
     await settle(page)
     await page.getByRole('button', { name: /Lokasi/ }).click()
     await page.getByRole('button', { name: 'Siapkan lokasi baru' }).click()

@@ -34,6 +34,7 @@ import { useAuth } from '../hooks/useAuth'
 import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../hooks/usePatrolLive'
 import { useSite } from '../context/site'
 import { useSetupProgress } from '../hooks/useSetupProgress'
+import { STEP_TITLE } from '../lib/onboarding'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
 import type { Site } from '../types'
@@ -101,24 +102,15 @@ function SetupCallout() {
   const { t } = useI18n()
   const s = useSetupProgress()
   if (!s.enabled || s.isLoading || s.complete || !s.next) return null
-  const NextIcon = s.next.icon
-  // One compact line. The next step is the button itself; the full checklist
-  // stays in the sidebar card and /setup.
+  // One compact line; the button opens the wizard at its next step. No count: the wizard's own may add a client step.
   return (
     <ActionStrip
       icon={ListChecks}
-      title={
-        <>
-          {t('setup.cardTitle', { site: s.site?.name ?? '' })}{' '}
-          <span className="num whitespace-nowrap font-normal text-gray-500">
-            {s.done}/{s.total}
-          </span>
-        </>
-      }
+      title={t('setup.cardTitle', { site: s.site?.name ?? '' })}
       action={
-        <Link to={s.next.to} className={buttonClass('secondary', 'sm', 'self-start sm:self-auto')}>
-          <NextIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          {t(s.next.cta)}
+        <Link to="/setup/wizard" className={buttonClass('secondary', 'sm', 'self-start sm:self-auto')}>
+          {t('setup.cardBody', { step: t(STEP_TITLE[s.next]) })}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       }
     />

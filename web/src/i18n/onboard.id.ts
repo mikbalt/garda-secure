@@ -3,14 +3,13 @@ import type { onboardEn } from './onboard.en'
 /** Panduan pengaturan bertahap (TAQ-36). */
 export const onboardId: Record<keyof typeof onboardEn, string> = {
   'onb.title': 'Pengaturan terpandu',
-  'onb.subtitle': 'Dari instalasi kosong sampai patroli uji coba pertama. Anda bisa berhenti di langkah mana pun dan melanjutkan nanti.',
+  'onb.subtitle': 'Dari instalasi kosong sampai patroli uji coba pertama, peringatan, dan jadwal shift. Anda bisa berhenti di langkah mana pun dan melanjutkan nanti.',
   'onb.start': 'Mulai pengaturan terpandu',
   'onb.progress': '{done} dari {total} langkah selesai',
   'onb.next': 'Lanjutkan',
-  'onb.checklist': 'Kembali ke daftar periksa',
   'onb.needSite': 'Buat lokasinya terlebih dahulu.',
-  'onb.complete': 'Pengaturan selesai: patroli uji coba sudah masuk dari tablet.',
-  'onb.completeHint': 'Berikutnya, tambahkan jadwal shift dan peringatan dari daftar periksa.',
+  'onb.complete': 'Pengaturan selesai: patroli uji coba sudah masuk, peringatan dan jadwal shift sudah diatur.',
+  'onb.completeHint': 'Lokasi ini siap beroperasi. Anda bisa kembali ke sini kapan saja untuk menyiapkan lokasi lain.',
 
   'onb.client.title': 'Perusahaan klien',
   'onb.client.body': 'Kelompokkan lokasi di bawah pelanggan yang Anda layani. Lewati jika Anda tidak melayani perusahaan klien terpisah.',
@@ -41,7 +40,7 @@ export const onboardId: Record<keyof typeof onboardEn, string> = {
   'onb.route.row': '{name} · {n} titik',
 
   'onb.guard.title': 'Satpam dan PIN',
-  'onb.guard.body': 'Tambahkan satu satpam dan buat PIN. Satpam membuka tablet dengan PIN itu.',
+  'onb.guard.body': 'Tambahkan satpam lokasi ini dan buat PIN untuk setiap satpam. Satpam membuka tablet dengan PIN itu.',
   'onb.guard.add': 'Tambah satpam',
   'onb.guard.ready': '{name} · PIN sudah dibuat',
   'onb.guard.noPin': '{name} · belum punya PIN',

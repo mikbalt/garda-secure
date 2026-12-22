@@ -66,7 +66,7 @@ unknown paths redirect to `/`.
 | `/patrol` | Live rounds, past patrols and checkpoint routes |
 | `/incidents` | Incidents, SOS alerts, defects and the visitor log |
 | `/reports`, `/reports/payroll` | Downloadable reports; monthly payroll |
-| `/setup`, `/setup/wizard` | Setup guide; guided setup from an empty install |
+| `/setup/wizard` | Guided setup from an empty install (`/setup` redirects here) |
 | `/settings` | Sites, tablets, alert rules; operator settings |
 | `/flags` | Fraud signals to review |
 | `/audit` | Audit log |

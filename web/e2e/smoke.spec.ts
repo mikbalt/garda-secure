@@ -23,7 +23,7 @@ const PAGES: Record<DemoRole, string[]> = {
     '/settings?tab=rules',
     '/settings?tab=payroll&view=templates',
     '/settings?tab=platform',
-    '/setup',
+    '/setup/wizard',
     '/flags',
     '/audit',
     '/users',

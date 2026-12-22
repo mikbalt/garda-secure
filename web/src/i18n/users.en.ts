@@ -172,7 +172,6 @@ export const usersEn = {
   'acc.dev.disableBody': 'The tablet is signed out and cannot sync any more. A tablet that is offline keeps working until it next connects — revoke the tablet itself too if it was lost or stolen.',
   'acc.dev.disabledToast': '{name} was disabled.',
   'acc.dev.enabledToast': '{name} can sign in again.',
-  'acc.setup.ctaAccount': 'Create tablet account',
 
   // ── tablet health ──────────────────────────────────────────────────────────
   'acc.health.title': 'Tablet health',

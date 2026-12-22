@@ -6,7 +6,8 @@ import { apiErrorCode } from '../api/client'
 import { clients as clientsApi } from '../api/resources/clients'
 import { devices as devicesApi } from '../api/resources/devices'
 import { sites as sitesApi } from '../api/resources/org'
-import { guards as guardsApi } from '../api/resources/people'
+import { notifications } from '../api/resources/notifications'
+import { guards as guardsApi, shiftTemplates } from '../api/resources/people'
 import { patrolRoutes, patrolSessions } from '../api/resources/patrol'
 import { TableSkeleton } from '../components/LoadingSkeleton'
 import { Button } from '../components/ui/Button'
@@ -17,7 +18,7 @@ import { useSite } from '../context/site'
 import { useAuth } from '../hooks/useAuth'
 import { useI18n, type Key } from '../i18n/context'
 import { errorText } from '../i18n/errors'
-import { newSiteState, onboardingSteps, readSaved, usableRoutes, writeSaved, type SavedOnboarding, type StepKey } from '../lib/onboarding'
+import { STEP_TITLE, newSiteState, onboardingSteps, readSaved, usableRoutes, writeSaved, type SavedOnboarding, type StepKey } from '../lib/onboarding'
 import { GuardModal } from './guards/GuardModal'
 import { PinModal } from './guards/PinModal'
 import { QrSheet } from './patrol/QrSheet'
@@ -33,22 +34,25 @@ const POLL_MS = 5_000
 /** Answers meaning this caller has no client step (docs/api.md, /clients). */
 const NO_CLIENT_STEP = ['clients_disabled', 'vendor_admin_required']
 
-const TITLE: Record<StepKey, Key> = {
-  client: 'onb.client.title',
-  site: 'onb.site.title',
-  route: 'onb.route.title',
-  guard: 'onb.guard.title',
-  tablet: 'onb.tablet.title',
-  qr: 'onb.qr.title',
-  patrol: 'onb.patrol.title',
-}
-
 function Row({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 px-3.5 py-2.5">
       <span className="min-w-0 break-words text-sm text-gray-900">{children}</span>
       {action}
     </li>
+  )
+}
+
+/** A step done on its own page: what is there, and the button that opens the form. */
+function GoTo({ to, cta, status }: { to: string; cta: Key; status?: string }) {
+  const { t } = useI18n()
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {status && <p className="text-sm text-gray-900">{status}</p>}
+      <Link to={to} className={buttonClass(status ? 'secondary' : 'primary', 'md')}>
+        {t(cta)}
+      </Link>
+    </div>
   )
 }
 
@@ -161,8 +165,10 @@ export default function Onboarding() {
   const guardsQ = useQuery({ ...guardsApi.list(siteId), ...on })
   const devicesQ = useQuery({ ...devicesApi.list(), refetchInterval: POLL_MS, ...on })
   const sessionsQ = useQuery({ ...patrolSessions.recent(siteId, site?.timezone ?? ''), refetchInterval: POLL_MS, ...on })
+  const rulesQ = useQuery({ ...notifications.rules({ siteId }), ...on })
+  const templatesQ = useQuery({ ...shiftTemplates.list(siteId), ...on })
 
-  const queries = [routesQ, guardsQ, devicesQ, sessionsQ]
+  const queries = [routesQ, guardsQ, devicesQ, sessionsQ, rulesQ, templatesQ]
   if (sitesError && !selected) return <ErrorState error={sitesError} onRetry={retry} />
   if (sitesLoading || clientsQ.isLoading || (site && queries.some((q) => q.isLoading))) return <TableSkeleton />
   // Only a first load that failed blocks the page: a failed poll keeps the data.
@@ -174,6 +180,8 @@ export default function Onboarding() {
   const guards = ((site && guardsQ.data) || []).filter((g) => g.status === 'active')
   const devices = (site && devicesQ.data) || []
   const sessions = (site && sessionsQ.data) || []
+  const rules = ((site && rulesQ.data) || []).length
+  const templates = ((site && templatesQ.data) || []).length
   const hasClientStep = !NO_CLIENT_STEP.includes(apiErrorCode(clientsQ.error) ?? '')
   const steps = onboardingSteps({
     clients: hasClientStep,
@@ -184,6 +192,8 @@ export default function Onboarding() {
     devices,
     sessions,
     printed: saved.printed,
+    rules,
+    templates,
   })
   const done = steps.filter((s) => s.done).length
   const next = steps.find((s) => !s.done)
@@ -354,6 +364,12 @@ export default function Onboarding() {
         </p>
       )
     },
+    notif: () => (
+      <GoTo to="/settings?tab=rules&new=1" cta="setup.step.notif.cta" status={rules ? t('setup.step.notif.status', { n: rules }) : undefined} />
+    ),
+    schedule: () => (
+      <GoTo to="/schedules?tab=templates&new=1" cta="setup.step.schedule.cta" status={templates ? t('setup.step.schedule.status', { n: templates }) : undefined} />
+    ),
   }
 
   const hint: Record<StepKey, Key> = {
@@ -364,6 +380,8 @@ export default function Onboarding() {
     tablet: 'onb.tablet.body',
     qr: 'onb.qr.body',
     patrol: 'onb.patrol.body',
+    notif: 'setup.step.notif.body',
+    schedule: 'setup.step.schedule.body',
   }
 
   return (
@@ -401,7 +419,7 @@ export default function Onboarding() {
                     {s.done ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
                   </span>
                   <span className="min-w-0 flex-1 text-[15px] font-semibold text-gray-900">
-                    {t(TITLE[s.key])}
+                    {t(STEP_TITLE[s.key])}
                     {s.done && <span className="sr-only"> ({t('setup.done')})</span>}
                   </span>
                   <ChevronDown className={`h-4 w-4 shrink-0 text-gray-500 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -423,10 +441,6 @@ export default function Onboarding() {
           )
         })}
       </ol>
-
-      <Link to="/setup" className={buttonClass('ghost', 'md', 'mt-4')}>
-        {t('onb.checklist')}
-      </Link>
 
       {modal === 'site' && (
         <SiteModal
