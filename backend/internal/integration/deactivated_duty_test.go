@@ -262,9 +262,10 @@ func TestDeactivationEndsTheSchedule(t *testing.T) {
 	}
 	counts(atA, patterned, "generated shift about to start")
 
+	// The deactivation also deactivated the template (D-170): each edit turns it on again.
 	edit := func(guard, end string) resp {
 		return e.expect(r.do("PUT", "/api/v1/shift-templates/"+tpl, r.admin, "", map[string]any{
-			"guard_id": guard, "start_time": from, "end_time": end, "weekdays": everyDay, "valid_from": today}), 200, "edit template")
+			"guard_id": guard, "start_time": from, "end_time": end, "weekdays": everyDay, "valid_from": today, "active": true}), 200, "edit template")
 	}
 	res := edit(patterned, begin.Add(5*time.Hour).Format("15:04"))
 	if res.obj()["generated_shifts"] != float64(0) || shifts(patterned, inside) != 1 || shifts(patterned, `start_time > now() + interval '23 hours'`) != 0 {

@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-170. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-171. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -182,3 +182,4 @@ The next free number is D-170. Numbers never used for a decision: D-139. After a
 | [D-167](D-167-the-generic-rate-limiters-never-refuse-an-sos.md) | The generic rate limiters never refuse an SOS | Accepted | 2026-12-22 |  |
 | [D-168](D-168-the-scheduled-off-site-run-never-creates-the-restic-repository.md) | The scheduled off-site run never creates the restic repository; only a run started by hand does | Accepted | 2026-12-22 |  |
 | [D-169](D-169-the-printed-command-test-reads-the-last-page-of-the-proof-pack.md) | The printed-command test reads the last page of the proof pack | Accepted | 2026-12-22 |  |
+| [D-170](D-170-deactivating-a-guard-closes-their-roster-past-the-sos-bound.md) | Deactivating a guard closes their roster past the SOS bound | Accepted | 2026-12-22 |  |

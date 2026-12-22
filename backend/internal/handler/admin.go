@@ -362,6 +362,11 @@ func (h *Handler) updateGuard(c *fiber.Ctx) error {
 		if _, err := repository.UpdateGuard(ctx, tx, *g); err != nil {
 			return err
 		}
+		if before.Status == "active" && g.Status != "active" {
+			if err := repository.CloseRosterOnDeactivation(ctx, tx, g.ID); err != nil {
+				return err
+			}
+		}
 		if err := repository.DropHomePlacement(ctx, tx, g.ID); err != nil {
 			return err
 		}
