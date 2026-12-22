@@ -20,7 +20,6 @@ import (
 	"github.com/securepatrol/backend/internal/chainproof"
 	"github.com/securepatrol/backend/internal/handler"
 	"github.com/securepatrol/backend/internal/model"
-	"github.com/securepatrol/backend/internal/payroll"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 	"github.com/securepatrol/backend/internal/wire"
@@ -44,15 +43,12 @@ var webRoots = []any{
 	model.IncidentAmendment{},
 	model.NotificationRule{},
 	model.PatrolSession{},
-	model.PayrollExportTemplate{},
-	model.PayrollRule{},
 	model.Shift{},
 	model.ShiftTemplate{},
 	model.Site{},
 	model.SiteConfig{},
 	model.SosAlert{},
 	model.VisitorLog{},
-	payroll.PayrollLine{},
 	repository.ComplianceCounts{},
 	repository.ComplianceRow{},
 	repository.DailyAttendanceRow{},

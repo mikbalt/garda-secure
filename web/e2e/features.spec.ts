@@ -1,4 +1,4 @@
-import { expect, openAs, seriousA11yViolations, settle, test } from './fixtures'
+import { expect, openAs, settle, test } from './fixtures'
 
 // Feature checks run once, at desktop width (the mobile project skips @desktop).
 test.describe('hardening features (demo) @desktop', () => {
@@ -134,41 +134,6 @@ test.describe('hardening features (demo) @desktop', () => {
     await expect(panel.getByText('Update applied')).toBeVisible({ timeout: 15_000 })
     // Stream closed message surfaces once the terminal state arrived.
     await expect(panel.getByText('Connection closed.')).toBeVisible()
-    expect(problems).toEqual([])
-  })
-
-
-  test('an admin clones the Gadjian payroll template, renames a column and finds it in the export (D-137)', async ({ page, problems }) => {
-    // The sample locations have no client company, and a template belongs to one.
-    await openAs(page, 'admin', '/settings?tab=clients')
-    await page.getByRole('button', { name: 'Tambah klien' }).first().click()
-    await page.getByRole('dialog').getByLabel('Nama klien').fill('PT Uji Templat')
-    await page.getByRole('dialog').getByRole('button', { name: 'Buat' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await page.goto('/settings?tab=sites')
-    await page.getByRole('button', { name: 'Tambah lokasi' }).first().click()
-    const site = page.getByRole('dialog')
-    await site.getByLabel(/^Nama lokasi/).fill('Gudang Uji')
-    await site.getByLabel('Perusahaan klien').selectOption({ label: 'PT Uji Templat' })
-    await site.getByRole('button', { name: 'Simpan' }).click()
-    await expect(site).toHaveCount(0)
-
-    await page.goto('/settings?tab=payroll')
-    await page.getByRole('tab', { name: 'Templat ekspor' }).click()
-    await page.getByRole('button', { name: 'Salin — Gadjian ringkasan bulanan' }).click()
-    const editor = page.getByRole('dialog')
-    await expect(editor.getByRole('listitem')).toHaveText(['NIK', 'Nama Karyawan', 'Jam Kerja', 'Lembur (jam)', 'Tunjangan (Rp)', 'Total Kotor (Rp)'])
-    await editor.getByLabel('Satpam').fill('Nama Petugas')
-    expect(await seriousA11yViolations(page)).toEqual([])
-    await editor.getByRole('button', { name: 'Simpan' }).click()
-    await expect(editor).toHaveCount(0)
-    const row = page.getByRole('row', { name: /Salinan Gadjian ringkasan bulanan/ })
-    await expect(row).toContainText('NIK, Nama Petugas, Jam Kerja')
-    await expect(row.getByRole('button', { name: /^Ubah/ })).toBeVisible()
-
-    await page.goto('/reports/payroll')
-    await page.getByLabel('Format ekspor').selectOption({ label: 'Salinan Gadjian ringkasan bulanan (CSV)' })
-    await expect(page.getByRole('button', { name: 'Ekspor', exact: true })).toBeDisabled() // the new location has no shifts to export
     expect(problems).toEqual([])
   })
 })

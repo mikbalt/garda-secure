@@ -13,7 +13,7 @@ Agent tag format: `<pc-or-user>/<short-name>`, e.g. `muhamhad-pc1/claude`.
 
 ## Migration numbers
 
-Next free: **029**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
+Next free: **030**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
 
 ## Done
 
@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-144/149: "Gaji kotor", the payroll report, payroll rules and the monthly seal go (migration 029); "Rekap jam kerja" lists hours per shift and exports an Excel CSV | D-190 | #284 |
 | 2026-12-22 | TAQ-140: integration tests build garda-verify with `.exe` on Windows | D-179 | #274 |
 | 2026-12-22 | TAQ-147, TAQ-152, TAQ-153, TAQ-154: Indonesian notification dates and Keycloak login, `--ghcr-token` in the install doc, SOS card at 390 px | D-189 | #283 |
 | 2026-12-22 | TAQ-146: the delivery log stores a reason code; a failed WhatsApp send reads "Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor."; vendor WhatsApp token setup in install.md | D-187 | #281 |

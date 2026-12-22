@@ -11,9 +11,9 @@ import (
 	"github.com/securepatrol/backend/internal/verdict"
 )
 
-// Kinds of records in the per-site hash chain (migration 011 TAQ-17;
-// payroll_close is migration 023 TAQ-33 PR 2). ChainPayrollClose is declared
-// in recap_run.go where its append path lives.
+// Kinds of records in the per-site hash chain (migration 011 TAQ-17). Old
+// chains may also hold payroll_close entries (migration 023); nothing appends
+// them since D-190, and the SQL chain functions still verify them.
 const (
 	ChainAttendance        = "attendance"
 	ChainScan              = "scan"

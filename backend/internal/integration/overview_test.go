@@ -64,10 +64,6 @@ func TestSitesOverview(t *testing.T) {
 		for _, status := range []string{"open", "in_progress", "resolved"} {
 			insert(`INSERT INTO incidents (id, guard_id, site_id, type, description, severity, status, occurred_at) VALUES ($1, $2, $3, 'theft', 'x', 'low', $4, '2026-01-01')`, g, site, status)
 		}
-		// A seal of a month that was still running is not final.
-		for month, closed := range map[string]any{"2026-03-01": "2026-04-02", "2026-04-01": "2026-05-02", "2026-05-01": "2026-05-20", "2026-06-01": nil} {
-			insert(`INSERT INTO recap_runs (id, client_id, site_id, period_month, rule_set_hash, closed_at) VALUES ($1, $2, $3, $4::text::date, 'x', $5::text::timestamptz)`, w.a, site, month, closed)
-		}
 	}
 	// A guard of another site placed at a1 counts there; one who left does not.
 	for _, ended := range []any{nil, time.Now()} {
@@ -79,12 +75,16 @@ func TestSitesOverview(t *testing.T) {
 	for site, guards := range map[string]float64{w.a1: 2, w.a2: 1} {
 		for key, want := range map[string]any{
 			"open_incidents": 2.0, "missed_patrols": 1.0, "absent_guards": 1.0, "shifts_today": 2.0, "active_patrols": 1.0,
-			"sla_breaches": 1.0, "active_guards": guards, "last_sealed_month": "2026-04",
+			"sla_breaches": 1.0, "active_guards": guards,
 			"client": map[string]any{"id": w.a, "name": "A " + w.run},
 		} {
 			if got := all[site][key]; fmt.Sprint(got) != fmt.Sprint(want) {
 				t.Errorf("%s: %s = %v, want %v", zones[site], key, got, want)
 			}
+		}
+		// Payroll months are no longer sealed (D-190).
+		if _, ok := all[site]["last_sealed_month"]; ok {
+			t.Errorf("%s: last_sealed_month is still in the overview", zones[site])
 		}
 		// The page a row opens says the same.
 		sum := w.expect(w.do("GET", "/api/v1/dashboard/summary?site_id="+site, w.admin, "", nil), 200, "summary").obj()
@@ -94,7 +94,7 @@ func TestSitesOverview(t *testing.T) {
 			}
 		}
 	}
-	if free := all[w.free]; free == nil || free["client"] != nil || free["last_sealed_month"] != nil || free["active_guards"] != 0.0 {
+	if free := all[w.free]; free == nil || free["client"] != nil || free["active_guards"] != 0.0 {
 		t.Errorf("a site without a client or records: %v", free)
 	}
 

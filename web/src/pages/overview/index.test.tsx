@@ -14,7 +14,7 @@ vi.mock('../../config', () => ({ config: { apiUrl: '/api/v1', demo: false, realm
 const row = (name: string, client: string | null, over: Partial<SiteOverview> = {}): SiteOverview => ({
   site_id: `id-${name}`, site_name: name, client: client ? { id: client, name: client } : null,
   open_incidents: 0, missed_patrols: 0, absent_guards: 0, shifts_today: 0, active_patrols: 0, sla_breaches: 0, active_guards: 0,
-  last_sealed_month: null, ...over,
+  ...over,
 })
 const setSiteId = vi.fn()
 

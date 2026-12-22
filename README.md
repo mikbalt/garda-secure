@@ -22,8 +22,8 @@ Docker Compose deploy a single operator can run.
 - A hold-to-fire **SOS** reaches the supervisor within seconds; it works from the lock
   screen without a PIN.
 - Patrols run against a schedule; missed checkpoints raise an **SLA alert** on their own.
-- HR gets daily attendance and a monthly recap with no manual timesheets, and exports a
-  payroll month as a Gadjian CSV or Talenta XLSX under per-client payroll rules (D-133 to D-137).
+- HR gets daily attendance, a monthly recap and the "Rekap jam kerja" hours CSV for Excel,
+  with no manual timesheets (D-190).
 - Tablets get push notifications over Firebase (FCM) once the operator adds a key (TAQ-9);
   report pages can be shared to WhatsApp from the browser (D-138).
 - The site owner opens one read-only view and sees the patrol live, without calling ops.

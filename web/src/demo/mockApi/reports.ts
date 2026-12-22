@@ -4,7 +4,7 @@
 import type { GuardKpiRow } from '../../types'
 import { recapTotals } from '../../lib/recap'
 import { compliance, guardSchedule } from '../patrolDemo'
-import { dateRange, dayRange, inRange, monthRange, on, rangeMs, siteOf, w } from './core'
+import { dateRange, dayRange, inRange, monthRange, on, rangeMs, requireRoles, siteOf, w } from './core'
 import { dailyRows, effective, monthly, progress, summary } from './domain'
 
 on('GET', '/reports/attendance/daily', ({ query }) => ({ site_id: query.site_id, date: query.date, rows: dailyRows(siteOf(query).id, dayRange(query.date)) }))
@@ -14,6 +14,12 @@ on('GET', '/reports/attendance/monthly', ({ query }) => {
     site_id: query.site_id, month: query.month, rows, totals: recapTotals(rows),
     patrol_compliance: compliance(w, siteOf(query).id, ...rangeMs(monthRange(query.month))).totals,
   }
+})
+
+on('GET', '/reports/attendance/timesheet', ({ query }) => {
+  requireRoles('admin', 'supervisor', 'hr')
+  const site = siteOf(query)
+  return { site_id: site.id, timezone: site.timezone, rows: dailyRows(site.id, dateRange(query.from, query.to)) }
 })
 
 on('GET', '/reports/patrol-compliance', ({ query }) => ({ site_id: query.site_id, from: query.from, to: query.to, ...compliance(w, siteOf(query).id, ...rangeMs(dateRange(query.from, query.to))) }))

@@ -3,6 +3,20 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: "Laporan Penggajian" becomes "Rekap jam kerja" (TAQ-144, TAQ-149, D-190)
+
+- The payroll report, its *Gaji kotor* column, the admin correction, the Gadjian/Talenta export, the export
+  templates, the payroll rules (*Pengaturan → Aturan penggajian*) and the monthly payroll seal are gone (owner
+  decision). GARDA has no wage, so it no longer shows a salary; the overview loses its *Rekap gaji disegel* column.
+- New in the menu: *Rekap jam kerja* (admin, supervisor, HR). Pick dates (up to 62 days), read every shift with its
+  clock-in, clock-out and hours, and *Unduh CSV* for Excel. It works on sites without a client company.
+- API: `/reports/payroll/monthly`, `/reports/payroll/export`, `/reports/payroll/override`,
+  `/payroll/export-templates*` and `/payroll/rules*` answer 404; use `/reports/attendance/timesheet`.
+  `/dashboard/sites` no longer has `last_sealed_month`.
+- Migration 029 deletes the payroll rules, the admin corrections and the holiday calendars (its down brings the
+  tables back empty). Past seals stay in the hash chain and still verify; export templates and export audit rows
+  stay as history.
+
 ## Next release: the admin console denies the stack's own subnet (TAQ-124, D-165)
 
 - `172.16.0.0/12` is no longer in the default `ADMIN_ALLOW_CIDRS`. If your admin LAN is inside `172.16.0.0/12` and
