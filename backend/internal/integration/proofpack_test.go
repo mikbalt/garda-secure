@@ -516,6 +516,13 @@ func TestProofPackPrintedCommandRuns(t *testing.T) {
 	admin := e.web(realm4, "pp-cmd", "admin")
 	s, key := newSigner(t)
 	site := packSite(t, e, "Pack Command")
+	// Enough guards that the per-guard table pushes the pack past three pages (TAQ-120).
+	if _, err := e.pool.Exec(context.Background(), `WITH g AS (INSERT INTO guards (name, role, site_id)
+		SELECT 'Filler ' || i, 'guard', $1 FROM generate_series(1, 60) i RETURNING id)
+		INSERT INTO incidents (site_id, guard_id, type, severity, occurred_at, photo_object_keys)
+		SELECT $1, id, 'theft', 'low', now(), '{}' FROM g`, site.site); err != nil {
+		t.Fatal(err)
+	}
 	signAt(t, s, site.site, nextMonthStart().Add(time.Hour))
 
 	dir := t.TempDir()
@@ -524,12 +531,14 @@ func TestProofPackPrintedCommandRuns(t *testing.T) {
 		t.Fatalf("build garda-verify: %v\n%s", err, out)
 	}
 	_, _, pdf := e.raw("GET", packURL(site.site, thisMonth(), "&lang=en"), admin, nil)
-	cmd := exec.Command("pdftotext", "-f", "3", "-l", "3", "-", "-")
+	cmd := exec.Command("pdftotext", "-", "-")
 	cmd.Stdin = bytes.NewReader(pdf)
 	raw, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
+	pages := strings.Split(strings.TrimRight(string(raw), "\f\n"), "\f") // pdftotext ends every page with a form feed
+	raw = []byte(pages[len(pages)-1])
 	m := regexp.MustCompile(`garda-verify --pin (\S+) --expect-from (\S+) --expect-to (\S+) (\S+\.zip)`).FindStringSubmatch(strings.Join(strings.Fields(string(raw)), " "))
 	if m == nil {
 		t.Fatalf("no command on the last page:\n%s", raw)
