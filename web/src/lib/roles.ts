@@ -81,7 +81,7 @@ export const CAPABILITIES = {
   manageUsers: ADMIN,
   manageDeviceAccounts: ADMIN,
   /** Reset a device back to pending (re-pairing). */
-  resetDevice: ['admin', 'platform-admin'] as Role[],
+  resetDevice: ADMIN,
   /** Attendance override history (GET /attendance/:id/history). */
   viewAttendanceHistory: STAFF,
   /** Full visitor ID number + photos (GET /visitors/:id, audited). */

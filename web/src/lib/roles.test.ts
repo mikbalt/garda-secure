@@ -44,7 +44,7 @@ const EXPECTED: Record<Capability, Role[]> = {
   manageSites: ['admin'],
   manageUsers: ['admin'],
   manageDeviceAccounts: ['admin'],
-  resetDevice: ['admin', 'platform-admin'],
+  resetDevice: ['admin'],
   viewAttendanceHistory: ['admin', 'supervisor', 'hr'],
   viewVisitorDetail: ['admin', 'supervisor'],
   startUpdate: ['platform-admin'],
@@ -86,6 +86,11 @@ describe('capability matrix', () => {
     expect(can(['platform-admin'], 'manageUsers')).toBe(false)
     expect(can(['admin', 'platform-admin'], 'manageUsers')).toBe(true)
     expect(can(['supervisor'], 'manageDeviceAccounts')).toBe(false)
+  })
+
+  it('keeps tablet reset with realm admins (TAQ-127)', () => {
+    expect(can(['platform-admin'], 'resetDevice')).toBe(false)
+    expect(can(['admin', 'platform-admin'], 'resetDevice')).toBe(true)
   })
 })
 
