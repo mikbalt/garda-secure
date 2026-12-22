@@ -451,13 +451,17 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  Future<void> refreshSos() async {
+  /// Re-reads the site's unacknowledged SOS alerts; false when the server
+  /// could not be asked (then [sosAlerts] is unchanged).
+  Future<bool> refreshSos() async {
     try {
       final res = await api.get('/device/sos');
       sosAlerts = ((res as List?) ?? const []).map((e) => SosAlert.fromJson((e as Map).cast<String, dynamic>())).toList();
       notifyListeners();
+      return true;
     } on ApiException catch (e) {
-      if (e.code == 'auth_expired') return expire();
+      if (e.code == 'auth_expired') await expire();
+      return false;
     }
   }
 

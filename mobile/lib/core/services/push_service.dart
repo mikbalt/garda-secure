@@ -112,6 +112,10 @@ class PushFlags {
   static const status = 'status';
   static const device = 'device';
   static const sync = 'sync';
+
+  /// An sos_ack the background handler saw; the app cancels that SOS alarm
+  /// on resume only if the server confirms the acknowledgement.
+  static String sosAck(String refId) => 'sos_ack:$refId';
 }
 
 /// Android notification channels.
@@ -407,15 +411,17 @@ Future<void> pushBackgroundHandler(RemoteMessage message) async {
     } catch (e) {
       debugPrint('push: flag not stored: $e');
     }
+    if (m.kind == PushKind.sosAck) {
+      // The push itself is not proof of an acknowledgement (TAQ-122): the
+      // alarm keeps ringing until the app has asked the server on resume.
+      if (m.refId.isNotEmpty && !m.refId.contains(',')) await FilePushFlagStore().add(PushFlags.sosAck(m.refId));
+      return;
+    }
     final note = noteFor(m);
-    if (note == null && m.kind != PushKind.sosAck) return;
+    if (note == null) return;
     final notifier = LocalPushNotifier();
     await notifier.init();
-    if (m.kind == PushKind.sosAck) {
-      await notifier.cancel(sosNotificationId(m.refId));
-    } else {
-      await notifier.show(note!);
-    }
+    await notifier.show(note);
   } catch (e) {
     debugPrint('push background: $e');
   }
@@ -665,8 +671,7 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
         case PushKind.sos:
           await Future.wait([if (ring) _show(m), session.refreshSos()]);
         case PushKind.sosAck:
-          await session.refreshSos();
-          await _cancel(sosNotificationId(m.refId));
+          await _cancelIfAcknowledged([m.refId], await session.refreshSos());
         case PushKind.patrolNotStarted:
           if (ring) await _show(m);
           if (session.guard != null) await session.refreshGuardStatus();
@@ -724,14 +729,43 @@ class PushService extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (f.isEmpty) return;
+    final ackPrefix = PushFlags.sosAck('');
+    final acks = [for (final x in f) if (x.startsWith(ackPrefix)) x.substring(ackPrefix.length)];
     try {
       if (f.contains(PushFlags.device)) await session.refreshDevice();
       if (f.contains(PushFlags.sync)) await session.syncReference();
-      if (f.contains(PushFlags.sos)) await session.refreshSos();
+      if (f.contains(PushFlags.sos) || acks.isNotEmpty) await _cancelIfAcknowledged(acks, await session.refreshSos());
       if (f.contains(PushFlags.status) && session.guard != null) await session.refreshGuardStatus();
     } catch (e, st) {
+      await _keepAcks(acks);
       onError?.call(e, st);
     }
+  }
+
+  /// Cancels the SOS alarms of [refIds] the server no longer lists as
+  /// unacknowledged ([refreshed]: the list was just re-read). An ack the
+  /// server does not confirm leaves the alarm ringing.
+  Future<void> _cancelIfAcknowledged(List<String> refIds, bool refreshed) async {
+    if (!refreshed) {
+      debugPrint('push: sos_ack for ${refIds.join(' ')} not checked (server unreachable); alarm kept');
+      return _keepAcks(refIds);
+    }
+    for (final id in refIds) {
+      if (session.sosAlerts.any((a) => a.id == id)) {
+        debugPrint('push: sos_ack for $id dropped, the server still lists the SOS as active');
+      } else {
+        await _cancel(sosNotificationId(id));
+      }
+    }
+  }
+
+  /// Leaves unchecked acks for the next resume.
+  Future<void> _keepAcks(List<String> refIds) async {
+    try {
+      for (final id in refIds) {
+        await _flags.add(PushFlags.sosAck(id));
+      }
+    } catch (_) {}
   }
 
   @override
