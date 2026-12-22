@@ -531,12 +531,14 @@ func TestProofPackPrintedCommandRuns(t *testing.T) {
 		t.Fatalf("build garda-verify: %v\n%s", err, out)
 	}
 	_, _, pdf := e.raw("GET", packURL(site.site, thisMonth(), "&lang=en"), admin, nil)
-	cmd := exec.Command("pdftotext", "-f", "3", "-l", "3", "-", "-")
+	cmd := exec.Command("pdftotext", "-", "-")
 	cmd.Stdin = bytes.NewReader(pdf)
 	raw, err := cmd.Output()
 	if err != nil {
 		t.Fatal(err)
 	}
+	pages := strings.Split(strings.TrimRight(string(raw), "\f\n"), "\f") // pdftotext ends every page with a form feed
+	raw = []byte(pages[len(pages)-1])
 	m := regexp.MustCompile(`garda-verify --pin (\S+) --expect-from (\S+) --expect-to (\S+) (\S+\.zip)`).FindStringSubmatch(strings.Join(strings.Fields(string(raw)), " "))
 	if m == nil {
 		t.Fatalf("no command on the last page:\n%s", raw)
