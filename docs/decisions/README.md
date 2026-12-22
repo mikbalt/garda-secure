@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-167. Numbers never used for a decision: D-139, D-165. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-167. Numbers never used for a decision: D-139. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -177,4 +177,5 @@ The next free number is D-167. Numbers never used for a decision: D-139, D-165. 
 | [D-162](D-162-the-realm-outbox-gauge-is-set-by-the-device-health-job-amends-d-144.md) | The realm outbox gauge is set by the device_health job (amends D-144) | Accepted | 2026-12-20 | amends [D-144](D-144-the-tablet-health-beacon-is-accepted-in-both-shapes-for-one.md) |
 | [D-163](D-163-probe-routes-not-counted-one-sli-per-window-slo-budgets-as-rule.md) | Probe routes are not counted at the metrics source; each SLI is recorded once per window; the SLO budgets are a recording rule | Accepted | 2026-12-20 |  |
 | [D-164](D-164-live-alert-smoke-is-a-local-pre-release-script-not-ci-supersedes-d-123.md) | Live alert smoke is a local pre-release script, not CI (supersedes D-123) | Accepted | 2026-12-22 | supersedes [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) |
+| [D-165](D-165-the-admin-allow-list-denies-the-stack-subnet-first.md) | The admin allow-list denies the stack's own Docker subnet first | Accepted | 2026-12-22 |  |
 | [D-166](D-166-the-generic-rate-limiters-never-refuse-an-sos.md) | The generic rate limiters never refuse an SOS | Accepted | 2026-12-22 |  |

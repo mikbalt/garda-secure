@@ -22,6 +22,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 | Date | Task | Decision | PR |
 |---|---|---|---|
 | 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-166 | #258 |
+| 2026-12-22 | TAQ-124: nginx admin allow-list denies the stack subnet first; 172.16.0.0/12 out of the default | D-165 | #256 |
 | 2026-12-22 | TAQ-127: drop the dead platform-admin grant on device reset | - | #255 |
 | 2026-12-22 | TAQ-7 follow-up: CI live-send smoke job removed; pre-release scripts/smoke-alerts.sh | D-164 | #253 |
 | 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-163 | #238 |
