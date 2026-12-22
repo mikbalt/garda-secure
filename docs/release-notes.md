@@ -3,6 +3,12 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: the admin console denies the stack's own subnet (TAQ-124, D-165)
+
+- `172.16.0.0/12` is no longer in the default `ADMIN_ALLOW_CIDRS`. If your admin LAN is inside `172.16.0.0/12` and
+  your `.env` has no `ADMIN_ALLOW_CIDRS` line, set it explicitly (e.g. `ADMIN_ALLOW_CIDRS=172.20.0.0/16 127.0.0.1/32`)
+  and run `make up`, or you lose access to the Keycloak console. The SSH tunnel still works.
+
 ## Next release: probes no longer count as API traffic (TAQ-107, D-163)
 
 - The API no longer records `/health`, `/ready` and `/metrics` in its request metrics. Docker, Prometheus and the

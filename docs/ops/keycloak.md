@@ -3,7 +3,8 @@
 Admin console: `https://<SERVER_HOST>/auth/admin/` (bootstrap user
 `KC_BOOTSTRAP_ADMIN_USERNAME`, later your personal admin — see *Master realm
 hardening*) — reachable
-only from `ADMIN_ALLOW_CIDRS` (default: private LAN ranges + localhost; INF-N2). From
+only from `ADMIN_ALLOW_CIDRS` (default: `10.0.0.0/8 192.168.0.0/16 127.0.0.1/32`; INF-N2). The
+stack's own Docker subnet `SP_DOCKER_SUBNET` is always denied first (D-165). From
 elsewhere use an SSH tunnel: `ssh -L 8081:127.0.0.1:8081 server`, then
 `http://localhost:8081/auth/admin/` (the console redirects to the public URL for login;
 add your VPN range to `ADMIN_ALLOW_CIDRS` if needed, then `docker compose up -d nginx`).
