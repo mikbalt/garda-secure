@@ -98,7 +98,7 @@ do_backup() {
   #    Keycloak realm files.
   rm -rf "$STAGING/config"
   mkdir -p "$STAGING/config" || failed=1
-  cp /config/infra.env "$STAGING/config/infra.env" || failed=1
+  cp /config/infra/.env "$STAGING/config/infra.env" || failed=1
   cp -R /config/certs "$STAGING/config/certs" || failed=1
   cp -R /config/realms "$STAGING/config/realms" || failed=1
   chmod -R go-rwx "$STAGING/config" || failed=1
