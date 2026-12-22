@@ -59,11 +59,25 @@ EOF
   mv "$tmp" "$METRICS"
 }
 
+# Only a run started by hand (OFFSITE_INIT=1, set by `entrypoint.sh run`) may
+# create the repository: to restic an unmounted off-site disk is an empty
+# directory, the same as a first run (exit 10), and the scheduled job would
+# quietly start a new repository on the system disk (TAQ-121, D-168).
 ensure_repo() {
-  if ! restic cat config >/dev/null 2>&1; then
-    log "initialising restic repository at $RESTIC_REPOSITORY"
-    restic init
-  fi
+  rc=0
+  restic cat config >/dev/null 2>&1 || rc=$?
+  case $rc in
+    0) return 0 ;;
+    10)
+      if [ "${OFFSITE_INIT:-0}" != 1 ]; then
+        log "no restic repository at $RESTIC_REPOSITORY: is the off-site disk mounted? Mount it, then run make offsite-backup once by hand"
+        return 1
+      fi
+      log "initialising restic repository at $RESTIC_REPOSITORY"
+      restic init ;;
+    12) log "wrong restic password or no key for $RESTIC_REPOSITORY (OFFSITE_RESTIC_PASSWORD); not touching the repository"; return 1 ;;
+    *) log "cannot read the restic repository at $RESTIC_REPOSITORY (restic exit $rc); not touching it"; return 1 ;;
+  esac
 }
 
 # A part that cannot be copied fails the run but does not stop it: whatever
@@ -102,7 +116,7 @@ do_backup() {
 }
 
 do_check() {
-  ensure_repo
+  ensure_repo || return 1
   if [ -n "${1:-}" ]; then
     restic check --read-data-subset="$1"
   else

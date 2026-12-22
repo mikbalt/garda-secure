@@ -193,7 +193,9 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   (`sp_offsite_backup_last_result == 0`).
 * **Means:** a bucket or the config bundle could not be copied. The run still
   snapshots the rest and prunes nothing
-  ([Backups](ops/backups.md)).
+  ([Backups](ops/backups.md)). Or the repository cannot be read: off-site disk
+  not mounted, a new empty disk, or a wrong `OFFSITE_RESTIC_PASSWORD`. The
+  scheduled run never creates a repository (D-168).
 * **Check first:** `docker compose logs backup-offsite` names the failed part;
   fix it, then run `make offsite-backup`.
 * **Acknowledge:** silence while you fix it.
