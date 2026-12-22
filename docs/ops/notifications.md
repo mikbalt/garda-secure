@@ -124,8 +124,10 @@ login, WhatsApp 401 = expired token, 132001 = template name/language unknown).
 Delete `scripts/.env` afterwards, or keep it only on an encrypted disk.
 
 *Settings → Notification rules*: per site, which events go to which e-mail/phone.
-*Settings → Notification log*: failed deliveries show the error and can be retried
-(one more attempt).
+*Settings → Notification log*: failed deliveries show a translated reason (a
+WhatsApp row leads with "Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor.")
+and can be retried (one more attempt). The raw error is in the worker log
+(`make logs`, "delivery failed" with `reason`, `provider_status`, `provider_code`).
 
 How delivery works: every notification is written to `notification_log` in the
 same database transaction as the SOS/incident/... that caused it. The worker

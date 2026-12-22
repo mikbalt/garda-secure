@@ -361,7 +361,8 @@ export function seedWorld(): DemoWorld {
   logEntry('sos', 'whatsapp', '6281234567890', '[SOS] Rina Wulandari di Gudang Cikarang', 'sent', 3)
   logEntry('sos', 'email', 'ops@logistiknusantara.co.id', '[SOS] Rina Wulandari di Gudang Cikarang', 'queued', 3)
   logEntry('incident_high', 'whatsapp', '6281234567890', '[Insiden HIGH] trespassing di Gudang Cikarang', 'sent', 90)
-  logEntry('absent', 'email', 'hr@logistiknusantara.co.id', '[Absen] Dedi Kurniawan tidak hadir di Gudang Cikarang', 'failed', 400, 'SMTP is not configured')
+  logEntry('sos', 'whatsapp', '6281234567890', '[SOS] Agus Pratama di Gudang Cikarang', 'failed', 300, 'auth_failed')
+  logEntry('absent', 'email', 'hr@logistiknusantara.co.id', '[Absen] Dedi Kurniawan tidak hadir di Gudang Cikarang', 'failed', 400, 'not_configured')
 
   w.backups.push(
     { id: uid(), object_key: 'postgres/securepatrol-daily.dump', size_bytes: 18_400_000, status: 'succeeded', trigger: 'scheduled', created_at: iso(wib(0, 2)), started_at: iso(wib(0, 2)), finished_at: iso(minutes(wib(0, 2), 1)), keycloak_object_key: 'postgres/keycloak-daily.dump', keycloak_size_bytes: 2_300_000 },

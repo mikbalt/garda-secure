@@ -208,7 +208,7 @@ func TestDeliveryPolicyPerChannel(t *testing.T) {
 			if d := counterValue(t, metrics.NotificationsFailed.WithLabelValues(EventSOS)) - failedBefore; d != want {
 				t.Errorf("sp_notifications_failed_total rose by %v, want %v", d, want)
 			}
-			if c.missing && failed && !strings.Contains(store.failed["d"], map[bool]string{true: "not configured", false: "unsupported channel"}[c.push]) {
+			if c.missing && failed && !strings.Contains(store.failed["d"], map[bool]string{true: "not configured", false: "failed"}[c.push]) {
 				t.Errorf("failed with %q", store.failed["d"])
 			}
 		})

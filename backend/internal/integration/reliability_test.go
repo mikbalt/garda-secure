@@ -97,7 +97,7 @@ func TestWorkerDispatchesFromPostgresWithoutRedis(t *testing.T) {
 	// First failure: still queued, next attempt ~10 s later (SOS schedule).
 	e.waitCount(t, 10*time.Second, 1, `SELECT COUNT(*) FROM notification_log
 		WHERE dedupe_key LIKE 'sos:worker-retry|%' AND status = 'queued' AND attempts = 1
-		  AND last_error LIKE '%status 500%' AND next_attempt_at > now() + interval '5 seconds'`)
+		  AND last_error = 'rejected' AND next_attempt_at > now() + interval '5 seconds'`)
 	if w.Heartbeat().Before(time.Now().Add(-5 * time.Second)) {
 		t.Error("dispatcher heartbeat is stale while running")
 	}

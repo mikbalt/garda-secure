@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-146: the delivery log stores a reason code; a failed WhatsApp send reads "Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor."; vendor WhatsApp token setup in install.md | D-187 | #281 |
 | 2026-12-22 | Onboarding: setup checklist merged into the wizard (alerts + shift steps, every guard needs a PIN); /setup redirects | D-188 | #282 |
 | 2026-12-22 | TAQ-137: unit tests stamp jsdom animation frames with performance.now(); WeeklyChart no longer times out under load | D-183 | #277 |
 | 2026-12-22 | TAQ-155: the debug APK CI job caches Gradle dependencies, so Maven Central's 429 stops failing it | D-184 | #278 |
