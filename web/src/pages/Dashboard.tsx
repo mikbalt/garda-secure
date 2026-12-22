@@ -28,6 +28,7 @@ import { attendanceDaily } from '../api/resources/people'
 import { patrolLive } from '../api/resources/patrol'
 import { reports } from '../api/resources/reports'
 import { useAuth } from '../hooks/useAuth'
+import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../hooks/usePatrolLive'
 import { useSetupProgress } from '../hooks/useSetupProgress'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
@@ -146,10 +147,12 @@ function Today({ site }: { site: Site }) {
     ...attendanceDaily.day(site.id, yesterday),
     refetchInterval: 60_000,
   })
+  // Pushed nudges refresh it; poll slowly while the socket is up (D-062).
+  const { connected } = usePatrolLive(can('viewPatrol') ? site.id : '')
   const live = useQuery({
     ...patrolLive.list(site.id),
     enabled: can('viewPatrol'),
-    refetchInterval: 10_000,
+    refetchInterval: connected ? LIVE_POLL_CONNECTED_MS : LIVE_POLL_FALLBACK_MS,
   })
   const incidents = useQuery({
     ...incidentsApi.recent(site.id, tz),
