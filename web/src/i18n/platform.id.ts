@@ -17,7 +17,7 @@ export const platformId: Record<keyof typeof platformEn, string> = {
 
   // alarm SOS (WEB-3)
   'sos.notifyTitle': 'SOS — {site}',
-  'sos.notifyBody': '{guard} menekan SOS pukul {time}',
+  'sos.notifyBody': '{guard} menekan SOS pada {date} pukul {time}',
   'sos.soundOn': 'Suara aktif',
   'sos.soundOff': 'Suara mati',
   'sos.notifyEnable': 'Notifikasi desktop',

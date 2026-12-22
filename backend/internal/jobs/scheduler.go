@@ -328,7 +328,7 @@ func (s *Scheduler) flagAbsentSite(ctx context.Context, site *model.Site) error 
 				Type: notification.EventAbsent, Site: site, DedupeKey: "absent:" + f.RecordID, RefID: f.RecordID,
 				Params: map[string]string{
 					"guard": f.GuardName,
-					"shift": f.StartTime.In(site.Location()).Format("02 Jan 15:04"),
+					"shift": notification.FormatDateTime(f.StartTime, site),
 				},
 			})
 			if err != nil {

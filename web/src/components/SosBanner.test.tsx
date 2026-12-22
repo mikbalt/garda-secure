@@ -136,6 +136,12 @@ describe('SosBanner', () => {
     expect(live.querySelector('button, a')).toBeNull()
   })
 
+  // TAQ-154: "pukul" was followed by a full date.
+  it('announces the date after "pada" and the time after "pukul"', () => {
+    show(1)
+    expect(screen.getByRole('alert')).toHaveTextContent('Satpam 1 menekan SOS pada 07 Des 2026 pukul 08.00')
+  })
+
   it('acknowledges from the row', async () => {
     show(2)
     fireEvent.click(screen.getByRole('button', { name: 'Tanggapi — Satpam 2' }))

@@ -135,14 +135,13 @@ func (s *Scheduler) decideExpectation(ctx context.Context, id string, now time.T
 }
 
 func patrolNotStartedEvent(site *model.Site, route *model.Route, e *model.PatrolExpectation) notification.Event {
-	loc := site.Location()
 	return notification.Event{
 		Type: notification.EventPatrolNotStarted, Site: site, DedupeKey: "patrol_not_started:" + e.ID, RefID: e.ID,
 		Params: map[string]string{
 			"route":       route.Name,
-			"due":         e.DueAt.In(loc).Format("15:04"),
-			"date":        e.DueAt.In(loc).Format("02 Jan"),
-			"grace_until": e.GraceUntil.In(loc).Format("15:04"),
+			"due":         notification.FormatClock(e.DueAt, site),
+			"date":        notification.FormatDate(e.DueAt, site),
+			"grace_until": notification.FormatClock(e.GraceUntil, site),
 			"grace":       strconv.Itoa(int(e.Grace() / time.Minute)),
 		},
 	}

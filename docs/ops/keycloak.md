@@ -71,6 +71,7 @@ Realm JSON files are imported **only when the realm does not exist yet**. Everyt
 that must also reach existing realms is applied by `scripts/keycloak-config.sh`
 (idempotent; `make up` and every deploy run it): web-client redirect URIs from
 `PUBLIC_URL`, the MFA flow/roles, brute-force protection (client realms + master),
+Indonesian login pages (default locale `id`, English selectable; Keycloak's own translations),
 the `sites` user-profile attribute + mapper, the `securepatrol-admin-api` client, and
 the **token role scope**: *Full scope allowed* is off on `securepatrol-web`,
 `securepatrol-tablet` and `securepatrol-admin-api` (the switch is deprecated since

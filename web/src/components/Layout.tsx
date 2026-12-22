@@ -336,6 +336,7 @@ function SitePicker() {
   return (
     <Popover
       label={t('shell.sites')}
+      className="min-w-0"
       panelClassName="w-80 max-w-[calc(100vw-2rem)]"
       trigger={({ toggle, open: _open, ...aria }) => (
         <button
@@ -544,7 +545,7 @@ export function Layout() {
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
           <SitePicker />
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-3">
             <LangToggle />
             <ThemeToggle />
           </div>
