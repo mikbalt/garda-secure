@@ -4,10 +4,27 @@ package integration
 
 import (
 	"context"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+// buildVerifier builds cmd/garda-verify into dir and returns the binary's path.
+// Windows only runs a file by path when it carries an executable extension.
+func buildVerifier(t *testing.T, dir string) string {
+	t.Helper()
+	bin := filepath.Join(dir, "garda-verify")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
+	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
+		t.Fatalf("build garda-verify: %v\n%s", err, out)
+	}
+	return bin
+}
 
 // withTriggerDisabled lifts the user triggers of tables for fn, standing in for an
 // attacker with database owner rights. They come back when fn returns, and through

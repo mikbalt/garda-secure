@@ -455,10 +455,7 @@ func TestUsabilityWalkthroughWithTheRealVerifier(t *testing.T) {
 	admin := e.web(realm4, "walker", "admin")
 
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "garda-verify")
-	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
-		t.Fatalf("build garda-verify: %v\n%s", err, out)
-	}
+	bin := buildVerifier(t, dir)
 	check := func(label string) (string, int) {
 		code, _, raw := e.raw("GET", "/api/v1/sites/"+site.site+"/chain/export?from="+today()+"&to="+today(), admin, nil)
 		if code != 200 {
