@@ -213,6 +213,21 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** `make offsite-check` passes.
 
+### OffsiteMetricMissing
+
+* **Severity:** warning after 1 hour, critical (hourly e-mail) after 2 hours.
+* **Fires when:** there is no `sp_offsite_backup_last_success_timestamp_seconds`
+  series at all. The other off-site alerts then see nothing to compare.
+* **Means:** the off-site job has never written its textfile: `backup-offsite` is
+  not running, no run has happened since install, or node-exporter cannot read
+  the `offsite-status` volume.
+* **Check first:** `docker compose ps backup-offsite` and
+  `docker compose logs backup-offsite`, then run `make offsite-backup` by hand
+  ([Backups](ops/backups.md)). On a fresh install this fires until the first
+  copy, which the install summary asks for.
+* **Acknowledge:** silence while you fix it.
+* **Resolved when:** a run has written the metrics (success or failure).
+
 ### JobNotSucceeding
 
 * **Severity:** warning (12-hourly e-mail). Per job (`exported_job` label).

@@ -93,6 +93,23 @@ groups:
         annotations:
           runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitecheckfailed
           summary: The monthly restic integrity check failed — the off-site repository may be damaged
+      # The rules above see nothing when the job never wrote its textfile.
+      - alert: OffsiteMetricMissing
+        expr: absent(sp_offsite_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels: {severity: warning}
+        annotations:
+          runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitemetricmissing
+          summary: No off-site backup metrics for 1 hour — the off-site job has not reported
+          description: "Check `docker compose ps backup-offsite`, then run `make offsite-backup` by hand."
+      - alert: OffsiteMetricMissing
+        expr: absent(sp_offsite_backup_last_success_timestamp_seconds)
+        for: 2h
+        labels: {severity: critical}
+        annotations:
+          runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitemetricmissing
+          summary: No off-site backup metrics for 2 hours — the off-site job has not reported
+          description: "Check `docker compose ps backup-offsite`, then run `make offsite-backup` by hand."
       # The backend's `job` label collides with Prometheus' target label and
       # is therefore stored as `exported_job`.
       # Errors in the last 30 min and no success in that time (also fires for

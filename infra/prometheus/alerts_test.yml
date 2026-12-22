@@ -109,3 +109,44 @@ tests:
               runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#chainverifystale
               summary: "No intact chain verify in realm globex for 3h 16m 0s"
               description: The hourly chain_verify job is not running or a site of the realm does not verify. Open GARDA -> Audit.
+
+  # Off-site job never wrote its textfile (TAQ-129): warning after 1 h, critical after 2 h.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="node"}'
+        values: '1x180'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: OffsiteMetricMissing
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: OffsiteMetricMissing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitemetricmissing
+              summary: No off-site backup metrics for 1 hour — the off-site job has not reported
+              description: "Check `docker compose ps backup-offsite`, then run `make offsite-backup` by hand."
+      - eval_time: 130m
+        alertname: OffsiteMetricMissing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitemetricmissing
+              summary: No off-site backup metrics for 1 hour — the off-site job has not reported
+              description: "Check `docker compose ps backup-offsite`, then run `make offsite-backup` by hand."
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              runbook_url: https://github.com/mikbalt/garda-secure/blob/init/docs/alerts.md#offsitemetricmissing
+              summary: No off-site backup metrics for 2 hours — the off-site job has not reported
+              description: "Check `docker compose ps backup-offsite`, then run `make offsite-backup` by hand."
+
+  # The series is there (value 0 = never succeeded, which OffsiteBackupStale covers): quiet.
+  - interval: 1m
+    input_series:
+      - series: 'sp_offsite_backup_last_success_timestamp_seconds{job="node"}'
+        values: '0x180'
+    alert_rule_test:
+      - eval_time: 130m
+        alertname: OffsiteMetricMissing
+        exp_alerts: []
