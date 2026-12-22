@@ -321,6 +321,41 @@ phase_mirror() {
   docker compose exec -T backup-offsite test ! -e "$dump"
 }
 
+# TAQ-121: an unattended run (cron calls offsite.sh directly) never runs `restic init`: not on an
+# empty /repo (off-site disk not mounted) and not on a wrong password. A shim records each restic subcommand.
+# TAQ-128: a .env replaced by `sed -i` (deploy.sh does that) reaches the next bundle. Contents are never printed.
+phase_offsite_guards() {
+  failed=""
+  # shellcheck disable=SC2016 # expanded inside the container
+  guard() { # name, docker compose run options...
+    _name=$1; shift
+    _out=$(docker compose run --rm --no-deps -T "$@" --entrypoint sh backup-offsite -c '
+      mkdir -p /tmp/shim /tmp/unmounted
+      printf "#!/bin/sh\necho \"\$1\" >> /tmp/calls\nexec /usr/local/bin/restic \"\$@\"\n" > /tmp/shim/restic
+      chmod 755 /tmp/shim/restic
+      rc=0; PATH=/tmp/shim:$PATH /usr/local/bin/offsite.sh backup > /tmp/log 2>&1 || rc=$?
+      tail -n 5 /tmp/log
+      echo "exit=$rc"
+      if grep -qx init /tmp/calls; then echo "init=ran"; fi
+      if [ -e /tmp/unmounted/config ]; then echo "repo=created"; fi')
+    echo "$_out"
+    if echo "$_out" | grep -qx 'exit=0'; then failed="$failed TAQ-121($_name: run reported success)"; fi
+    if echo "$_out" | grep -qxE 'init=ran|repo=created'; then failed="$failed TAQ-121($_name: restic init ran)"; fi
+  }
+  guard unmounted-disk -e RESTIC_REPOSITORY=/tmp/unmounted
+  guard wrong-password -e RESTIC_PASSWORD=ci-wrong-password
+
+  marker="ci-marker-$(openssl rand -hex 8)"
+  sed -i "1i # $marker" .env
+  docker compose exec -T backup-offsite /usr/local/bin/entrypoint.sh run
+  copy="$RUNNER_TEMP/bundle.env"
+  (umask 077 && docker compose exec -T backup-offsite restic dump latest /cache/staging/config/infra.env > "$copy")
+  grep -qx "# $marker" "$copy" || failed="$failed TAQ-128(the bundle carries a stale .env)"
+  rm -f "$copy"
+
+  [ -z "$failed" ] || die "off-site guards failed:$failed"
+}
+
 phase_status_inputs() {
   docker compose exec -T api cat /status/offsite/securepatrol_offsite.prom | grep -qx 'sp_offsite_backup_last_result 1'
   docker compose exec -T api printenv APP_VERSION | grep -qx dev
@@ -349,6 +384,15 @@ phase_restic_readonly() {
   docker run --rm -e RESTIC_PASSWORD -v "$RUNNER_TEMP/offsite:/repo:ro" -v "$RUNNER_TEMP/dr:/restore" \
     restic/restic:0.19.1 -r /repo --no-lock restore latest --target /restore
   sudo test -f "$RUNNER_TEMP/dr/cache/staging/config/infra.env"
+  # TAQ-130: the restored tree is byte-identical to the staging tree the latest snapshot was taken from.
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  manifest='cd "$1" && find . -type f -exec sha256sum {} + | LC_ALL=C sort -k 2'
+  docker compose exec -T backup-offsite sh -c "$manifest" sh /cache/staging > "$RUNNER_TEMP/live.manifest"
+  # shellcheck disable=SC2024 # only the read needs root; the runner writes the manifest
+  sudo sh -c "$manifest" sh "$RUNNER_TEMP/dr/cache/staging" > "$RUNNER_TEMP/restored.manifest"
+  [ -s "$RUNNER_TEMP/live.manifest" ] || die "empty staging manifest"
+  diff "$RUNNER_TEMP/live.manifest" "$RUNNER_TEMP/restored.manifest" || die "restic restore differs from the snapshot source"
+  wc -l < "$RUNNER_TEMP/restored.manifest"
 }
 
 phase_signer_key_restore() {
@@ -388,7 +432,7 @@ phase_rehearsal() {
 }
 
 case $1 in
-  setup|offsite-image|gpl-report|signer-chain|keycloak-ports|seed|device-user|public|token|payroll|internal|metrics|backups|mirror|status-inputs|restore-drill|restic-readonly|signer-key-restore|keycloak-rollback|rehearsal)
+  setup|offsite-image|gpl-report|signer-chain|keycloak-ports|seed|device-user|public|token|payroll|internal|metrics|backups|mirror|offsite-guards|status-inputs|restore-drill|restic-readonly|signer-key-restore|keycloak-rollback|rehearsal)
     "phase_$(echo "$1" | tr - _)" ;;
   *) die "unknown phase: $1" ;;
 esac
