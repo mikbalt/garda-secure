@@ -6,10 +6,14 @@ On a new Ubuntu 24.04 server (x86_64, 4 GB memory minimum and 8 GB recommended,
 10 GB free disk minimum and 40 GB recommended), with the DNS record for the server
 already pointing at it (or use its IP address):
 
+The vendor runs this on the customer's VPS, not the customer.
+
 ```bash
 REF=<release tag, or full commit id>   # what to install; see below
+GHCR_TOKEN=<this customer's registry token>   # issued by the vendor; see below
 curl -fsSL "https://raw.githubusercontent.com/mikbalt/garda-secure/$REF/install.sh" \
-  | sudo sh -s -- --ref "$REF" --host patrol.example.co.id --offsite /mnt/securepatrol-offsite
+  | sudo sh -s -- --ref "$REF" --host patrol.example.co.id --ghcr-token "$GHCR_TOKEN" \
+      --offsite /mnt/securepatrol-offsite
 ```
 
 `REF` pins the script and the source it installs to the same version. Use a release
@@ -17,11 +21,17 @@ tag; while there is none, the commit id from
 `git ls-remote https://github.com/mikbalt/garda-secure.git init`. Without `--ref`
 the installer warns and takes whatever the default branch holds.
 
+`--ghcr-token` is required on a first install (an interactive run asks for it; a
+`curl | sudo sh` run without it stops). It is the per-customer GitHub
+`read:packages` token the vendor issues for this customer ([D-117](../decisions/D-117-private-ghcr-per-customer-long-lived-registry-token-in-env.md));
+the installer writes it to `infra/.env` (mode 600) so later updates can pull the
+released images. A re-run ignores the flag; rotate the token in the web UI.
+
 [`install.sh`](../../install.sh) checks the server and lists every problem before it
 changes anything, installs what is missing (git, make, openssl, jq, Docker from
 Docker's apt repository), clones the repository to `/opt/securepatrol`, then runs
 `make env`, `make certs`, `make preflight` and `make up`, and waits until the app,
-the API and Keycloak answer. The images are built on the server, so it needs
+the API and Keycloak answer. The first install builds the images on the server, so it needs
 internet access (GitHub, Docker Hub, quay.io, gcr.io, the Go and npm registries).
 When it finishes it prints what is left to do by hand: save `.env`, trust the CA on
 devices, create users, mount the backup disk.

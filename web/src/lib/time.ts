@@ -124,9 +124,11 @@ export function formatDateTime(iso: string | undefined | null, tz: string, lang:
   }).format(new Date(iso))
 }
 
-export function formatTime(iso: string | undefined | null, tz: string): string {
+/** Wall-clock time; with `lang`, in that locale's style ("18.35" in Indonesian). */
+export function formatTime(iso: string | undefined | null, tz: string, lang?: Lang): string {
   if (!iso) return '—'
-  return localTimeOf(iso, tz)
+  if (!lang) return localTimeOf(iso, tz)
+  return new Intl.DateTimeFormat(localeOf(lang), { timeZone: safeTz(tz), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
 }
 
 /** Formats a calendar date (YYYY-MM-DD) for headings, e.g. "Sen, 07 Okt 2026". */

@@ -181,7 +181,7 @@ func (h *Handler) createIncident(c *fiber.Ctx) error {
 		params := map[string]string{
 			"guard": inc.GuardName, "severity": strings.ToUpper(inc.Severity), "type": inc.Type,
 			"location": deref(inc.Location), "description": deref(inc.Description),
-			"time": inc.OccurredAt.In(site.Location()).Format("02 Jan 15:04"),
+			"time": notification.FormatDateTime(inc.OccurredAt, site),
 		}
 		// Every incident notifies its incident_filed recipients (F8); high and
 		// critical ones also incident_high. Both are staged with the row.
@@ -353,7 +353,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 			Type: notification.EventSOS, Site: site, DedupeKey: "sos:" + alert.ID,
 			RefID: alert.ID, SourceDeviceID: *deviceID(c),
 			Params: map[string]string{
-				"guard": alert.GuardName, "time": alert.FiredAt.In(site.Location()).Format("02 Jan 15:04:05"),
+				"guard": alert.GuardName, "time": notification.FormatDateTime(alert.FiredAt, site),
 				"location": fmtGPS(alert.GPSLat, alert.GPSLng),
 			},
 		}}, nil

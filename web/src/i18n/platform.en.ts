@@ -18,7 +18,7 @@ export const platformEn = {
 
   // SOS alarm (WEB-3)
   'sos.notifyTitle': 'SOS — {site}',
-  'sos.notifyBody': '{guard} pressed SOS at {time}',
+  'sos.notifyBody': '{guard} pressed SOS on {date} at {time}',
   'sos.soundOn': 'Sound on',
   'sos.soundOff': 'Sound off',
   'sos.notifyEnable': 'Desktop alerts',

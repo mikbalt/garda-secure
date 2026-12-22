@@ -2,7 +2,7 @@
 # One-command install of GARDA on an Ubuntu server (TAQ-35, docs/ops/install.md).
 #   REF=<release tag or commit id>
 #   curl -fsSL "https://raw.githubusercontent.com/mikbalt/garda-secure/$REF/install.sh" \
-#     | sudo sh -s -- --ref "$REF" --host patrol.example.co.id
+#     | sudo sh -s -- --ref "$REF" --host patrol.example.co.id --ghcr-token <token>
 # It checks the server, installs what is missing (Docker, make, jq, ...), clones
 # the repository and then runs the usual make targets in infra/: env, certs,
 # preflight, up. Safe to run again: an existing infra/.env, certificate, signer

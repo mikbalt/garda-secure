@@ -139,7 +139,7 @@ func (c *Checker) Evaluate(ctx context.Context, sess model.PatrolSession) (int, 
 				DedupeKey: "sla:" + sess.ID + ":" + cp.ID, RefID: sess.ID,
 				Params: map[string]string{
 					"guard": guard.Name, "route": p.RouteName, "checkpoint": cp.Name,
-					"due": cp.DueAt.In(site.Location()).Format("15:04"),
+					"due": notification.FormatClock(*cp.DueAt, site),
 				},
 			})
 			return err
