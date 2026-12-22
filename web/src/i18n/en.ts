@@ -427,6 +427,7 @@ export const en = {
   'site.earlyOutGrace': 'Early-out grace (min)',
   'site.absentAfter': 'Absent after (min)',
   'site.idleLock': 'Tablet idle lock (min)',
+  'site.scanRadius': 'Scan radius (m)',
   'site.notifLanguage': 'Notification language',
   'site.created': 'Site saved.',
   'site.operational': 'Operational settings',

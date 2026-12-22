@@ -413,6 +413,7 @@ export const id: Dict = {
   'site.earlyOutGrace': 'Toleransi pulang awal (menit)',
   'site.absentAfter': 'Dianggap tidak hadir setelah (menit)',
   'site.idleLock': 'Kunci otomatis tablet (menit)',
+  'site.scanRadius': 'Radius pindai (m)',
   'site.notifLanguage': 'Bahasa notifikasi',
   'site.created': 'Lokasi tersimpan.',
   'site.operational': 'Pengaturan operasional',

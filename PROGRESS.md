@@ -26,6 +26,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 | 2026-12-22 | TAQ-125: updateShift checks for attendance inside its transaction, under the shift row lock | D-171 | #268 |
 | 2026-12-22 | TAQ-123: deactivating a guard deactivates their templates and removes shifts past the 24 h SOS bound | D-170 | #267 |
 | 2026-12-22 | TAQ-120: the printed-command proof pack test reads the last page, not page 3 | D-169 | #264 |
+| 2026-12-22 | TAQ-133: the site form edits the scan radius | D-170 | #266 |
 | 2026-12-22 | TAQ-121/128/130: unattended off-site runs never restic init; the bundle reads the live .env; e2e off-site guards + restic restore manifest | D-168 | #259 #263 #261 |
 | 2026-12-22 | TAQ-129: OffsiteMetricMissing absent() alert, warning 1 h / critical 2 h | - | #262 |
 | 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-167 | #258 |
