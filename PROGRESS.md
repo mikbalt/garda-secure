@@ -21,7 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
-| 2026-12-22 | TAQ-147, TAQ-152, TAQ-153, TAQ-154: Indonesian notification dates and Keycloak login, `--ghcr-token` in the install doc, SOS card at 390 px | D-189 | #TBD |
+| 2026-12-22 | TAQ-147, TAQ-152, TAQ-153, TAQ-154: Indonesian notification dates and Keycloak login, `--ghcr-token` in the install doc, SOS card at 390 px | D-189 | #283 |
 | 2026-12-22 | TAQ-146: the delivery log stores a reason code; a failed WhatsApp send reads "Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor."; vendor WhatsApp token setup in install.md | D-187 | #281 |
 | 2026-12-22 | Onboarding: setup checklist merged into the wizard (alerts + shift steps, every guard needs a PIN); /setup redirects | D-188 | #282 |
 | 2026-12-22 | TAQ-137: unit tests stamp jsdom animation frames with performance.now(); WeeklyChart no longer times out under load | D-183 | #277 |
