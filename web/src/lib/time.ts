@@ -106,6 +106,11 @@ export function localeOf(lang: Lang): string {
   return lang === 'id' ? 'id-ID' : 'en-GB'
 }
 
+/** Time zone of the site `id` among `sites`; `fallback` when it names none of them. */
+export function siteZone(sites: { id: string; timezone: string }[], id: string | undefined, fallback: string): string {
+  return sites.find((s) => s.id === id)?.timezone ?? fallback
+}
+
 export function formatDateTime(iso: string | undefined | null, tz: string, lang: Lang): string {
   if (!iso) return '—'
   return new Intl.DateTimeFormat(localeOf(lang), {
