@@ -91,6 +91,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # TAQ-155: without a cache every run downloads the Gradle tree from
+          # Maven Central, which rate-limits shared runner IPs with 429.
+          cache: gradle
       - name: flutter pub get (lockfile enforced once committed)
         run: |
           if [ -f pubspec.lock ]; then flutter pub get --enforce-lockfile
