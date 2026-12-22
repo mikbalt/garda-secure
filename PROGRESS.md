@@ -21,7 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
-| 2026-12-22 | TAQ-141: docs/api.md names the 409 `shift_has_attendance` code on PUT and DELETE /shifts/:id | D-177 | #TBD |
+| 2026-12-22 | TAQ-141: docs/api.md names the 409 `shift_has_attendance` code on PUT and DELETE /shifts/:id | D-177 | #272 |
 | 2026-12-22 | TAQ-119: hide the Audit menu item from a site-limited admin | D-172 | #265 |
 | 2026-12-22 | TAQ-133: the site form edits the scan radius | D-173 | #266 |
 | 2026-12-22 | TAQ-131: the Patrol page owns the live socket; its badge poll backs off while it is up | D-174 | #269 |
