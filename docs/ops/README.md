@@ -37,6 +37,8 @@ Alerts: each Prometheus alert has its section in the alert catalogue
 Records of past rehearsals: [Keycloak 24 → 26 (TAQ-11)](../rehearsal-taq-11.md),
 [Let's Encrypt tooling on Pebble (TAQ-10)](../rehearsal-taq-10.md).
 
+Repo-tidy audit (deletion and consolidation candidates, 2026-12-22): [repo-tidy-20261222.md](repo-tidy-20261222.md).
+
 ## Old runbook section numbers
 
 These pages were one file, `runbook.md` in `docs/`, until TAQ-117. Older text that cites "runbook §N":
