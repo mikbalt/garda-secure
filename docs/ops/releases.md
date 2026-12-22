@@ -54,6 +54,8 @@ machine-specific settings belong in `.env`.
 
 * Release: `git tag v1.2.3 && git push origin v1.2.3` (or *Run workflow* with an
   existing tag).
+* **Before tagging:** run the [pre-release live-alert smoke](notifications.md#pre-release-live-alert-smoke)
+  (`scripts/smoke-alerts.sh`; CI does not live-send).
 * **Before every image rollback, and before emptying `VENDOR_REALM`:** step 0 below, while
   the new code still runs.
 * **Rollback without schema change** (both releases have the same migrations): step 0, then

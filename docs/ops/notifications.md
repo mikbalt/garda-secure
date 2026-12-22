@@ -29,12 +29,10 @@ retry/give-up schedule against an in-process SMTP catcher and a fake WhatsApp
 Cloud API. What it cannot prove is that *your* accounts accept the messages.
 Before go-live, an operator supplies the following and runs the test once.
 
-CI runs the same live smoke automatically when the `SMTP_SMOKE_*` / `WA_SMOKE_*`
-GitHub Actions secrets are set (`smoke` job in `.github/workflows/ci-backend.yml`,
-`backend/internal/notification/smoke_test.go`, `//go:build smoke`); each half
-skips cleanly when its own secrets are absent. Hand-running the checklist below
-is still required for the first production relay and WhatsApp template because
-the smoke covers only one e-mail and one WhatsApp per CI run.
+CI never live-sends (D-164). Before each release a human runs the
+[pre-release live-alert smoke](#pre-release-live-alert-smoke) instead. Hand-running
+the checklist below is still required for the first production relay and
+WhatsApp template because the smoke sends only one e-mail and one WhatsApp.
 
 **E-mail**
 - [ ] SMTP relay host, port (25, 465, 587 or 2525), user and password, and a
@@ -70,6 +68,60 @@ the smoke covers only one e-mail and one WhatsApp per CI run.
    subject) and the WhatsApp text is not truncated.
 
 Never paste real tokens or passwords into tickets, PRs or chat.
+
+## Pre-release live-alert smoke
+
+**When:** once before every release, after the last backend change, from a
+machine with Go (see `backend/go.mod`) and bash. It proves that a real SMTP relay
+and the Meta WhatsApp Cloud API accept a message sent by GARDA's own `email` and
+`whatsapp` channels (`scripts/smoke-alerts.sh` runs
+`backend/internal/notification/smoke_test.go`, `//go:build smoke`). CI does not
+run it (D-164).
+
+**Fill the vars:** `cp scripts/.env.example scripts/.env` (gitignored) and
+replace every `CHANGE_ME`:
+
+| Var | Where it comes from |
+|---|---|
+| `SMTP_SMOKE_HOST` | SMTP relay host from the mail provider |
+| `SMTP_SMOKE_USER` | login of the sending mailbox |
+| `SMTP_SMOKE_PASSWORD` | that mailbox's password or app password |
+| `SMTP_SMOKE_FROM` | `From` address the relay allows (SPF/DKIM set up) |
+| `SMTP_SMOKE_TO` | a mailbox you can read |
+| `WA_SMOKE_TOKEN` | Meta Business Manager: permanent system-user access token |
+| `WA_SMOKE_PHONE_ID` | Meta WhatsApp Manager: phone number ID of the business number |
+| `WA_SMOKE_TO` | a phone you can read, international format (`+62...`); on Meta's sandbox it must be an allowed recipient |
+| `WA_SMOKE_TEMPLATE` | name of an approved template with one body variable (e.g. `GARDA: {{1}}`) |
+| `WA_SMOKE_TEMPLATE_LANG` | that template's language code (`id`, `en_US`, ...) |
+
+Optional: `SMTP_SMOKE_PORT` (default 587; 465 uses implicit TLS) and
+`WA_SMOKE_API_URL` (default `https://graph.facebook.com/v18.0`).
+
+**Run** from the repo root:
+
+```bash
+set -a; . scripts/.env; set +a
+scripts/smoke-alerts.sh
+```
+
+The script refuses to start (exit 1) and names the first var that is unset or
+still `CHANGE_ME`. It never prints the password or token.
+
+**Success:** exit code 0, output ending in
+
+```
+--- PASS: TestSmokeEmail (...)
+--- PASS: TestSmokeWhatsApp (...)
+PASS
+ok  	github.com/securepatrol/backend/internal/notification	...
+smoke-alerts: e-mail sent to <SMTP_SMOKE_TO>, WhatsApp sent to <WA_SMOKE_TO>; check both arrived.
+```
+
+and, within a minute, one e-mail with subject `GARDA smoke (TAQ-7) <UTC time>`
+in the `SMTP_SMOKE_TO` mailbox and one WhatsApp message on the `WA_SMOKE_TO`
+phone. A `--- FAIL` line names the provider and its error (e.g. SMTP 535 = wrong
+login, WhatsApp 401 = expired token, 132001 = template name/language unknown).
+Delete `scripts/.env` afterwards, or keep it only on an encrypted disk.
 
 *Settings → Notification rules*: per site, which events go to which e-mail/phone.
 *Settings → Notification log*: failed deliveries show the error and can be retried
