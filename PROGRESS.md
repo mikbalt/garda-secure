@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-119: hide the Audit menu item from a site-limited admin | D-172 | #265 |
 | 2026-12-22 | TAQ-133: the site form edits the scan radius | D-173 | #266 |
 | 2026-12-22 | TAQ-131: the Patrol page owns the live socket; its badge poll backs off while it is up | D-174 | #269 |
 | 2026-12-22 | TAQ-132: realm-wide log and audit rows use their own site's time zone | D-175 | #270 |
