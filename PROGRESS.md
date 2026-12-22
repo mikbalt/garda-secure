@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-139: demo sites seed a scan radius | D-178 | #273 |
 | 2026-12-22 | TAQ-141: docs/api.md names the 409 `shift_has_attendance` code on PUT and DELETE /shifts/:id | D-177 | #272 |
 | 2026-12-22 | TAQ-119: hide the Audit menu item from a site-limited admin | D-172 | #265 |
 | 2026-12-22 | TAQ-133: the site form edits the scan radius | D-173 | #266 |
