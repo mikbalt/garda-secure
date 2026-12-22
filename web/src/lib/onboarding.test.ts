@@ -9,13 +9,13 @@ const device = (over: Partial<Device> = {}) => ({ id: 'd1', status: 'active', si
 const session = (over: Partial<SessionSummary> = {}) => ({ route_id: 'r1', status: 'completed', scanned_count: 1, ...over }) as SessionSummary
 
 const input = (over: Partial<OnboardingInput> = {}): OnboardingInput => ({
-  clients: false, clientDecided: false, site: null, routes: [], guards: [], devices: [], sessions: [], printed: [], ...over,
+  clients: false, clientDecided: false, site: null, routes: [], guards: [], devices: [], sessions: [], printed: [], rules: 0, templates: 0, ...over,
 })
 const done = (i: OnboardingInput) => onboardingSteps(i).filter((s) => s.done).map((s) => s.key)
 
 describe('onboarding steps', () => {
   it('leaves the client step out when client companies are not available', () => {
-    expect(onboardingSteps(input()).map((s) => s.key)).toEqual(['site', 'route', 'guard', 'tablet', 'qr', 'patrol'])
+    expect(onboardingSteps(input()).map((s) => s.key)).toEqual(['site', 'route', 'guard', 'tablet', 'qr', 'patrol', 'notif', 'schedule'])
     expect(onboardingSteps(input({ clients: true }))[0]).toEqual({ key: 'client', done: false })
   })
 
@@ -42,6 +42,16 @@ describe('onboarding steps', () => {
       expect(done(input({ ...base, sessions: [s] }))).not.toContain('patrol')
     }
     expect(done(input({ ...base, sessions: [session()] }))).toContain('patrol')
+  })
+
+  it('finishes the guard step only when every active guard has a PIN', () => {
+    expect(done(input({ site, guards: [guard(), guard({ id: 'g2', has_pin: false })] }))).not.toContain('guard')
+    expect(done(input({ site, guards: [guard(), guard({ id: 'g2', has_pin: false, status: 'inactive' })] }))).toContain('guard')
+  })
+
+  it('marks alerts and shifts done once the location has a rule or a shift pattern', () => {
+    expect(done(input({ site }))).not.toContain('notif')
+    expect(done(input({ site, rules: 1, templates: 2 }))).toEqual(expect.arrayContaining(['notif', 'schedule']))
   })
 })
 

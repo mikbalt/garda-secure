@@ -1,14 +1,13 @@
 /** Guided onboarding wizard (TAQ-36). */
 export const onboardEn = {
   'onb.title': 'Guided setup',
-  'onb.subtitle': 'From an empty installation to a first test patrol. You can stop at any step and continue later.',
+  'onb.subtitle': 'From an empty installation to a first test patrol, alerts and shift schedules. You can stop at any step and continue later.',
   'onb.start': 'Start guided setup',
   'onb.progress': '{done} of {total} steps done',
   'onb.next': 'Continue',
-  'onb.checklist': 'Back to the checklist',
   'onb.needSite': 'Create the location first.',
-  'onb.complete': 'Setup is complete: the test patrol arrived from the tablet.',
-  'onb.completeHint': 'Next, add shift schedules and alerts from the checklist.',
+  'onb.complete': 'Setup is complete: the test patrol arrived, and alerts and shift schedules are set.',
+  'onb.completeHint': 'This location is ready to operate. Come back any time to set up another location.',
 
   'onb.client.title': 'Client company',
   'onb.client.body': 'Group the location under the customer you guard it for. Skip this if you do not serve separate client companies.',
@@ -39,7 +38,7 @@ export const onboardEn = {
   'onb.route.row': '{name} · {n} checkpoints',
 
   'onb.guard.title': 'Guard and PIN',
-  'onb.guard.body': 'Add one guard and set a PIN. The guard unlocks the tablet with it.',
+  'onb.guard.body': 'Add the guards of this location and set a PIN for each. A guard unlocks the tablet with it.',
   'onb.guard.add': 'Add guard',
   'onb.guard.ready': '{name} · PIN set',
   'onb.guard.noPin': '{name} · no PIN yet',

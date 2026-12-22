@@ -29,6 +29,7 @@ import { ClientBrand } from './ClientBrand'
 import { ThemeToggle } from './ThemeToggle'
 import { useAuth } from '../hooks/useAuth'
 import { useSetupProgress } from '../hooks/useSetupProgress'
+import { STEP_TITLE } from '../lib/onboarding'
 import { useMe } from '../hooks/useMe'
 import { useServiceWorkerNavigation } from '../hooks/usePush'
 import { useI18n, type Key } from '../i18n/context'
@@ -89,7 +90,7 @@ const groups: { label?: Key; items: NavItem[] }[] = [
   {
     label: 'nav.group.admin',
     items: [
-      { to: '/setup', label: 'nav.setup', icon: ListChecks, cap: 'viewSetup' },
+      { to: '/setup/wizard', label: 'onb.title', icon: ListChecks, cap: 'viewSetup' },
       { to: '/settings', label: 'nav.settings', icon: Settings2, cap: 'viewSettings' },
       { to: '/users', label: 'nav.users', icon: UserCog, cap: 'manageUsers' },
       { to: '/audit', label: 'nav.audit', icon: FileClock, cap: 'viewAudit', realmWide: true },
@@ -141,19 +142,16 @@ function SetupMiniCard() {
   const pct = Math.round((s.done / s.total) * 100)
   return (
     <Link
-      to="/setup"
+      to="/setup/wizard"
       className="mx-3 mb-3 mt-auto block shrink-0 rounded-xl bg-white/[0.06] p-3.5 ring-1 ring-white/10 transition-colors hover:bg-white/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
     >
       <div className="flex items-center justify-between text-xs font-medium text-gray-200">
         <span>{t('setup.continue')}</span>
-        <span className="tabular-nums text-gray-300">
-          {s.done}/{s.total}
-        </span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div className="h-full rounded-full bg-primary-400" style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-2 line-clamp-2 [@media(max-height:62rem)]:hidden text-xs leading-snug text-gray-300">{t('setup.cardBody', { step: t(s.next.title) })}</p>
+      <p className="mt-2 line-clamp-2 [@media(max-height:62rem)]:hidden text-xs leading-snug text-gray-300">{t('setup.cardBody', { step: t(STEP_TITLE[s.next]) })}</p>
     </Link>
   )
 }

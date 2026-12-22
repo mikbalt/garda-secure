@@ -95,7 +95,7 @@ async function setMissingPin(page: Page, submit: boolean) {
 
 test.describe('admin', () => {
   test('setup guide', async ({ page }) => {
-    await open(page, 'admin', '/setup')
+    await open(page, 'admin', '/setup/wizard')
     await shot(page, 'web-setup')
   })
 

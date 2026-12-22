@@ -123,7 +123,7 @@ test('dashboard setup card keeps its text readable on a phone @mobile', async ({
   await openAs(page, 'admin', '/')
   const title = page.getByText(/^Selesaikan setup /)
   const card = title.locator('xpath=ancestor::div[contains(@class,"rounded-xl")][1]')
-  const cta = card.getByRole('link', { name: /Lengkapi/ })
+  const cta = card.getByRole('link', { name: /^Berikutnya: / })
   await expect(cta).toBeVisible()
   // The text gets (almost) the full card width instead of a narrow column beside the button...
   const cardEl = await card.elementHandle()
