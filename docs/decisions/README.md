@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-187. Numbers never used for a decision: D-139, D-176, D-179. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-189. Numbers never used for a decision: D-139, D-176, D-179, D-187. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ The next free number is D-187. Numbers never used for a decision: D-139, D-176, 
 | [D-098](D-098-client-companies-access-enforcement-taq-25-design-pr-3.md) | Client companies: access enforcement (TAQ-25, design PR 3) | Accepted | 2026-12-08 |  |
 | [D-099](D-099-operator-status-view-and-restore-drill-taq-37-part-1.md) | Operator status view and restore drill (TAQ-37, part 1) | Accepted | 2026-12-08 |  |
 | [D-100](D-100-per-client-sla-and-compliance-scorecard-taq-28.md) | Per-client SLA and compliance scorecard (TAQ-28) | Accepted | 2026-12-08 |  |
-| [D-101](D-101-guided-onboarding-wizard-taq-36.md) | Guided onboarding wizard (TAQ-36) | Accepted | 2026-12-08 |  |
+| [D-101](D-101-guided-onboarding-wizard-taq-36.md) | Guided onboarding wizard (TAQ-36) | Accepted | 2026-12-08 | amended by [D-188](D-188-one-setup-wizard-the-checklist-page-is-gone.md) |
 | [D-102](D-102-a-guard-never-has-two-shifts-at-once-taq-30.md) | A guard never has two shifts at once (TAQ-30) | Accepted | 2026-12-08 |  |
 | [D-103](D-103-a-guard-on-several-sites-taq-30.md) | A guard on several sites (TAQ-30) | Accepted | 2026-12-08 |  |
 | [D-104](D-104-vendor-staff-see-every-client-taq-25-design-pr-4.md) | Vendor staff see every client (TAQ-25, design PR 4) | Accepted | 2026-12-08 |  |
@@ -197,3 +197,4 @@ The next free number is D-187. Numbers never used for a decision: D-139, D-176, 
 | [D-184](D-184-the-debug-apk-job-caches-gradle-dependencies.md) | The debug APK job caches Gradle dependencies | Accepted | 2026-12-22 |  |
 | [D-185](D-185-home-needs-action-card-shows-open-sos.md) | The home "Perlu tindakan" card shows an open SOS | Accepted | 2026-12-22 |  |
 | [D-186](D-186-the-clients-list-is-not-re-asked-on-mount-after-an-error.md) | The client companies list is not re-asked on mount after an error | Accepted | 2026-12-22 |  |
+| [D-188](D-188-one-setup-wizard-the-checklist-page-is-gone.md) | One setup wizard; the checklist page is gone | Accepted | 2026-12-22 | amends [D-101](D-101-guided-onboarding-wizard-taq-36.md) |

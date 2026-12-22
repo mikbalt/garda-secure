@@ -4,7 +4,7 @@ date: 2026-12-08
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-188]
 ---
 # D-101 - Guided onboarding wizard (TAQ-36)
 - **Date:** 2026-12-08 · **Status:** Accepted
