@@ -127,7 +127,7 @@ export const platformEn = {
   'aud.hasDiff': 'before/after',
   'aud.apply': 'Apply',
   'aud.rangeInvalid': "'From' must not be after 'to'.",
-  'aud.tzNote': 'Times in {tz}.',
+  'aud.tzNote': 'Times in the time zone of the location a row is about, otherwise {tz}.',
   'aud.emptyTitle': 'No entries',
   'aud.empty': 'Nothing was changed in this period, or the filters exclude everything.',
   'aud.pages': 'Pages',

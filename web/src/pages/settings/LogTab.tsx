@@ -12,7 +12,7 @@ import { Table, type Column } from '../../components/ui/Table'
 import { useErrorToast, useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useI18n, translateMaybe } from '../../i18n/context'
-import { formatDateTime } from '../../lib/time'
+import { formatDateTime, siteZone } from '../../lib/time'
 import { CHANNEL_ICON, CHANNEL_TONE, EVENT_META, displayRecipient } from './channelMeta'
 import { deliveryErrorText, relativeTime } from './format'
 import { SectionHeader } from './kit'
@@ -66,12 +66,15 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
     {
       key: 'created',
       header: t('common.time'),
-      cell: (r) => (
-        <span className="whitespace-nowrap" title={formatDateTime(r.created_at, tz, lang)}>
-          <span className="block text-gray-900">{relativeTime(r.created_at, lang, now)}</span>
-          <span className="block text-xs text-gray-500 tabular-nums">{formatDateTime(r.created_at, tz, lang)}</span>
-        </span>
-      ),
+      cell: (r) => {
+        const when = formatDateTime(r.created_at, siteZone(sites, r.site_id, tz), lang)
+        return (
+          <span className="whitespace-nowrap" title={when}>
+            <span className="block text-gray-900">{relativeTime(r.created_at, lang, now)}</span>
+            <span className="block text-xs text-gray-500 tabular-nums">{when}</span>
+          </span>
+        )
+      },
     },
     {
       key: 'event',

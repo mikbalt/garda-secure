@@ -126,7 +126,7 @@ export const platformId: Record<keyof typeof platformEn, string> = {
   'aud.hasDiff': 'sebelum/sesudah',
   'aud.apply': 'Terapkan',
   'aud.rangeInvalid': "'Dari' tidak boleh setelah 'sampai'.",
-  'aud.tzNote': 'Waktu dalam {tz}.',
+  'aud.tzNote': 'Waktu memakai zona waktu lokasi yang dibahas baris itu, selain itu {tz}.',
   'aud.emptyTitle': 'Tidak ada catatan',
   'aud.empty': 'Tidak ada perubahan pada periode ini, atau filter mengecualikan semuanya.',
   'aud.pages': 'Halaman',
