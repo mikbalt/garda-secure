@@ -6,7 +6,7 @@ superseded_by: []
 amends: []
 amended_by: []
 ---
-# D-166 - The generic rate limiters never refuse an SOS
+# D-167 - The generic rate limiters never refuse an SOS
 - **Status.** accepted (2026-12-22).
 - **Context.** `POST /sos` ran behind the `/api/v1` group's per-IP auth-failure limiter and per-principal write
   limiter. A tablet behind a NAT shared with a client that kept failing authentication, or a tablet that had spent its
