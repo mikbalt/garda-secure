@@ -159,6 +159,7 @@ export const adminEn = {
   'adm.site.hint.early': 'Leaving earlier than this before the shift end counts as leaving early.',
   'adm.site.hint.absent': 'No clock-in this long after the shift start means absent, and an alert is sent.',
   'adm.site.hint.lock': 'The tablet returns to the PIN screen after this many idle minutes.',
+  'adm.site.hint.radius': 'A scan farther than this from its checkpoint is flagged. 0 turns the check off.',
   'adm.site.hint.lang': 'Language of email and WhatsApp alerts for this location.',
 
   'adm.dev.intro': 'Each guard post has a shared tablet. A new tablet must be approved and assigned to a location before guards can use it.',

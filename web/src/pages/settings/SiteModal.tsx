@@ -13,22 +13,24 @@ import { errorText } from '../../i18n/errors'
 import { siteConfigForSave, storedSiteConfig, type SiteConfigNumber } from '../../lib/siteConfig'
 import type { Site, SiteConfig, SiteInput } from '../../types'
 
-const DEFAULTS: Omit<SiteConfig, 'scan_radius_m'> = {
+const DEFAULTS: SiteConfig = {
   clock_window_minutes: 15,
   late_grace_minutes: 5,
   early_out_grace_minutes: 5,
   absent_after_minutes: 30,
   idle_lock_minutes: 5,
+  scan_radius_m: 150,
   language: 'id',
 }
 
 type NumKey = SiteConfigNumber
-const NUM_FIELDS: { key: NumKey; label: Key; hint?: Key }[] = [
+const NUM_FIELDS: { key: NumKey; label: Key; hint?: Key; max?: number }[] = [
   { key: 'clock_window_minutes', label: 'site.clockWindow', hint: 'adm.site.hint.window' },
   { key: 'late_grace_minutes', label: 'site.lateGrace', hint: 'adm.site.hint.late' },
   { key: 'early_out_grace_minutes', label: 'site.earlyOutGrace', hint: 'adm.site.hint.early' },
   { key: 'absent_after_minutes', label: 'site.absentAfter', hint: 'adm.site.hint.absent' },
   { key: 'idle_lock_minutes', label: 'site.idleLock', hint: 'adm.site.hint.lock' },
+  { key: 'scan_radius_m', label: 'site.scanRadius', hint: 'adm.site.hint.radius', max: 5000 },
 ]
 
 function timeZones(): string[] {
@@ -108,9 +110,9 @@ export function SiteModal({
     if (!name.trim() || !timezone.trim()) return setFormError(t('common.required'))
     const bad = NUM_FIELDS.find((f) => {
       const n = Number(cfg[f.key])
-      return cfg[f.key] === '' || !Number.isInteger(n) || n < 0 || n > 720
+      return cfg[f.key] === '' || !Number.isInteger(n) || n < 0 || n > (f.max ?? 720)
     })
-    if (bad) return setFormError(`${t(bad.label)}: 0–720`)
+    if (bad) return setFormError(`${t(bad.label)}: 0–${bad.max ?? 720}`)
     setFormError('')
     save.mutate()
   }
@@ -174,7 +176,7 @@ export function SiteModal({
                 <Input
                   type="number"
                   min={0}
-                  max={720}
+                  max={f.max ?? 720}
                   step={1}
                   value={cfg[f.key]}
                   onChange={(e) => setCfg((c) => ({ ...c, [f.key]: e.target.value }))}

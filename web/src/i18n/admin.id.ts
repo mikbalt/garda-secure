@@ -161,6 +161,7 @@ export const adminId: Record<keyof typeof adminEn, string> = {
   'adm.site.hint.early': 'Pulang lebih dari sekian menit sebelum shift berakhir dihitung pulang awal.',
   'adm.site.hint.absent': 'Belum absen masuk sekian menit setelah shift dimulai berarti absen, dan peringatan dikirim.',
   'adm.site.hint.lock': 'Tablet kembali ke layar PIN setelah tidak dipakai sekian menit.',
+  'adm.site.hint.radius': 'Pindaian yang lebih jauh dari ini dari titik periksanya ditandai. 0 mematikan pemeriksaan.',
   'adm.site.hint.lang': 'Bahasa peringatan email dan WhatsApp untuk lokasi ini.',
 
   'adm.dev.intro': 'Setiap pos jaga memakai satu tablet bersama. Tablet baru harus disetujui dan ditempatkan di sebuah lokasi sebelum bisa dipakai satpam.',
