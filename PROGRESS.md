@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | TAQ-142: the demo mock deactivates a deactivated guard's templates and drops their shifts past the 24 h SOS bound | D-181 | #276 |
 | 2026-12-22 | TAQ-98: one push refresh table and executor; push_service.dart split into message, platform and service | D-182 | #239 |
 | 2026-12-22 | TAQ-139: demo sites seed a scan radius | D-178 | #273 |
 | 2026-12-22 | TAQ-141: docs/api.md names the 409 `shift_has_attendance` code on PUT and DELETE /shifts/:id | D-177 | #272 |
