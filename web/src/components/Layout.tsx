@@ -52,6 +52,8 @@ interface NavItem {
   end?: boolean
   /** Only for a user with more than one location. */
   multiSite?: boolean
+  /** Hidden from a site-limited user: its rows have no site (D-092). */
+  realmWide?: boolean
 }
 
 const groups: { label?: Key; items: NavItem[] }[] = [
@@ -90,7 +92,7 @@ const groups: { label?: Key; items: NavItem[] }[] = [
       { to: '/setup', label: 'nav.setup', icon: ListChecks, cap: 'viewSetup' },
       { to: '/settings', label: 'nav.settings', icon: Settings2, cap: 'viewSettings' },
       { to: '/users', label: 'nav.users', icon: UserCog, cap: 'manageUsers' },
-      { to: '/audit', label: 'nav.audit', icon: FileClock, cap: 'viewAudit' },
+      { to: '/audit', label: 'nav.audit', icon: FileClock, cap: 'viewAudit', realmWide: true },
     ],
   },
 ]
@@ -260,6 +262,7 @@ function Sidebar({ onClose }: { onClose: () => void }) {
   const { can } = useAuth()
   const { t } = useI18n()
   const { sites } = useSite()
+  const restricted = !!useMe().data?.sites_restricted
   return (
     <div className="keep-light flex h-full flex-col bg-ink-900">
       <div className="flex items-start">
@@ -280,7 +283,7 @@ function Sidebar({ onClose }: { onClose: () => void }) {
       <div className="scroll-thin-dark flex min-h-0 flex-1 flex-col overflow-y-auto">
         <nav aria-label={t('nav.main')} className="space-y-5 px-3 pb-4 [@media(max-height:62rem)]:space-y-4">
           {groups.map((g, gi) => {
-            const items = g.items.filter((n) => can(n.cap) && (!n.multiSite || sites.length > 1))
+            const items = g.items.filter((n) => can(n.cap) && (!n.multiSite || sites.length > 1) && !(n.realmWide && restricted))
             if (items.length === 0) return null
             return (
               <div key={gi}>
