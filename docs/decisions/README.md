@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-186. Numbers never used for a decision: D-139, D-176, D-179, D-183, D-184. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-187. Numbers never used for a decision: D-139, D-176, D-179, D-183, D-184. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -194,3 +194,4 @@ The next free number is D-186. Numbers never used for a decision: D-139, D-176, 
 | [D-181](D-181-the-demo-mock-mirrors-the-deactivation-cascade.md) | The demo mock mirrors the deactivation cascade | Accepted | 2026-12-22 |  |
 | [D-182](D-182-one-push-refresh-table-alert-before-refresh-isolated-refreshes.md) | One push refresh table; alert before refresh; isolated refreshes | Accepted | 2026-12-22 |  |
 | [D-185](D-185-home-needs-action-card-shows-open-sos.md) | The home "Perlu tindakan" card shows an open SOS | Accepted | 2026-12-22 |  |
+| [D-186](D-186-the-clients-list-is-not-re-asked-on-mount-after-an-error.md) | The client companies list is not re-asked on mount after an error | Accepted | 2026-12-22 |  |
