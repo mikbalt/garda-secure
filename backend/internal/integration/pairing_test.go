@@ -32,7 +32,7 @@ type pairEnv struct {
 	clock *time.Time
 }
 
-func newPairEnv(t *testing.T) *pairEnv {
+func newPairEnv(t *testing.T, opts ...func(*config.Config)) *pairEnv {
 	t.Helper()
 	kc := kcfake.New("securepatrol-admin-api", map[string]string{realm4: "kc-secret"})
 	t.Cleanup(kc.Close)
@@ -42,6 +42,9 @@ func newPairEnv(t *testing.T) *pairEnv {
 		c.KeycloakPublicURL = "https://sp.test/auth"
 		c.KeycloakTabletClient = "securepatrol-tablet"
 		c.AppPublicURL = "https://sp.test"
+		for _, o := range opts {
+			o(c)
+		}
 	})
 	now := time.Now().UTC()
 	orig := service.Now

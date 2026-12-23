@@ -86,7 +86,7 @@ func (h *Handler) Register(api fiber.Router) {
 	// also catch "/devices".
 	dev := api.Group("/device")
 	dev.Get("/me", isDevice, h.deviceMe)
-	dev.Get("/roster", device, h.deviceRoster)
+	dev.Get("/roster", deviceOrPhone, h.deviceRoster) // a phone: its own guard only (offline PIN, D-196)
 	dev.Get("/routes", deviceOrPhone, h.deviceRoutes)
 	dev.Get("/shifts", append(field, h.deviceShifts)...)
 	dev.Get("/status", append(field, h.deviceStatus)...)
@@ -221,7 +221,7 @@ func (h *Handler) Register(api fiber.Router) {
 	vis.Post("/", append(field, h.createVisitor)...)
 	vis.Post("/:id/exit", append(field, h.visitorExit)...)
 
-	api.Post("/media", append(duty, h.uploadMedia)...)
+	api.Post("/media", middleware.RequireMediaGuard(h.DB, h.guardTokens), h.uploadMedia)
 	api.Get("/media/url", web(rolesWeb...), h.mediaURL)
 
 	rep := api.Group("/reports")

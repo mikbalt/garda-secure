@@ -70,6 +70,10 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 	if !slices.Contains(service.MediaKinds, kind) {
 		return service.BadRequest("invalid_kind", "kind must be one of %s", strings.Join(service.MediaKinds, ", "))
 	}
+	// A guard's phone takes the damaged-QR photo only (D-196).
+	if middleware.GetPhone(c) != nil && kind != "checkpoint" {
+		return (&middleware.Denial{Status: fiber.StatusForbidden, Msg: "not available on a guard phone", Code: "phone_not_allowed"}).Send(c)
+	}
 	// A guard removed from this site only completes a queued clock-in.
 	if g := middleware.GetGuard(c); !g.WorksAt(site.ID) && kind != "selfie" {
 		return (&middleware.Denial{Status: fiber.StatusForbidden, Msg: "guard is not allowed on this device", Code: "guard_not_allowed"}).Send(c)
@@ -108,6 +112,9 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 	sum := sha256.Sum256(clean)
 	hash := hex.EncodeToString(sum[:])
 	key := service.ObjectKey(site.ID, kind, id, ext)
+	if err := h.phoneGracePhoto(c, key); err != nil {
+		return err
+	}
 	out := fiber.Map{"object_key": key, "content_type": ct, "size": len(clean), "sha256": hash}
 
 	bucket := h.Cfg.MinioBucketPhotos

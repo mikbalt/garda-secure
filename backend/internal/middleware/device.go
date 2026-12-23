@@ -255,6 +255,12 @@ func RequirePatrolGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber
 	return requireGuard(pool, tokens, guardRule{phone: true})
 }
 
+// RequireMediaGuard is RequireDutyGuard for photo uploads that also admits a
+// paired guard phone; the handler limits a phone to checkpoint photos (D-196).
+func RequireMediaGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
+	return requireGuard(pool, tokens, guardRule{former: true, phone: true})
+}
+
 // RequireDutyGuard is RequireGuard for clock-in and its selfie: a guard
 // removed from this site may still send what the tablet queued.
 func RequireDutyGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {

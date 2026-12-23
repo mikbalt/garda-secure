@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/securepatrol/backend/internal/config"
 	"github.com/securepatrol/backend/internal/middleware"
 )
 
@@ -23,9 +24,9 @@ type phoneEnv struct {
 	guard string
 }
 
-func newPhoneEnv(t *testing.T) *phoneEnv {
+func newPhoneEnv(t *testing.T, opts ...func(*config.Config)) *phoneEnv {
 	t.Helper()
-	p := newPairEnv(t)
+	p := newPairEnv(t, opts...)
 	g := p.expect(p.do("POST", "/api/v1/guards", p.admin, "", map[string]any{"name": "Budi " + t.Name(), "site_id": p.site}), 201, "guard").str("id")
 	p.expect(p.do("PUT", "/api/v1/guards/"+g+"/pin", p.admin, "", map[string]any{"pin": "4826"}), 200, "set pin")
 	return &phoneEnv{pairEnv: p, guard: g}
@@ -178,7 +179,7 @@ func TestPairGuardPhoneByQR(t *testing.T) {
 	// Nothing else: no clock-in, no hours, no incidents, no web routes.
 	for _, r := range [][2]string{
 		{"POST", "/attendance/clock-in"}, {"POST", "/attendance/clock-out"}, {"GET", "/device/shifts"},
-		{"GET", "/device/roster"}, {"GET", "/device/status"}, {"POST", "/incidents"}, {"POST", "/media"},
+		{"GET", "/device/status"}, {"POST", "/incidents"},
 	} {
 		p.wantCode(p.phone(r[0], "/api/v1"+r[1], cookie, tok, map[string]any{}), 403, "phone_not_allowed", r[0]+" "+r[1])
 	}

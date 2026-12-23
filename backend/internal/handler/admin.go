@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -554,6 +555,10 @@ func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 		time.Duration(site.Config().ClockWindowMinutes)*time.Minute)
 	if err != nil {
 		return err
+	}
+	if p := middleware.GetPhone(c); p != nil {
+		// A phone learns only its own guard's PIN hash (D-196).
+		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != p.GuardID })
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"site_id": site.ID, "guards": roster, "generated_at": time.Now().UTC()})

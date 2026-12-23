@@ -87,7 +87,8 @@ func (h *Handler) phoneAuth(c *fiber.Ctx) error {
 
 // graceRoute: the record routes a revoked phone may still send queued
 // records to (D-196, "Revoked mid-shift"). Every other request is refused.
-var graceRoute = regexp.MustCompile(`^/api/v1/(sos|patrol/sessions(/[^/]+/(scans|end))?)/?$`)
+// A photo upload is checked by the handler (phoneGracePhoto).
+var graceRoute = regexp.MustCompile(`^/api/v1/(sos|media|patrol/sessions(/[^/]+/(scans|end))?)/?$`)
 
 // phoneRevokedError is 401 phone_revoked with the reason the PWA shows
 // ("dilepas oleh supervisor", "diganti oleh HP baru", ...).
@@ -114,6 +115,24 @@ func phoneGrace(c *fiber.Ctx, at *time.Time, always bool) ([]string, error) {
 		return []string{service.FlagDeviceRevokedLater}, nil
 	}
 	return nil, &phoneRevokedError{reason: p.RevokedReason}
+}
+
+// phoneGracePhoto admits a photo from a revoked phone only when a scan the
+// grace rule accepted names it: the damaged-QR photo goes after its scan
+// (D-196). It returns nil for a tablet or an active phone.
+func (h *Handler) phoneGracePhoto(c *fiber.Ctx, key string) error {
+	p := middleware.GetPhone(c)
+	if p == nil || p.RevokedAt == nil {
+		return nil
+	}
+	named, err := repository.ScanNamesPhoto(c.Context(), h.DB, p.GuardID, key)
+	if err != nil {
+		return err
+	}
+	if !named {
+		return &phoneRevokedError{reason: p.RevokedReason}
+	}
+	return nil
 }
 
 // GET /guards/:id/phones — the guard's phones at the caller's sites.
