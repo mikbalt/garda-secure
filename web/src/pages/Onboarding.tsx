@@ -365,7 +365,7 @@ export default function Onboarding() {
       )
     },
     notif: () => (
-      <GoTo to="/settings?tab=rules&new=1" cta="setup.step.notif.cta" status={rules ? t('setup.step.notif.status', { n: rules }) : undefined} />
+      <GoTo to="/settings/alerts/rules?new=1" cta="setup.step.notif.cta" status={rules ? t('setup.step.notif.status', { n: rules }) : undefined} />
     ),
     schedule: () => (
       <GoTo to="/schedules?tab=templates&new=1" cta="setup.step.schedule.cta" status={templates ? t('setup.step.schedule.status', { n: templates }) : undefined} />

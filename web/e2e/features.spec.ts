@@ -25,23 +25,24 @@ test.describe('hardening features (demo) @desktop', () => {
 
   test('platform operator lands on install-wide settings', async ({ page, problems }) => {
     await openAs(page, 'platform-admin', '/')
-    await expect(page).toHaveURL(/\/settings/)
+    await expect(page).toHaveURL(/\/settings\/alerts\/channels/)
     const nav = page.getByRole('navigation', { name: 'Pengaturan' })
-    await expect(nav.getByRole('button', { name: /Alert operasional/ }).first()).toBeVisible()
+    await nav.getByRole('button', { name: /Sistem/ }).first().click()
+    await expect(page.getByRole('tab', { name: 'Alert operasional', exact: true })).toBeVisible()
     await expect(nav.getByRole('button', { name: /Lokasi/ })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Hari ini' })).toHaveCount(0)
     expect(problems).toEqual([])
   })
 
   test('realm admin sees an explanation instead of install-wide settings', async ({ page, problems }) => {
-    await openAs(page, 'admin', '/settings?tab=channels')
+    await openAs(page, 'admin', '/settings/alerts/channels')
     await expect(page.getByRole('heading', { name: 'Pengaturan seluruh instalasi' })).toBeVisible()
     await expect(page.getByRole('textbox', { name: /Token/ })).toHaveCount(0)
     expect(problems).toEqual([])
   })
 
   test('channel settings ask to re-enter the secret when the destination changes', async ({ page, problems }) => {
-    await openAs(page, 'platform-admin', '/settings?tab=channels')
+    await openAs(page, 'platform-admin', '/settings/alerts/channels')
     const wa = page.locator('section', { has: page.getByRole('heading', { name: 'WhatsApp' }) })
     const url = wa.getByLabel('URL API')
     await url.fill('https://graph.facebook.com/v19.0')
@@ -118,7 +119,7 @@ test.describe('hardening features (demo) @desktop', () => {
   })
 
   test('platform-admin drives a web update from plan to applied (TAQ-37 Part 2 PR 5, D-118)', async ({ page, problems }) => {
-    await openAs(page, 'platform-admin', '/settings?tab=system', 'en')
+    await openAs(page, 'platform-admin', '/settings/system/status', 'en')
     const cta = page.getByRole('button', { name: /Prepare update to v/ })
     await expect(cta).toBeVisible()
     await cta.click()

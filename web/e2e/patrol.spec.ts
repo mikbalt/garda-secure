@@ -133,7 +133,7 @@ test.describe('patrol & reports features (demo) @desktop', () => {
   })
 
   test('notification rules list the new events and the channel state', async ({ page, problems }) => {
-    await openAs(page, 'admin', '/settings?tab=rules')
+    await openAs(page, 'admin', '/settings/alerts/rules')
     await expect(page.getByRole('heading', { name: 'Insiden dilaporkan (semua tingkat)' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Patroli terjadwal belum dimulai' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Saluran pengiriman' })).toContainText('belum diatur')

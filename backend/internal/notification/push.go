@@ -164,7 +164,7 @@ func pushURL(event, ref string) string {
 	case EventAttendanceReview:
 		return "/attendance?tab=review"
 	case EventDevicePending, EventDeviceUnhealthy:
-		return "/settings?tab=devices"
+		return "/settings/locations/devices"
 	case EventPushTest:
 		return "/notifications"
 	}

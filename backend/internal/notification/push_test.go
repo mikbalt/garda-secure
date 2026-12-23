@@ -84,8 +84,8 @@ func TestWebPayloadFor(t *testing.T) {
 		{EventAttendanceReview, "r1", "/attendance?tab=review", "attendance_review-r1", "normal"},
 		{EventAbsent, "r2", "/attendance", "absent-r2", "high"},
 		{EventDefectOpened, "d1", "/incidents?tab=defects", "defect_opened-d1", "normal"},
-		{EventDevicePending, "dev", "/settings?tab=devices", "device_pending-dev", "normal"},
-		{EventDeviceUnhealthy, "dev", "/settings?tab=devices", "device_unhealthy-dev", "high"},
+		{EventDevicePending, "dev", "/settings/locations/devices", "device_pending-dev", "normal"},
+		{EventDeviceUnhealthy, "dev", "/settings/locations/devices", "device_unhealthy-dev", "high"},
 		{EventPushTest, "", "/notifications", "test", "normal"},
 	}
 	for _, c := range cases {

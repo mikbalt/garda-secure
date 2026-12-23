@@ -71,7 +71,8 @@ export function AppRoutes() {
         {/* The setup checklist was merged into the wizard: old links land there. */}
         <Route path="/setup" element={<Navigate to="/setup/wizard" replace />} />
         <Route path="/setup/wizard" element={page('viewSetup', <Onboarding />)} />
-        <Route path="/settings" element={page('viewSettings', <Settings />)} />
+        {/* Buckets and their pages (D-192); bare /settings and old ?tab= links redirect inside. */}
+        <Route path="/settings/:bucket?/:page?" element={page('viewSettings', <Settings />)} />
         <Route path="/flags" element={page('reviewFlags', <Flags />)} />
         <Route path="/audit" element={page('viewAudit', <Audit />)} />
         <Route path="/users" element={page('manageUsers', <Users />)} />
