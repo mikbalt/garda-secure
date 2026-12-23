@@ -136,6 +136,9 @@ func TestClientUserIsReadOnly(t *testing.T) {
 	for _, l := range listRoutes {
 		calls, paths[l.route] = append(calls, call{l.route, strings.ReplaceAll(l.path, "{span}", "from="+from+"&to="+to)}), true
 	}
+	for _, r := range unscopedRoutes["public"] { // no token at all: a client role changes nothing
+		paths[r] = true
+	}
 	param := regexp.MustCompile(`:\w+`)
 	for _, r := range e.app.GetRoutes(true) {
 		if name := r.Method + " " + strings.TrimSuffix(r.Path, "/"); r.Method != "HEAD" && !paths[name] {
