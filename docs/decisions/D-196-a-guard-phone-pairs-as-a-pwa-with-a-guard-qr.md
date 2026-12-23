@@ -4,7 +4,7 @@ date: 2026-12-23
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-201]
 ---
 # D-196 - A guard's own phone pairs as a PWA with a guard QR; a server-side session cookie, the guard PIN at open, patrol and SOS only
 - **Status.** Accepted (2026-12-23, TAQ-158; owner answers relayed by the CEO the same day). Uses the pair token of

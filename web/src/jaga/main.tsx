@@ -4,9 +4,12 @@ import { I18nProvider } from '../i18n/I18nProvider'
 import { initTheme } from '../lib/theme'
 import { parseCode } from './code'
 import { Jaga, PairPage } from './JagaApp'
+import { registerServiceWorker } from './pwa'
 import '../index.css'
 
 initTheme()
+// The service worker (scope /jaga/) is part of the production build only.
+if (import.meta.env.PROD) void registerServiceWorker()
 
 // nginx serves this entry for /pair/* and /jaga/* (D-196).
 const pair = /^\/pair\/([^/]+)\/?$/.exec(window.location.pathname)

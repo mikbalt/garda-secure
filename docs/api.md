@@ -146,7 +146,7 @@ tablets, the export log or the audit log, vendor staff are not limited to their 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/device/me` | `{device, site?, config?}` — config = site settings incl. `idle_lock_minutes` |
-| GET | `/device/roster` | active device: `{site_id, guards:[{id,name,employee_id,role,pin_hash}], generated_at}` — bcrypt PIN hashes for offline unlock; `pin_hash` is `null` for a guard without a PIN and for a deactivated guard on a shift (TAQ-66) |
+| GET | `/device/roster` | active device, or guard phone (its own guard only, D-196): `{site_id, guards:[{id,name,employee_id,role,pin_hash}], generated_at}` — bcrypt PIN hashes for offline unlock; `pin_hash` is `null` for a guard without a PIN and for a deactivated guard on a shift (TAQ-66) |
 | GET | `/device/routes` | active routes of the site (offline cache): `[{id, site_id, name, active, created_at, checkpoints:[{id, name, qr_code, qr_signed, sla_minutes?, order_index, lat?, lng?}]}]` — signed checkpoints have `qr_code: null, qr_signed: true` (the tablet never learns valid payloads; it sends what it scans as `qr_payload`); legacy checkpoints `qr_code: "<text>", qr_signed: false` |
 | GET | `/device/shifts` | field: acting guard's shifts −1 day … +7 days |
 | GET | `/device/status` | field: `{server_time, config, guard, guard_verified (valid X-Guard-Token now), shift? (running or next), shift_attendance?, open_attendance?, session? (progress of the guard's running patrol; signed checkpoints have qr_code ""), patrols_due}` — call after unlock/restart. `patrols_due`: up to 5 scheduled patrols of the site not started yet, due within the next 24 h or overdue (up to 12 h): `[{route_id, route_name, due_at, grace_until, status: pending\|missed}]`, earliest first |
@@ -285,15 +285,16 @@ user and ends its sessions.
 Collecting a guard QR (D-196) revokes the guard's previous phone (`revoked_reason` `replaced`) and stores a
 `guard_phones` row with the SHA-256 of the cookie secret, in one transaction: at most one active phone per guard.
 
-### The guard phone (D-196, D-200)
+### The guard phone (D-196, D-200, D-201)
 
 A request with no `Authorization` header that carries the `__Host-garda_phone` cookie is a guard phone. It must also
 send `X-Garda-Client: phone` (CSRF); otherwise, and for an unknown or expired session (30 days idle), 401
 `unauthorized`. A revoked phone gets 401 `{code: "phone_revoked", reason: "supervisor"|"replaced"|"guard_deactivated"}`.
 The idle expiry moves forward (and the cookie is re-sent) at most once a day. The phone acts for its own guard only;
-`X-Guard-ID` is ignored. It may call exactly: `GET /device/routes`, `POST /device/guard-sessions` (its own guard's
-PIN; the guard token binds the phone ID), `POST /patrol/sessions`, `POST /patrol/sessions/:id/scans`,
-`POST /patrol/sessions/:id/end` and `POST /sos`. Every other field route answers 403 `phone_not_allowed`; staff
+`X-Guard-ID` is ignored. It may call exactly: `GET /device/routes`, `GET /device/roster` (its own guard only, for the
+offline PIN check), `POST /device/guard-sessions` (its own guard's PIN; the guard token binds the phone ID),
+`POST /patrol/sessions`, `POST /patrol/sessions/:id/scans`, `POST /patrol/sessions/:id/end`, `POST /media` (`kind`
+`checkpoint` only, the damaged-QR photo; any other kind 403 `phone_not_allowed`) and `POST /sos`. Every other field route answers 403 `phone_not_allowed`; staff
 routes answer 403 (the phone holds no role).
 
 **Revoked mid-shift (D-196).** A phone is revoked by "Lepas HP" (`reason` `supervisor`), by a new phone for the same
@@ -301,7 +302,9 @@ guard (`replaced`) or by deactivating the guard (`PUT /guards/:id` `status: inac
 same transaction). Its next request gets 401 `phone_revoked`, except records it queued before: `POST /patrol/sessions`,
 `.../scans` and `.../end` are accepted when their `started_at` / `scanned_at` / `ended_at` is before `revoked_at`
 (inside D-006's 7-day window), flagged `device_revoked_later`; a later or missing time gets 401 `phone_revoked`.
-`POST /sos` from a revoked phone is always accepted and flagged `device_revoked_later`.
+`POST /sos` from a revoked phone is always accepted and flagged `device_revoked_later`. `POST /media` from a revoked
+phone is accepted only for a photo whose key a scan of its guard already names (the damaged-QR photo goes after its
+scan, D-201); any other photo gets 401 `phone_revoked`.
 
 | Method | Path | Notes |
 |---|---|---|
@@ -428,7 +431,7 @@ It does **not** walk the whole chain, so it does not see damage further back, a 
 ever signed when the chain's end is moved back with them: `/sites/:id/chain/verify` and `garda-verify` check more. The signer is not
 contacted.
 
-## Media (tablet)
+## Media (tablet; guard phone: `checkpoint` only)
 
 `POST /media` multipart: `file` (JPEG/PNG/WebP ≤ 10 MB), `kind`
 (`selfie|checkpoint|incident|defect|visitor`), `id?` (UUID). Returns
