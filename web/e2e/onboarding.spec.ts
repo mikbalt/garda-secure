@@ -56,8 +56,13 @@ test.describe('guided setup (demo) @mobile', () => {
     await page.reload()
     await settle(page)
     await expect(page.getByRole('button', { name: /Tablet pos jaga/ })).toHaveAttribute('aria-expanded', 'true')
-    await page.getByRole('button', { name: 'Setujui — Tablet Pos Belakang' }).click()
-    // The tablet step stays open (a password may be on screen); the user moves on.
+    // D-195: the demo tablet scans the QR after 4 s; the owner taps Setujui.
+    await page.getByRole('button', { name: 'Pasangkan tablet baru' }).click()
+    const pair = page.getByRole('dialog', { name: 'Pasangkan tablet baru' })
+    await expect(pair.getByText('Samsung SM-T220 baru saja memindai')).toBeVisible({ timeout: 15_000 })
+    await pair.getByRole('button', { name: 'Setujui' }).click()
+    await expect(pair.getByText('Terpasang.')).toBeVisible()
+    await pair.getByRole('button', { name: 'Selesai' }).click()
     await page.getByRole('button', { name: 'Lanjutkan' }).click()
 
     await page.getByRole('button', { name: 'Kode QR — Rute Uji' }).click()

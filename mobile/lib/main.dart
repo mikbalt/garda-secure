@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
-import 'core/api/tls.dart';
 import 'core/auth/auth_provider.dart';
 import 'core/auth/keycloak_service.dart';
 import 'core/database/local_db.dart';
@@ -44,7 +43,6 @@ Future<void> _main() async {
   };
   await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
 
-  await TrustStore.load();
   await AppInfo.load();
   final store = DeviceSecureStore();
   final db = await LocalDb.open(cipher: await FieldCipher.load(store));

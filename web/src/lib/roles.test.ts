@@ -44,8 +44,6 @@ const EXPECTED: Record<Capability, Role[]> = {
   exportProofPack: ['admin', 'supervisor'],
   manageSites: ['admin'],
   manageUsers: ['admin'],
-  manageDeviceAccounts: ['admin'],
-  resetDevice: ['admin'],
   viewAttendanceHistory: ['admin', 'supervisor', 'hr'],
   viewVisitorDetail: ['admin', 'supervisor'],
   startUpdate: ['platform-admin'],
@@ -79,15 +77,14 @@ describe('capability matrix', () => {
     expect(can(['admin'], 'managePlatform')).toBe(false)
   })
 
-  it('keeps user and tablet-account management with realm admins (F1)', () => {
+  it('keeps user management with realm admins (F1)', () => {
     expect(can(['platform-admin'], 'manageUsers')).toBe(false)
     expect(can(['admin', 'platform-admin'], 'manageUsers')).toBe(true)
-    expect(can(['supervisor'], 'manageDeviceAccounts')).toBe(false)
   })
 
-  it('keeps tablet reset with realm admins (TAQ-127)', () => {
-    expect(can(['platform-admin'], 'resetDevice')).toBe(false)
-    expect(can(['admin', 'platform-admin'], 'resetDevice')).toBe(true)
+  it('has no tablet accounts and no reset to pending: tablets pair by QR (D-195)', () => {
+    expect(Object.keys(CAPABILITIES)).not.toContain('manageDeviceAccounts')
+    expect(Object.keys(CAPABILITIES)).not.toContain('resetDevice')
   })
 })
 

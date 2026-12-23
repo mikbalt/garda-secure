@@ -167,11 +167,12 @@ phase_token() {
   echo "::add-mask::$token"
   curl -fsS --cacert "$CACERT" -H "Authorization: Bearer $token" "$BASE/api/v1/me" \
     | jq -e '.roles | index("device")'
-  code=$(curl -sS -o /tmp/register.json -w '%{http_code}' --cacert "$CACERT" \
-    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-    -d '{"name":"ci-tablet"}' "$BASE/api/v1/device/register")
-  cat /tmp/register.json
-  case "$code" in 200|201) ;; *) echo "register returned $code" >&2; exit 1 ;; esac
+  # A device account that never paired has no device (D-195: pairing is the only way in).
+  code=$(curl -sS -o /tmp/device-me.json -w '%{http_code}' --cacert "$CACERT" \
+    -H "Authorization: Bearer $token" "$BASE/api/v1/device/me")
+  cat /tmp/device-me.json
+  [ "$code" = 404 ] || { echo "device/me returned $code" >&2; exit 1; }
+  jq -e '.code == "device_unregistered"' /tmp/device-me.json
   # No token -> 401
   test "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CACERT" "$BASE/api/v1/me")" = 401
 }

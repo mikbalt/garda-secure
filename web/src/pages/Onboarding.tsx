@@ -23,8 +23,7 @@ import { GuardModal } from './guards/GuardModal'
 import { PinModal } from './guards/PinModal'
 import { QrSheet } from './patrol/QrSheet'
 import { RouteEditor } from './patrol/RouteEditor'
-import { DeviceAccounts } from './settings/DeviceAccounts'
-import { PendingRow } from './settings/DevicesTab'
+import { PairTabletButton } from './settings/PairTablet'
 import { SiteModal } from './settings/SiteModal'
 import type { ClientOrg, Guard, PatrolRoute } from '../types'
 
@@ -318,25 +317,16 @@ export default function Onboarding() {
       </div>
     ),
     tablet: () => {
-      const pending = devices.filter((d) => d.status === 'pending')
       const here = devices.filter((d) => d.status === 'active' && d.site_id === siteId)
       return (
         <div className="space-y-4">
           {here.length > 0 && <Notice>{t('onb.tablet.ready', { names: here.map((d) => d.name).join(', ') })}</Notice>}
-          {pending.length > 0 ? (
-            <ul className="divide-y divide-gray-100 rounded-xl border border-amber-200">
-              {pending.map((d) => (
-                <PendingRow key={d.id} device={d} />
-              ))}
-            </ul>
-          ) : (
-            here.length === 0 && (
-              <p role="status" className="text-sm text-gray-600">
-                {t('onb.tablet.waiting')}
-              </p>
-            )
+          {here.length === 0 && (
+            <p role="status" className="text-sm text-gray-600">
+              {t('onb.tablet.waiting')}
+            </p>
           )}
-          <DeviceAccounts />
+          <PairTabletButton siteId={siteId} variant={here.length ? 'secondary' : 'primary'} />
         </div>
       )
     },

@@ -398,7 +398,6 @@ export const en = {
   'dev.title': 'Tablets',
   'dev.hint': 'Tablets register themselves and stay pending until approved and assigned to a site.',
   'dev.lastSeen': 'Last seen',
-  'dev.approve': 'Approve',
   'dev.approveTitle': 'Approve tablet — {name}',
   'dev.revoke': 'Revoke',
   'dev.reassign': 'Change site',

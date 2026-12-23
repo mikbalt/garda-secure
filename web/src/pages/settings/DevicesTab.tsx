@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, BellOff, BellRing, CheckCircle2, Clock, MapPin, Pencil, RotateCcw, Tablet, TriangleAlert } from 'lucide-react'
-import { deviceAccounts, devices } from '../../api/resources/devices'
+import { Ban, BellOff, BellRing, Clock, MapPin, Pencil, RotateCcw, Tablet } from 'lucide-react'
+import { devices } from '../../api/resources/devices'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, Dot } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -12,11 +12,10 @@ import { useErrorToast, useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
-import { useAuth } from '../../hooks/useAuth'
 import { formatDateTime } from '../../lib/time'
 import { isOnline, relativeTime } from './format'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
-import { DeviceAccounts } from './DeviceAccounts'
+import { PairTabletButton } from './PairTablet'
 import { DeviceHealthDrawer, HealthBadge } from './DeviceHealthDrawer'
 import type { Device } from '../../types'
 
@@ -84,66 +83,6 @@ function DeviceModal({ device, onClose }: { device: Device; onClose: () => void 
   )
 }
 
-/** One pending tablet with inline site selection and approval. */
-export function PendingRow({ device, onReject }: { device: Device; onReject?: () => void }) {
-  const { t, lang } = useI18n()
-  const { sites, siteId: currentSite, site } = useSite()
-  const qc = useQueryClient()
-  const toast = useToast()
-  const onError = useErrorToast()
-  const tz = site?.timezone ?? 'Asia/Jakarta'
-  const [picked, setSiteId] = useState<string | null>(null)
-  const siteId = picked ?? device.site_id ?? currentSite ?? ''
-  const approve = useMutation({
-    mutationFn: () => devices.update(device.id, { name: device.name, site_id: siteId, status: 'active' }),
-    onSuccess: () => {
-      toast.success(t('adm.dev.approvedAt', { name: device.name, site: sites.find((s) => s.id === siteId)?.name ?? '' }))
-      qc.invalidateQueries({ queryKey: devices.key })
-    },
-    onError,
-  })
-  const selectId = `approve-site-${device.id}`
-  return (
-    <li id={`device-${device.id}`} className="flex scroll-mt-24 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 sm:px-5">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <IconTile icon={Tablet} tone="amber" size="sm" />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-gray-900">{device.name}</p>
-          <p className="text-xs text-amber-900" title={formatDateTime(device.created_at, tz, lang)}>
-            {t('adm.dev.registered', { when: relativeTime(device.created_at, lang) })}
-          </p>
-        </div>
-      </div>
-      <div className="relative flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        <label htmlFor={selectId} className="sr-only">
-          {t('adm.dev.siteFor', { name: device.name })}
-        </label>
-        <Select id={selectId} value={siteId} onChange={(e) => setSiteId(e.target.value)} className="min-w-0 flex-1 sm:w-52 sm:flex-none">
-          <option value="">{t('adm.dev.chooseSite')}</option>
-          {sites.map((s) => {
-            const otherOrg = otherRealm(device, s)
-            return (
-              <option key={s.id} value={s.id} disabled={otherOrg}>
-                {s.name}
-                {otherOrg ? ` — ${t('adm.dev.otherRealm')}` : ''}
-              </option>
-            )
-          })}
-        </Select>
-        <Button onClick={() => approve.mutate()} loading={approve.isPending} disabled={!siteId} aria-label={`${t('dev.approve')} — ${device.name}`}>
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          {t('dev.approve')}
-        </Button>
-        {onReject && (
-          <Button variant="ghost" onClick={onReject} aria-label={`${t('adm.dev.reject')} — ${device.name}`} className="text-gray-600">
-            {t('adm.dev.reject')}
-          </Button>
-        )}
-      </div>
-    </li>
-  )
-}
-
 function HowTo() {
   const { t } = useI18n()
   const steps = [
@@ -170,51 +109,36 @@ function HowTo() {
 
 export function DevicesTab() {
   const { t, lang } = useI18n()
-  const { sites, site } = useSite()
-  const { can } = useAuth()
+  const { sites, site, siteId } = useSite()
   const tz = site?.timezone ?? 'Asia/Jakarta'
   const qc = useQueryClient()
   const toast = useToast()
   const onError = useErrorToast()
   const [editing, setEditing] = useState<Device | null>(null)
   const [revoking, setRevoking] = useState<Device | null>(null)
-  const [resetting, setResetting] = useState<Device | null>(null)
   const [healthOf, setHealthOf] = useState<Device | null>(null)
 
   const { data, isLoading, error, refetch } = useQuery({ ...devices.list(), refetchInterval: 30_000 })
-  // Tablet accounts (shared cache with the accounts card) to name the account in the health drawer.
-  const accounts = useQuery(deviceAccounts.list())
 
   const revoke = useMutation({
     mutationFn: (d: Device) => devices.update(d.id, { name: d.name, site_id: d.site_id ?? null, status: 'revoked' }),
-    onSuccess: (_r, d) => {
-      toast.success(d.status === 'pending' ? t('adm.dev.rejected') : t('dev.revoked'))
+    onSuccess: () => {
+      toast.success(t('dev.revoked'))
       qc.invalidateQueries({ queryKey: devices.key })
       setRevoking(null)
     },
     onError,
   })
 
-  const reset = useMutation({
-    mutationFn: (d: Device) => devices.reset(d.id),
-    onSuccess: () => {
-      toast.success(t('adm.dev.resetDone'))
-      qc.invalidateQueries({ queryKey: devices.key })
-      setResetting(null)
-    },
-    onError,
-  })
-
   const siteName = (id?: string) => (id ? sites.find((s) => s.id === id)?.name ?? '—' : '—')
   const all = data ?? []
-  const pending = all.filter((d) => d.status === 'pending').sort(byName)
   const active = all.filter((d) => d.status === 'active').sort((a, b) => siteName(a.site_id).localeCompare(siteName(b.site_id)) || byName(a, b))
   const revoked = all.filter((d) => d.status === 'revoked').sort(byName)
   const now = Date.now()
 
   return (
     <>
-      <SectionHeader title={t('adm.set.devices')} description={t('adm.dev.intro')} />
+      <SectionHeader title={t('adm.set.devices')} description={t('adm.dev.intro')} actions={<PairTabletButton siteId={siteId} />} />
 
       {isLoading ? (
         <TableSkeleton />
@@ -224,29 +148,9 @@ export function DevicesTab() {
         <div className="space-y-6">
           <EmptyState icon={Tablet} title={t('adm.dev.emptyTitle')} message={t('adm.dev.empty')} />
           <HowTo />
-          <DeviceAccounts />
         </div>
       ) : (
         <div className="space-y-6">
-          {pending.length > 0 && (
-            <section aria-labelledby="pending-devices" className="overflow-hidden rounded-2xl border border-amber-200 bg-amber-50/60 shadow-card">
-              <div className="flex items-start gap-3 border-b border-amber-200/70 px-4 py-3.5 sm:px-5">
-                <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
-                <div className="min-w-0">
-                  <h3 id="pending-devices" className="text-[15px] font-semibold text-amber-950">
-                    {t('adm.dev.pendingTitle', { n: pending.length })}
-                  </h3>
-                  <p className="text-sm text-amber-900/80">{t('adm.dev.pendingHint')}</p>
-                </div>
-              </div>
-              <ul className="divide-y divide-amber-200/60 bg-surface/60">
-                {pending.map((d) => (
-                  <PendingRow key={d.id} device={d} onReject={() => setRevoking(d)} />
-                ))}
-              </ul>
-            </section>
-          )}
-
           <Card title={t('adm.dev.activeTitle', { n: active.length })} description={t('adm.dev.activeDesc')} flush>
             {active.length === 0 ? (
               <p className="px-5 py-6 text-sm text-gray-500">{t('adm.dev.noActive')}</p>
@@ -298,12 +202,6 @@ export function DevicesTab() {
                           <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="hidden sm:inline">{t('dev.revoke')}</span>
                         </Button>
-                        {can('resetDevice') && (
-                          <Button size="sm" variant="ghost" className="text-amber-700 hover:bg-amber-50 hover:text-amber-800" onClick={() => setResetting(d)} aria-label={`${t('adm.dev.reset')} — ${d.name}`}>
-                            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="hidden sm:inline">{t('adm.dev.reset')}</span>
-                          </Button>
-                        )}
                       </div>
                     </li>
                   )
@@ -328,19 +226,12 @@ export function DevicesTab() {
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('adm.dev.reactivate')}
                     </Button>
-                    {can('resetDevice') && (
-                      <Button size="sm" variant="ghost" className="text-amber-700 hover:bg-amber-50 hover:text-amber-800" onClick={() => setResetting(d)} aria-label={`${t('adm.dev.reset')} — ${d.name}`}>
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('adm.dev.reset')}
-                      </Button>
-                    )}
                   </li>
                 ))}
               </ul>
             </Card>
           )}
 
-          <DeviceAccounts />
           <HowTo />
         </div>
       )}
@@ -350,28 +241,18 @@ export function DevicesTab() {
           device={healthOf}
           siteName={siteName(healthOf.site_id)}
           tz={tz}
-          account={(accounts.data ?? []).find((a) => a.id === healthOf.keycloak_user_id)}
           onClose={() => setHealthOf(null)}
         />
       )}
       {editing && <DeviceModal device={editing} onClose={() => setEditing(null)} />}
       <ConfirmDialog
         open={!!revoking}
-        title={revoking?.status === 'pending' ? t('adm.dev.rejectTitle', { name: revoking?.name ?? '' }) : t('adm.dev.revokeTitle', { name: revoking?.name ?? '' })}
-        message={revoking?.status === 'pending' ? t('adm.dev.rejectBody') : t('adm.dev.revokeBody')}
-        confirmLabel={revoking?.status === 'pending' ? t('adm.dev.reject') : t('dev.revoke')}
+        title={t('adm.dev.revokeTitle', { name: revoking?.name ?? '' })}
+        message={t('adm.dev.revokeBody')}
+        confirmLabel={t('dev.revoke')}
         loading={revoke.isPending}
         onConfirm={() => revoking && revoke.mutate(revoking)}
         onClose={() => setRevoking(null)}
-      />
-      <ConfirmDialog
-        open={!!resetting}
-        title={t('adm.dev.resetTitle', { name: resetting?.name ?? '' })}
-        message={t('adm.dev.resetBody')}
-        confirmLabel={t('adm.dev.reset')}
-        loading={reset.isPending}
-        onConfirm={() => resetting && reset.mutate(resetting)}
-        onClose={() => setResetting(null)}
       />
     </>
   )

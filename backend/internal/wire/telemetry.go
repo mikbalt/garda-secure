@@ -16,7 +16,6 @@ type TelemetryBody struct {
 	LastSync       *time.Time `json:"last_sync,omitempty"`
 	RosterSyncedAt *time.Time `json:"roster_synced_at,omitempty"`
 	ClockOffsetMs  int64      `json:"clock_offset_ms"`
-	PrivateCA      bool       `json:"private_ca"`
 	PinFailures    *int       `json:"pin_failures,omitempty"`
 	DBKeyReset     *bool      `json:"db_key_reset,omitempty"`
 	Errors         []string   `json:"errors"`

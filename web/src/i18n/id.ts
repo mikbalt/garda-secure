@@ -384,7 +384,6 @@ export const id: Dict = {
   'dev.title': 'Tablet',
   'dev.hint': 'Tablet mendaftar sendiri dan menunggu sampai disetujui serta ditugaskan ke lokasi.',
   'dev.lastSeen': 'Terakhir aktif',
-  'dev.approve': 'Setujui',
   'dev.approveTitle': 'Setujui tablet — {name}',
   'dev.revoke': 'Cabut',
   'dev.reassign': 'Ganti lokasi',

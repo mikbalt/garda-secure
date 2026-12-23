@@ -17,8 +17,6 @@ import (
 const (
 	// EventAttendanceReview: a clock-in landed in the review queue (D-007).
 	EventAttendanceReview = "attendance_review"
-	// EventDevicePending: a tablet registered and waits for approval.
-	EventDevicePending = "device_pending"
 	// EventDeviceUnhealthy: a tablet's sync, clock or beacon looks wrong.
 	EventDeviceUnhealthy = "device_unhealthy"
 	// EventPushTest is the test message of POST /push/test.
@@ -55,7 +53,6 @@ var pushEvents = []pushEvent{
 	{EventLateClockIn, map[string]bool{roleAdmin: false, roleSupervisor: false, roleHR: false}},
 	{EventAttendanceReview, map[string]bool{roleAdmin: true, roleSupervisor: true}},
 	{EventDefectOpened, staffOn},
-	{EventDevicePending, map[string]bool{roleAdmin: true}},
 	{EventDeviceUnhealthy, map[string]bool{roleAdmin: true}},
 }
 
@@ -88,7 +85,7 @@ func PushEvents() []string {
 
 // IsPushOnly reports whether an event exists only as a push (no rules).
 func IsPushOnly(event string) bool {
-	return event == EventAttendanceReview || event == EventDevicePending || event == EventDeviceUnhealthy
+	return event == EventAttendanceReview || event == EventDeviceUnhealthy
 }
 
 // AvailablePushEvents lists the push events any of roles may receive.
@@ -163,7 +160,7 @@ func pushURL(event, ref string) string {
 		return "/attendance"
 	case EventAttendanceReview:
 		return "/attendance?tab=review"
-	case EventDevicePending, EventDeviceUnhealthy:
+	case EventDeviceUnhealthy:
 		return "/settings/locations/devices"
 	case EventPushTest:
 		return "/notifications"

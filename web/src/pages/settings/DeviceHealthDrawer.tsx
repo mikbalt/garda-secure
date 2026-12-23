@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { useI18n, type Key } from '../../i18n/context'
 import { formatDateTime } from '../../lib/time'
-import type { Device, DeviceAccount, DeviceHealth } from '../../types'
+import type { Device, DeviceHealth } from '../../types'
 import { CLOCK_SKEW_MS, deviceHealth, formatOffset, type HealthLevel } from './deviceHealth'
 import { relativeTime } from './format'
 
@@ -46,13 +46,11 @@ export function DeviceHealthDrawer({
   device,
   siteName,
   tz,
-  account,
   onClose,
 }: {
   device: Device
   siteName: string
   tz: string
-  account?: DeviceAccount
   onClose: () => void
 }) {
   const { t, lang } = useI18n()
@@ -89,7 +87,6 @@ export function DeviceHealthDrawer({
           <Badge tone={LEVEL_TONE[report.level]} dot>
             {levelLabel[report.level]}
           </Badge>
-          {account && <span className="text-xs text-gray-600">{t('acc.health.account', { username: account.username })}</span>}
         </div>
 
         {report.issues.length > 0 ? (
@@ -144,7 +141,6 @@ export function DeviceHealthDrawer({
             <Row label={t('acc.health.clock')} warn={Math.abs(h.clock_offset_ms ?? 0) > CLOCK_SKEW_MS}>
               {off && off.sign === '' ? t('acc.health.clockExact') : off && t('acc.health.clockValue', { sign: off.sign, m: off.minutes, s: off.seconds })}
             </Row>
-            <Row label={t('acc.health.privateCa')}>{yes(h.private_ca)}</Row>
             {h.pin_failures !== undefined && <Row label={t('acc.health.pinFailures')}>{h.pin_failures}</Row>}
             {h.db_key_reset !== undefined && <Row label={t('acc.health.dbKeyReset')} warn={!!h.db_key_reset}>{yes(h.db_key_reset)}</Row>}
           </dl>

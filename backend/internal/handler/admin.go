@@ -16,7 +16,6 @@ import (
 	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
-	"github.com/securepatrol/backend/internal/wire"
 )
 
 // ── /me ──────────────────────────────────────────────────────────────────────
@@ -464,9 +463,9 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		return err
 	}
 	switch b.Status {
-	case "pending", "active", "revoked":
+	case "active", "revoked": // a tablet is active from its pairing (D-195)
 	default:
-		return service.BadRequest("invalid_status", "status must be pending, active or revoked")
+		return service.BadRequest("invalid_status", "status must be active or revoked")
 	}
 	b.SiteID = nilIfEmpty(b.SiteID)
 	if b.SiteID != nil {
@@ -514,57 +513,13 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		return err
 	}
 	h.Notifier.Wake(ctx, staged)
-	return c.JSON(out)
-}
-
-// resetDevice sets a device back to pending so it can be re-paired.
-// Status, last_seen_at and push_token are cleared. Idempotent.
-func (h *Handler) resetDevice(c *fiber.Ctx) error {
-	d, err := repository.GetDevice(c.Context(), h.DB, c.Params("id"))
-	if err != nil {
-		return err
-	}
-	if !scopeOf(c).AllowsDevice(d) {
-		return repository.ErrNotFound
-	}
-	middleware.SetAuditBefore(c, d)
-	out, err := repository.ResetDevice(c.Context(), h.DB, d.ID)
-	if err != nil {
-		return err
+	if out.Status == "revoked" && d.Status != "revoked" {
+		h.disableDeviceUser(ctx, out)
 	}
 	return c.JSON(out)
 }
 
 // ── Tablet bootstrap ─────────────────────────────────────────────────────────
-
-func (h *Handler) registerDevice(c *fiber.Ctx) error {
-	var b wire.RegisterDeviceBody
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	b.Name = strings.TrimSpace(b.Name)
-	if b.Name == "" || len(b.Name) > 100 {
-		return service.BadRequest("invalid_name", "name is required (max 100 characters)")
-	}
-	p := middleware.GetPrincipal(c)
-	var d *model.Device
-	err := h.writeWithEvents(c, func(tx pgx.Tx) ([]notification.Event, error) {
-		var created bool
-		var err error
-		if d, created, err = repository.RegisterDeviceNew(c.Context(), tx, p.Realm, p.Subject, b.Name); err != nil || !created {
-			return nil, err
-		}
-		// A new tablet waits for approval: tell the realm's admins (push).
-		return []notification.Event{{
-			Type: notification.EventDevicePending, Realm: p.Realm, RefID: d.ID,
-			DedupeKey: "device_pending:" + d.ID, Params: map[string]string{"device": d.Name},
-		}}, nil
-	})
-	if err != nil {
-		return err
-	}
-	return c.JSON(d)
-}
 
 func (h *Handler) deviceMe(c *fiber.Ctx) error {
 	d := middleware.GetDevice(c)

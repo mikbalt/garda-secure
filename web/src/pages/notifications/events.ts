@@ -7,7 +7,6 @@ import {
   HeartPulse,
   ShieldAlert,
   Siren,
-  TabletSmartphone,
   TimerOff,
   UserX,
   Wrench,
@@ -27,7 +26,7 @@ export const PUSH_GROUPS: PushGroup[] = [
   { key: 'sos', label: 'push.group.sos', events: ['sos', 'sos_unacknowledged', 'incident_high', 'incident_filed'] },
   { key: 'patrol', label: 'push.group.patrol', events: ['patrol_not_started', 'sla_missed'] },
   { key: 'attendance', label: 'push.group.attendance', events: ['absent', 'late_clock_in', 'attendance_review'] },
-  { key: 'ops', label: 'push.group.ops', events: ['defect_opened', 'device_pending', 'device_unhealthy'] },
+  { key: 'ops', label: 'push.group.ops', events: ['defect_opened', 'device_unhealthy'] },
 ]
 
 export const PUSH_EVENT_ICON: Record<string, { icon: LucideIcon; tone: TintTone }> = {
@@ -41,7 +40,6 @@ export const PUSH_EVENT_ICON: Record<string, { icon: LucideIcon; tone: TintTone 
   late_clock_in: { icon: Clock4, tone: 'amber' },
   attendance_review: { icon: ClipboardCheck, tone: 'blue' },
   defect_opened: { icon: Wrench, tone: 'amber' },
-  device_pending: { icon: TabletSmartphone, tone: 'blue' },
   device_unhealthy: { icon: HeartPulse, tone: 'orange' },
 }
 

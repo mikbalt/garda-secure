@@ -32,12 +32,10 @@ func (r roster) place(token, guard string, sites ...string) resp {
 	return r.do("PUT", "/api/v1/guards/"+guard+"/sites", token, "", map[string]any{"site_ids": sites})
 }
 
-// tablet registers a tablet and puts it on a site.
+// tablet pairs a tablet on a site.
 func (r roster) tablet(name, site string) string {
-	tok := r.token(realm2, name, "securepatrol-tablet", "device")
-	id := r.expect(r.do("POST", "/api/v1/device/register", tok, "", map[string]any{"name": name}), 200, "register").str("id")
-	r.expect(r.do("PUT", "/api/v1/devices/"+id, r.admin, "", map[string]any{"status": "active", "site_id": site}), 200, "approve")
-	return tok
+	r.tabletOn(realm2, name, name, site)
+	return r.token(realm2, name, "securepatrol-tablet", "device")
 }
 
 func (r roster) onRoster(tablet, guard string) bool {
@@ -338,8 +336,7 @@ func TestPlacementAcrossRealms(t *testing.T) {
 	e.expect(r.save(other, g, away), 403, "only the home side edits")
 
 	tablet := e.token(realm4, "xr-tab", "securepatrol-tablet", "device")
-	id := e.expect(r.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "xr"}), 200, "register").str("id")
-	e.expect(r.do("PUT", "/api/v1/devices/"+id, other, "", map[string]any{"status": "active", "site_id": away}), 200, "approve")
+	e.tabletOn(realm4, "xr-tab", "xr", away)
 	if !r.onRoster(tablet, g) {
 		t.Fatal("the other realm's tablet does not list the placed guard")
 	}

@@ -33,7 +33,7 @@ var unscopedRoutes = map[string][]string{
 	"own-data": {
 		"GET /api/v1/me",
 		"POST /api/v1/sites", // the caller's realm; a vendor admin: the named client's (vendor_staff_test.go)
-		"POST /api/v1/device/register", "GET /api/v1/device/me", "GET /api/v1/device/roster",
+		"GET /api/v1/device/me", "GET /api/v1/device/roster",
 		"GET /api/v1/device/routes", "GET /api/v1/device/shifts", "GET /api/v1/device/status",
 		"GET /api/v1/device/sos", "POST /api/v1/device/telemetry",
 		"PUT /api/v1/device/push-token", "DELETE /api/v1/device/push-token",
@@ -47,8 +47,10 @@ var unscopedRoutes = map[string][]string{
 		"PUT /api/v1/push/preferences", "POST /api/v1/push/test",
 		"GET /api/v1/users", "POST /api/v1/users", "GET /api/v1/users/:id", "PUT /api/v1/users/:id",
 		"POST /api/v1/users/:id/reset-password", "POST /api/v1/users/:id/reset-otp",
-		"POST /api/v1/users/:id/logout", "GET /api/v1/device-accounts", "POST /api/v1/device-accounts",
-		"PUT /api/v1/device-accounts/:id", "POST /api/v1/device-accounts/:id/reset-password",
+		"POST /api/v1/users/:id/logout",
+		// A pair token answers its issuer only, others get 404 (pairing_test.go).
+		"GET /api/v1/pair-tokens/:id", "POST /api/v1/pair-tokens/:id/approve",
+		"POST /api/v1/pair-tokens/:id/deny", "DELETE /api/v1/pair-tokens/:id",
 	},
 	// Unrestricted admin of the vendor realm only (clients_test.go).
 	"vendor": {
@@ -75,7 +77,8 @@ var unscopedRoutes = map[string][]string{
 		"GET /api/v1/audit/anchor/:site/:date",
 	},
 	// No tenant data without a ticket from the scoped POST /ws/ticket.
-	"public": {"GET /api/v1/ws/patrol"},
+	// A pair code binds one tablet to the token's site, after its issuer's Setujui (D-194).
+	"public": {"GET /api/v1/ws/patrol", "POST /api/v1/pair/redeem"},
 }
 
 type tenant struct {
@@ -169,6 +172,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 
 		{route: "PUT /api/v1/sites/:id", path: "/sites/{site}", body: map[string]any{"name": "{mark} site"}},
 		{route: "POST /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans", own: 201},
+		{route: "POST /api/v1/pair-tokens", path: "/pair-tokens", body: map[string]any{"scope": "site", "site_id": "{site}"}, own: 201, has: "-"},
 		{route: "POST /api/v1/guards", path: "/guards", body: map[string]any{"name": "{mark} G3", "site_id": "{site}"}, own: 201},
 		{route: "PUT /api/v1/guards/:id", path: "/guards/{guard2}", body: map[string]any{"name": "{mark} G2", "site_id": "{site}"}},
 		{route: "PUT /api/v1/guards/:id/sites", path: "/guards/{guard2}/sites", body: map[string]any{"site_ids": []string{}}, has: "{guard2}"},
@@ -200,7 +204,6 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "PATCH /api/v1/sites/:id/deactivate", path: "/sites/{site}/deactivate", own: 409, has: "-"},
 		{route: "PATCH /api/v1/sites/:id/activate", path: "/sites/{site}/activate"},
 		{route: "PUT /api/v1/devices/:id", path: "/devices/{device}", body: map[string]any{"status": "active", "site_id": "{site}"}},
-		{route: "POST /api/v1/devices/:id/reset", path: "/devices/{device}/reset"},
 	}
 }
 
@@ -494,11 +497,10 @@ func TestRouteMatrix(t *testing.T) {
 				}
 			}
 
-			// A tablet waiting for a site is listed in its own realm only, also
-			// for a limited admin, who has to be able to approve it.
+			// A tablet without a site (its site was deleted) is listed in its own
+			// realm only, also for a limited admin, who has to be able to place it.
 			for realm, name := range map[string]string{realm3: "mx-free-own-" + suffix, realm4: "mx-free-oth-" + suffix} {
-				tablet := e.token(realm, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-				e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": name}), 200, "register "+name)
+				e.tabletOn(realm, "tablet-"+uuid.NewString(), name, "")
 			}
 			devices := e.expect(e.do("GET", "/api/v1/devices", token, "", nil), 200, "devices").raw
 			if !bodyHas(devices, "mx-free-own-"+suffix) || bodyHas(devices, "mx-free-oth-"+suffix) {

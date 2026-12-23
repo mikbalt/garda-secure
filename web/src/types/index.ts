@@ -122,7 +122,7 @@ export interface GuardInput {
   site_ids?: string[]
 }
 
-export type DeviceStatus = 'pending' | 'active' | 'revoked'
+export type DeviceStatus = 'active' | 'revoked'
 
 // ── Schedules ────────────────────────────────────────────────────────────────
 

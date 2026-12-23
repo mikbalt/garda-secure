@@ -144,8 +144,7 @@ class _GateState extends State<_Gate> {
       duration: const Duration(milliseconds: 220),
       child: switch (phase) {
         Phase.booting => const _Splash(),
-        Phase.setup => const ServerSetupScreen(),
-        Phase.login => const DeviceLoginScreen(),
+        Phase.setup || Phase.login => const PairScreen(),
         Phase.pending || Phase.revoked => const PendingScreen(),
         Phase.locked => const PinScreen(),
         Phase.unlocked => const HomeScreen(),

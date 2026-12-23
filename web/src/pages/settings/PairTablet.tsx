@@ -1,0 +1,138 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2, QrCode, XCircle } from 'lucide-react'
+import { devices, pairTokens, type IssuedPairToken, type PairState } from '../../api/resources/devices'
+import { Button } from '../../components/ui/Button'
+import { FormError } from '../../components/ui/Form'
+import { Modal } from '../../components/ui/Modal'
+import { Notice } from '../../components/ui/States'
+import { useI18n } from '../../i18n/context'
+import { errorText } from '../../i18n/errors'
+import { useNow } from '../patrol/format'
+import { QrImage } from '../patrol/QrSheet'
+
+const DEAD: PairState[] = ['expired', 'cancelled', 'approval_expired', 'denied']
+
+/** mm:ss until `iso`, never negative. */
+function left(iso: string | undefined, now: number): string {
+  const s = Math.max(0, Math.ceil(((iso ? Date.parse(iso) : now) - now) / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/**
+ * Pair a tablet by QR (D-195): the QR and the typed code with a 10-minute
+ * countdown; once a tablet scans, its name with Setujui / Tolak and a
+ * 5-minute countdown; after Setujui, "Terpasang".
+ */
+function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+  const { t, lang } = useI18n()
+  const qc = useQueryClient()
+  const now = useNow()
+  const [token, setToken] = useState<IssuedPairToken | null>(null)
+  const issue = useMutation({ mutationFn: () => pairTokens.issue(siteId), onSuccess: setToken })
+  const started = useRef(false)
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    issue.mutate()
+  }, [issue])
+
+  const status = useQuery({
+    queryKey: pairTokens.key(token?.id ?? ''),
+    queryFn: () => pairTokens.get(token!.id),
+    enabled: !!token,
+    refetchInterval: (q) => (q.state.data && (q.state.data.state === 'approved' || DEAD.includes(q.state.data.state)) ? false : 2000),
+  })
+  const state: PairState = status.data?.state ?? 'open'
+  const decide = useMutation({
+    mutationFn: (approve: boolean) => (approve ? pairTokens.approve(token!.id) : pairTokens.deny(token!.id)),
+    onSuccess: (s) => {
+      qc.setQueryData(pairTokens.key(s.id), s)
+      if (s.state === 'approved') qc.invalidateQueries({ queryKey: devices.key })
+    },
+  })
+
+  const close = () => {
+    // An open QR dies with the modal; a scanned one is decided with Tolak.
+    if (token && state === 'open') pairTokens.cancel(token.id).catch(() => undefined)
+    qc.invalidateQueries({ queryKey: devices.key })
+    onClose()
+  }
+  const renew = () => {
+    setToken(null)
+    decide.reset()
+    issue.mutate()
+  }
+
+  const footer =
+    state === 'scanned' ? (
+      <>
+        <Button variant="secondary" onClick={() => decide.mutate(false)} disabled={decide.isPending}>
+          <XCircle className="h-4 w-4" aria-hidden="true" />
+          {t('pair.deny')}
+        </Button>
+        <Button onClick={() => decide.mutate(true)} loading={decide.isPending && decide.variables === true}>
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          {t('pair.approve')}
+        </Button>
+      </>
+    ) : state === 'approved' ? (
+      <Button onClick={close}>{t('pair.done')}</Button>
+    ) : (
+      <>
+        <Button variant="secondary" onClick={close}>
+          {t('common.close')}
+        </Button>
+        {DEAD.includes(state) && <Button onClick={renew}>{t('pair.renew')}</Button>}
+      </>
+    )
+
+  return (
+    <Modal open onClose={close} title={t('pair.title')} footer={footer}>
+      <div className="space-y-4">
+        <FormError message={issue.error ? errorText(issue.error, lang) : decide.error ? errorText(decide.error, lang) : null} />
+        {state === 'open' && token && (
+          <div className="flex flex-col items-center gap-3 text-center">
+            <QrImage value={token.url} size={240} alt={t('pair.qrAlt')} />
+            <p className="font-mono text-2xl font-semibold tracking-widest text-gray-900">{token.code}</p>
+            <p className="break-all font-mono text-xs text-gray-500">{token.url}</p>
+            <p className="text-sm text-gray-600">{t('pair.howTo')}</p>
+            <p role="timer" className="text-sm font-medium text-gray-900">
+              {t('pair.expiresIn', { time: left(token.expires_at, now) })}
+            </p>
+          </div>
+        )}
+        {state === 'scanned' && (
+          <div className="space-y-2" role="status">
+            <p className="text-base font-semibold text-gray-900">{t('pair.scanned', { device: status.data?.device_label ?? '' })}</p>
+            <p className="text-sm text-gray-600">{t('pair.scannedHint')}</p>
+            <p role="timer" className="text-sm font-medium text-gray-900">
+              {t('pair.decideIn', { time: left(status.data?.approval_expires_at, now) })}
+            </p>
+          </div>
+        )}
+        {state === 'approved' && (
+          <Notice>
+            <strong>{t('pair.paired')}</strong> {t('pair.pairedHint', { device: status.data?.device_label ?? '' })}
+          </Notice>
+        )}
+        {DEAD.includes(state) && <Notice tone="warn">{t(`pair.dead.${state}` as 'pair.dead.expired')}</Notice>}
+      </div>
+    </Modal>
+  )
+}
+
+/** "Pasangkan tablet baru" for one site. */
+export function PairTabletButton({ siteId, variant = 'primary' }: { siteId: string; variant?: 'primary' | 'secondary' }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant={variant} onClick={() => setOpen(true)} disabled={!siteId}>
+        <QrCode className="h-4 w-4" aria-hidden="true" />
+        {t('pair.button')}
+      </Button>
+      {open && <PairTabletModal siteId={siteId} onClose={() => setOpen(false)} />}
+    </>
+  )
+}

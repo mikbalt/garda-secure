@@ -17,16 +17,10 @@ const securityStringsId = <String, String>{
 
   // supervisor approval (MOB-2)
   'gate.title': 'Persetujuan supervisor',
-  'gate.subtitle': 'Tindakan ini perlu PIN supervisor atau kata sandi akun tablet.',
+  'gate.subtitle': 'Tindakan ini perlu PIN supervisor.',
   'gate.pickSupervisor': 'Pilih supervisor',
-  'gate.noSupervisor': 'Tidak ada supervisor dengan PIN di tablet ini. Gunakan kata sandi akun tablet.',
-  'gate.usePassword': 'Pakai kata sandi akun tablet',
-  'gate.useSupervisor': 'Pakai PIN supervisor',
-  'gate.username': 'Nama pengguna akun tablet',
-  'gate.password': 'Kata sandi',
+  'gate.noSupervisor': 'Tidak ada supervisor dengan PIN di tablet ini. Minta admin mengatur PIN supervisor di web.',
   'gate.confirm': 'Konfirmasi',
-  'gate.wrong': 'PIN atau kata sandi salah.',
-  'gate.offline': 'Server tidak dapat dihubungi. Gunakan PIN supervisor.',
 
   // device (MOB-2, MOB-7)
   'dev.signOutBlocked': 'Masih ada {n} data belum terkirim. Keluar baru bisa setelah semuanya terkirim, atau supervisor menghapusnya dari antrean.',
@@ -34,9 +28,6 @@ const securityStringsId = <String, String>{
   'dev.openOutbox': 'Buka antrean kirim',
   'dev.version': 'Versi aplikasi',
   'dev.clockOffset': 'Selisih jam server',
-  'dev.secureLink': 'Koneksi',
-  'dev.privateCa': 'HTTPS (CA privat terpasang)',
-  'dev.systemCa': 'HTTPS (CA sistem)',
 
   // outbox (MOB-5)
   'sync.attention': '{n} data perlu perhatian',
@@ -53,7 +44,6 @@ const securityStringsId = <String, String>{
   'pat.overdueSince': 'Terlambat sejak {time}',
 
   // setup (MOB-8)
-  'setup.httpsRequired': 'Alamat server harus memakai https://',
   'login.insecure': 'Koneksi tanpa enkripsi (http) tidak diizinkan. Gunakan alamat https://',
 
   // server error codes
@@ -90,7 +80,6 @@ const securityStringsId = <String, String>{
   'err.guard_unknown': 'Satpam tidak dikenal server.',
   'err.guard_required': 'Satpam tidak diketahui.',
   'err.guard_token_invalid': 'Verifikasi PIN tidak berlaku lagi.',
-  'err.device_pending': 'Tablet belum disetujui admin.',
   'err.device_revoked': 'Akses tablet dicabut admin.',
   'err.device_inactive': 'Tablet belum ditautkan ke lokasi.',
   'err.device_unregistered': 'Tablet belum terdaftar di server.',
@@ -119,25 +108,16 @@ const securityStringsEn = <String, String>{
   'sec.sosNoGuard': 'Choose your name first, then hold SOS.',
 
   'gate.title': 'Supervisor approval',
-  'gate.subtitle': 'This needs a supervisor PIN or the tablet account password.',
+  'gate.subtitle': 'This needs a supervisor PIN.',
   'gate.pickSupervisor': 'Choose a supervisor',
-  'gate.noSupervisor': 'No supervisor with a PIN on this tablet. Use the tablet account password.',
-  'gate.usePassword': 'Use the tablet account password',
-  'gate.useSupervisor': 'Use a supervisor PIN',
-  'gate.username': 'Tablet account username',
-  'gate.password': 'Password',
+  'gate.noSupervisor': 'No supervisor with a PIN on this tablet. Ask the administrator to set a supervisor PIN on the web.',
   'gate.confirm': 'Confirm',
-  'gate.wrong': 'Wrong PIN or password.',
-  'gate.offline': 'The server cannot be reached. Use a supervisor PIN.',
 
   'dev.signOutBlocked': '{n} items are not sent yet. Sign out is possible once all are sent, or a supervisor removes them from the outbox.',
   'dev.serverBlocked': 'The server cannot be changed while items are waiting to be sent.',
   'dev.openOutbox': 'Open outbox',
   'dev.version': 'App version',
   'dev.clockOffset': 'Server clock offset',
-  'dev.secureLink': 'Connection',
-  'dev.privateCa': 'HTTPS (private CA bundled)',
-  'dev.systemCa': 'HTTPS (system CAs)',
 
   'sync.attention': 'Items that need attention: {n}',
   'sync.attentionSub': 'The server rejected these items. Tap to see why.',
@@ -151,7 +131,6 @@ const securityStringsEn = <String, String>{
   'pat.dueAt': 'Due {time}',
   'pat.overdueSince': 'Overdue since {time}',
 
-  'setup.httpsRequired': 'The server address must use https://',
   'login.insecure': 'Unencrypted connections (http) are not allowed. Use an https:// address.',
 
   'err.network': 'No connection to the server.',
@@ -187,7 +166,6 @@ const securityStringsEn = <String, String>{
   'err.guard_unknown': 'The guard is unknown to the server.',
   'err.guard_required': 'The guard is unknown.',
   'err.guard_token_invalid': 'The PIN verification is no longer valid.',
-  'err.device_pending': 'The tablet is not approved yet.',
   'err.device_revoked': 'The tablet\'s access was revoked.',
   'err.device_inactive': 'The tablet is not linked to a site.',
   'err.device_unregistered': 'The tablet is not registered on the server.',

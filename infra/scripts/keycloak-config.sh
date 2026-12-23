@@ -210,7 +210,7 @@ configure_admin_client() { # realm — confidential client for the API's user ma
   { [ -f "$SECRETS_FILE" ] && grep -v "^$r=" "$SECRETS_FILE" || true; printf '%s=%s\n' "$r" "$secret"; } > "$tmp"
   # Overwrite in place (same inode): the API container bind-mounts this single
   # file, and a rename would leave it reading the old (empty) copy until the
-  # container is recreated (fresh install: every /users and /device-accounts
+  # container is recreated (fresh install: every /users and tablet-pairing
   # call answered 503 kc_unavailable after the first `make up`).
   chmod 644 "$tmp" && cat "$tmp" > "$SECRETS_FILE" && rm -f "$tmp"
   info "  $ADMIN_CLIENT: service account roles set, secret stored in secrets/keycloak-admin-clients"

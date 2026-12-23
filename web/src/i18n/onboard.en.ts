@@ -45,8 +45,8 @@ export const onboardEn = {
   'onb.guard.setPin': 'Set PIN',
 
   'onb.tablet.title': 'Guard post tablet',
-  'onb.tablet.body': 'Create a tablet account, sign in on the tablet with it, then approve the tablet here. This page checks for it every few seconds.',
-  'onb.tablet.waiting': 'No tablet is waiting for approval yet.',
+  'onb.tablet.body': 'Click "Pair a new tablet", scan its QR with the GARDA app on the tablet, then click Approve.',
+  'onb.tablet.waiting': 'No tablet at this location yet.',
   'onb.tablet.ready': 'Approved for this location: {names}',
 
   'onb.qr.title': 'Print the QR codes',

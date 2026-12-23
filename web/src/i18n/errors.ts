@@ -94,9 +94,17 @@ export const ERROR_CODES: Record<string, Pair> = {
   not_your_record: { en: 'This record belongs to someone else.', id: 'Data ini milik orang lain.' },
   // ── users & tablet accounts (F1, D-041) ─────────────────────────────────
   ...USER_ERROR_CODES,
+  // ── pair a tablet by QR (D-194, D-195) ──────────────────────────────────
+  invalid_scope: { en: 'This kind of pairing is not available.', id: 'Jenis pemasangan ini tidak tersedia.' },
+  pair_code_invalid: { en: 'Unknown pairing code.', id: 'Kode pemasangan tidak dikenal.' },
+  pair_code_expired: { en: 'The pairing QR has expired. Make a new one.', id: 'QR pemasangan sudah kedaluwarsa. Buat QR baru.' },
+  pair_code_used: { en: 'This pairing QR was already used.', id: 'QR pemasangan ini sudah dipakai.' },
+  pair_denied: { en: 'The pairing was rejected.', id: 'Pemasangan ditolak.' },
+  pair_approval_expired: { en: 'No approval within 5 minutes. Make a new QR.', id: 'Tidak disetujui dalam 5 menit. Buat QR baru.' },
+  pair_not_scanned: { en: 'No tablet has scanned the QR yet.', id: 'Belum ada tablet yang memindai QR.' },
+  pair_decided: { en: 'This pairing was already approved or rejected.', id: 'Pemasangan ini sudah disetujui atau ditolak.' },
   // ── sites ────────────────────────────────────────────────────────────────
   name_required: { en: 'A name is required.', id: 'Nama wajib diisi.' },
-  invalid_name: { en: 'The name is not valid.', id: 'Nama tidak valid.' },
   invalid_timezone: { en: 'Unknown time zone.', id: 'Zona waktu tidak dikenal.' },
   invalid_config: { en: 'One of the site settings is out of range.', id: 'Salah satu pengaturan lokasi di luar batas.' },
   site_id_required: { en: 'Choose a site.', id: 'Pilih lokasi.' },
@@ -125,7 +133,6 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_pin: { en: 'PIN must be 4–6 digits.', id: 'PIN harus 4–6 angka.' },
   device_inactive: { en: 'This tablet is not active.', id: 'Tablet ini tidak aktif.' },
   device_unregistered: { en: 'This tablet is not registered.', id: 'Tablet ini belum terdaftar.' },
-  device_pending: { en: 'This tablet is waiting for approval.', id: 'Tablet ini menunggu persetujuan.' },
   device_revoked: { en: 'Access for this tablet was revoked.', id: 'Akses tablet ini sudah dicabut.' },
   guard_unknown: { en: 'Unknown guard.', id: 'Satpam tidak dikenal.' },
   guard_not_allowed: { en: 'This guard may not use this tablet.', id: 'Satpam ini tidak boleh memakai tablet ini.' },

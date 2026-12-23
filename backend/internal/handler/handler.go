@@ -81,7 +81,6 @@ func (h *Handler) Register(api fiber.Router) {
 	// Fiber group middleware matches by plain prefix, so "/device" would
 	// also catch "/devices".
 	dev := api.Group("/device")
-	dev.Post("/register", isDevice, h.registerDevice)
 	dev.Get("/me", isDevice, h.deviceMe)
 	dev.Get("/roster", device, h.deviceRoster)
 	dev.Get("/routes", device, h.deviceRoutes)
@@ -136,10 +135,17 @@ func (h *Handler) Register(api fiber.Router) {
 	guards.Put("/:id/sites", web(rolesAdmin...), h.putGuardSites)
 	guards.Put("/:id/pin", web(rolesAdmin...), h.setGuardPin)
 
+	// Pair a tablet by QR (D-194, D-195): the issuer's side. POST /pair/redeem
+	// is public and mounted before the JWT chain (Mount).
+	api.Post("/pair-tokens", web(rolesOps...), h.issuePairToken)
+	api.Get("/pair-tokens/:id", web(rolesOps...), h.getPairToken)
+	api.Post("/pair-tokens/:id/approve", web(rolesOps...), h.approvePairToken)
+	api.Post("/pair-tokens/:id/deny", web(rolesOps...), h.denyPairToken)
+	api.Delete("/pair-tokens/:id", web(rolesOps...), h.cancelPairToken)
+
 	devices := api.Group("/devices", web(rolesAdmin...))
 	devices.Get("/", h.listDevices)
 	devices.Put("/:id", h.updateDevice)
-	devices.Post("/:id/reset", h.resetDevice)
 
 	tpl := api.Group("/shift-templates")
 	tpl.Get("/", web(rolesStaff...), h.listTemplates)
@@ -297,7 +303,7 @@ func (h *Handler) Register(api fiber.Router) {
 	pu.Put("/preferences", anyWeb, h.putPushPreferences)
 	pu.Post("/test", anyWeb, h.testPush)
 
-	// User and tablet-account management via Keycloak (F1), caller's realm.
+	// User management via Keycloak (F1), caller's realm.
 	api.Get("/users", admin, h.listUsers)
 	api.Post("/users", admin, h.createUser)
 	api.Get("/users/:id", admin, h.getUser)
@@ -305,10 +311,6 @@ func (h *Handler) Register(api fiber.Router) {
 	api.Post("/users/:id/reset-password", admin, h.resetUserPassword)
 	api.Post("/users/:id/reset-otp", admin, h.resetUserOTP)
 	api.Post("/users/:id/logout", admin, h.logoutUser)
-	api.Get("/device-accounts", admin, h.listDeviceAccounts)
-	api.Post("/device-accounts", admin, h.createDeviceAccount)
-	api.Put("/device-accounts/:id", admin, h.updateDeviceAccount)
-	api.Post("/device-accounts/:id/reset-password", admin, h.resetDevicePassword)
 }
 
 // ── Error handling ───────────────────────────────────────────────────────────

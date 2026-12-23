@@ -30,8 +30,7 @@ func TestTabletWriteRetriesLandTheSameRow(t *testing.T) {
 		"name": "Retry", "site_id": siteID, "role": "guard",
 	}), 201, "guard").str("id")
 	tablet := e.token(realm1, "device-retry", "securepatrol-tablet", "device")
-	dev := e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "Retry"}), 200, "register").str("id")
-	e.expect(e.do("PUT", "/api/v1/devices/"+dev, admin, "", map[string]any{"status": "active", "site_id": siteID}), 200, "approve")
+	e.tabletOn(realm1, "device-retry", "Retry", siteID)
 	now := time.Now().UTC()
 	e.expect(e.do("POST", "/api/v1/shifts", admin, "", map[string]any{
 		"site_id": siteID, "guard_id": guard, "start_time": rfc(now.Add(-2 * time.Minute)), "end_time": rfc(now.Add(8 * time.Hour)),
