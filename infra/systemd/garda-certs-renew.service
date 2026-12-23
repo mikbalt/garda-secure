@@ -1,10 +1,10 @@
-# GARDA leaf-certificate renewal (TAQ-10 PR 3, D-130). Oneshot driven by the
-# paired .timer unit: checks the live leaf's expiry and, if <30 days remain,
-# rotates it via the hardened infra/scripts/certs.sh (D-129: cp -> prev/,
-# atomic mv) and reloads nginx. Fail-closed: a failed rotation aborts before
-# reload, so nginx keeps serving the previous leaf.
+# GARDA certificate renewal (D-130, D-197). Oneshot driven by the paired
+# .timer unit: `acme.sh renew` asks certbot to renew the Let's Encrypt
+# certificate through nginx's webroot when <30 days remain (a no-op otherwise),
+# installs the new chain only after the preflight checks pass and reloads
+# nginx. Fail-closed: a failed renewal leaves the current certificate serving.
 [Unit]
-Description=GARDA leaf certificate renewal
+Description=GARDA Let's Encrypt certificate renewal
 Documentation=https://github.com/mikbalt/garda-secure
 After=docker.service
 Requires=docker.service
@@ -12,7 +12,7 @@ Requires=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/securepatrol
-ExecStart=/bin/sh /opt/securepatrol/infra/scripts/certs-renew-if-due.sh
+ExecStart=/bin/sh /opt/securepatrol/infra/scripts/acme.sh renew
 
 [Install]
 WantedBy=multi-user.target

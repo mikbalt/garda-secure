@@ -311,10 +311,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Fires when:** a probed certificate expires in less than 21 days.
 * **Means:** renewal is due. Tablets reject expired certificates.
 * **Check first:** `sudo systemctl status garda-certs-renew.timer`. When the
-  timer is healthy it renews inside this window; `make certs-renew` forces it.
-  See [*Rotate the leaf*](ops/certificates.md#rotate-the-leaf-automatic-and-manual)
-  and, for a Let's Encrypt certificate,
-  [*Public certificate*](ops/certificates.md#public-certificate-lets-encrypt--production-tls).
+  timer is healthy it renews inside this window; `sudo make acme-renew` renews now.
+  See [*Public certificate*](ops/certificates.md#public-certificate-lets-encrypt--production-tls).
 * **Acknowledge:** silence until the timer's next run if it is healthy.
 * **Resolved when:** the probe reports more than 21 days left.
 
@@ -324,10 +322,10 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Fires when:** a probed certificate expires in less than 7 days.
 * **Means:** automatic renewal has failed for two weeks. Once the certificate
   expires, tablets stop syncing.
-* **Check first:** renew now: `make certs-renew` (or the Let's Encrypt steps), then
-  find out why the timer failed (`sudo systemctl status garda-certs-renew.timer`).
-  If nginx fails after renewal, `make certs-restore-previous`; full lock-out:
-  [*Recover a locked-out box*](ops/certificates.md#recover-a-locked-out-box).
+* **Check first:** renew now: `sudo make acme-renew`, then find out why the timer
+  failed (`sudo journalctl -u garda-certs-renew.service`; usually port 80 closed or
+  the DNS record changed). Still broken:
+  [*Recover a broken certificate*](ops/certificates.md#recover-a-broken-certificate).
 * **Acknowledge:** do not leave it silenced; renew.
 * **Resolved when:** the probe reports more than 7 days left (and
   `CertificateExpiresSoon` clears at 21).

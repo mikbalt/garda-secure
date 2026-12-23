@@ -191,7 +191,7 @@ services:
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
     volumes:
       - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
-      # Probes verify the server certificate against the private CA (ca.pem).
+      # Probes verify the server certificate against ca.pem (the Let's Encrypt root).
       - ./nginx/certs:/etc/blackbox/certs:ro
     # Reach SERVER_HOST via the Docker host, independent of LAN DNS.
     extra_hosts:

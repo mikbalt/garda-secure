@@ -57,12 +57,16 @@ services:
     <<: *hardening
     logging: *logging
     # The password goes into a 0600 config file instead of the command line
-    # (argv is visible to every user on the host via ps).
+    # (argv is visible to every user on the host via ps). A restarted container
+    # still has the redis-owned file from the last start, and the kernel's
+    # fs.protected_regular refuses root an O_CREAT on it in sticky /tmp, so
+    # remove it first.
     command:
       - sh
       - -c
       - >-
         umask 077 &&
+        rm -f /tmp/redis.conf &&
         printf 'requirepass %s\nappendonly yes\n' "$$REDIS_PASSWORD" > /tmp/redis.conf &&
         chown redis:redis /tmp/redis.conf &&
         exec docker-entrypoint.sh redis-server /tmp/redis.conf

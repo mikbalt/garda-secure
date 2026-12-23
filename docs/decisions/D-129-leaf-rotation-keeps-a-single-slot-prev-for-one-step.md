@@ -1,8 +1,8 @@
 ---
-status: Accepted
+status: Superseded
 date: 2026-12-11
 supersedes: []
-superseded_by: []
+superseded_by: [D-198]
 amends: []
 amended_by: []
 ---

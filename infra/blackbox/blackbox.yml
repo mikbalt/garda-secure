@@ -1,6 +1,6 @@
 # Blackbox exporter modules (probes defined in prometheus.yml.tmpl).
-# Certificates are verified against nginx/certs/ca.pem: the private CA from
-# `make certs`, or — with a public/ACME certificate — its issuing root.
+# Certificates are verified against nginx/certs/ca.pem: the Let's Encrypt root
+# (ISRG Root X1) that scripts/acme.sh installs (dev stacks: make dev-certs).
 modules:
   https_2xx:
     prober: http

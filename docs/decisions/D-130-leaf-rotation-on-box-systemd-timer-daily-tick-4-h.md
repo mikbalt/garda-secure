@@ -4,7 +4,7 @@ date: 2026-12-11
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-198]
 ---
 # D-130 - Leaf rotation on-box systemd timer: daily tick + 4 h randomised delay, renews when <30 days remain, delegates to the D-129 prev/-slot rotation ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10))
 - Status: accepted 2026-12-11.

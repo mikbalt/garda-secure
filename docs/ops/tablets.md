@@ -2,9 +2,7 @@
 
 1. In the site's realm create a user like `tablet-gudang-a-1`, set a strong password,
    assign realm role **`device`** (nothing else).
-2. Install the app (APK from the CI release, signed with the release key; with a
-   private CA it must be a build that bundles `securepatrol-ca.crt`, see *Kiosk/MDM*
-   below), then log in once with that account; it registers itself and shows
+2. Install the app (APK from the CI release, signed with the release key), then log in once with that account; it registers itself and shows
    "waiting for approval". The server address must be `https://`.
 3. Web app → *Settings → Devices*: approve the tablet and pick its site.
 4. Web app → *Guards*: make sure each guard is assigned to the site and has a PIN.
@@ -107,12 +105,9 @@ Knox Manage, Scalefusion, Hexnode, ManageEngine MDM. Steps:
    configurations (yet). Build the APK with the installation's defaults instead —
    `flutter build apk --release --dart-define=SP_SERVER=https://patrol.example.co.id
    --dart-define=SP_REALM=securepatrol-client1` (the first-run screen then only
-   needs *Continue*). One build per installation is normal anyway because of the CA.
-6. **Private CA:** copy `infra/nginx/certs/securepatrol-ca.crt` to
-   `mobile/assets/certs/securepatrol-ca.crt` before the build (git-ignored; in CI
-   write it from a secret). The app's HTTPS (Dart) ignores CAs installed in Android
-   settings, and release builds trust only system CAs at the Android level. Without
-   the file only public certificates (e.g. Let's Encrypt) work.
+   needs *Continue*).
+6. **Certificate:** the server has a Let's Encrypt certificate (D-197), which the app
+   trusts through the system CAs; nothing is installed on the tablet.
 7. **Time:** enable automatic date/time and time zone by policy.
 
 **No EMM (small sites): screen pinning fallback.** *Settings → Security → App
