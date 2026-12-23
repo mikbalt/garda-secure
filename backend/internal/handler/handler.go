@@ -217,33 +217,11 @@ func (h *Handler) Register(api fiber.Router) {
 	rep.Get("/patrol-compliance", web(rolesOpsCli...), h.reportPatrolCompliance)
 	rep.Get("/scorecard", web(rolesWeb...), h.reportScorecard)
 	rep.Put("/scorecard/targets", web(rolesAdmin...), h.setScorecardTargets)
-	// Payroll monthly is for internal staff; client-readonly sees attendance
-	// only (D-109 hides pay-sensitive data from client users).
-	rep.Get("/payroll/monthly", web(rolesStaff...), h.reportPayrollMonthly)
-	// The same recap as a payroll vendor's file (D-136).
-	rep.Get("/payroll/export", web(rolesStaff...), h.exportPayroll)
-	// Payroll override: admin only; re-seals recap_runs.totals_hash and
-	// chain_appends payroll_close with origin='override' in one tx (D-135).
-	rep.Post("/payroll/override", web(rolesAdmin...), h.overridePayroll)
+	// Hours per shift for the "Rekap jam kerja" CSV; staff only like the
+	// payroll report it replaces (D-190, D-109).
+	rep.Get("/attendance/timesheet", web(rolesStaff...), h.reportTimesheet)
 	// Audit row of a report shared to WhatsApp in the browser (D-138).
 	rep.Post("/share-audit", web(rolesWeb...), h.auditShare)
-
-	// Before the admin-only /payroll group, whose middleware would catch it:
-	// everyone who may export picks a template from this list.
-	api.Get("/payroll/export-templates", web(rolesStaff...), h.listPayrollExportTemplates)
-
-	// Payroll rules (TAQ-33 PR 1, D-133): admin per realm; rules belong to the
-	// client of the site named in site_id and are visible when the site is.
-	pay := api.Group("/payroll", web(rolesAdmin...))
-	pay.Get("/rules", h.listPayrollRules)
-	pay.Post("/rules", h.createPayrollRule)
-	pay.Put("/rules/:id", h.updatePayrollRule)
-	pay.Delete("/rules/:id", h.deletePayrollRule)
-	// Export templates (D-136, D-137): bundled ones are read-only.
-	pay.Get("/export-templates/:id", h.getPayrollExportTemplate)
-	pay.Post("/export-templates", h.createPayrollExportTemplate)
-	pay.Put("/export-templates/:id", h.updatePayrollExportTemplate)
-	pay.Delete("/export-templates/:id", h.deletePayrollExportTemplate)
 
 	api.Get("/dashboard/summary", web(rolesWeb...), h.dashboardSummary)
 	// Every site in the caller's scope on one page (D-142): vendor staff only.

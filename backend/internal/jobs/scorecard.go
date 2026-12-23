@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/securepatrol/backend/internal/model"
-	"github.com/securepatrol/backend/internal/payroll"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/scorecard"
 )
@@ -126,17 +125,8 @@ func scorecardMail(site *model.Site, month string, cur, prev scorecard.Metrics, 
 	return h.String(), text.String()
 }
 
-// siteScorecard is scorecardMail for a site's month against the one before. Both
-// are over (recapDue), so it also seals their payroll to the site's hash chain
-// (D-134, D-141); sealing again adds nothing while the figures are the same.
+// siteScorecard is scorecardMail for a site's month against the one before.
 func (s *Scheduler) siteScorecard(ctx context.Context, site *model.Site, month string) (string, string, error) {
-	if site.ClientOrgID != nil {
-		for _, m := range []string{month, scorecard.Previous(month)} {
-			if _, err := payroll.CloseRun(ctx, s.pool, site, m); err != nil {
-				s.log.Warn().Err(err).Str("site_id", site.ID).Str("month", m).Msg("payroll close failed")
-			}
-		}
-	}
 	cur, err := scorecard.Collect(ctx, s.pool, site, month)
 	if err != nil {
 		return "", "", err

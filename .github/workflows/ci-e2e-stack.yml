@@ -85,8 +85,8 @@ jobs:
       - name: Token round-trip (tablet password grant) + authenticated API calls
         run: sh scripts/test-e2e-stack.sh token
 
-      - name: Payroll export - both vendor files, downloaded through nginx, add up to the recap (D-136)
-        run: sh scripts/test-e2e-stack.sh payroll
+      - name: Rekap jam kerja - the timesheet through nginx on a site without a client, the payroll report is gone (D-190)
+        run: sh scripts/test-e2e-stack.sh timesheet
 
       - name: Internal-only endpoints are NOT reachable through nginx
         run: sh scripts/test-e2e-stack.sh internal

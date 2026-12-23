@@ -8,10 +8,7 @@ import type {
   GuardKpiRow,
   Incident,
   MonthlyRecapRow,
-  PayrollExportTemplate,
-  PayrollLine,
-  PayrollMonthly,
-  PayrollOverride,
+  Timesheet,
   RowsReport,
   Scorecard,
   ScorecardTargets,
@@ -90,28 +87,14 @@ export const scorecard = {
     apiClient.put<{ site_id: string; targets: ScorecardTargets }>('/reports/scorecard/targets', body, { params: { site_id: siteId } }).then((r) => r.data),
 }
 
-/** Body of POST /reports/payroll/override: every line of the recap, changed or not (D-135). Moved from OverrideModal. */
-export interface PayrollOverrideBody {
-  recap_run_id: string
-  reason: string
-  after_lines: PayrollLine[]
-}
-
-export const payrollReport = {
-  key: ['report-payroll'] as const,
-  site: (siteId: string) => [...payrollReport.key, siteId] as const,
-  month: (siteId: string, month: string) =>
+/** Every shift of a period with its clock-in, clock-out and hours: the "Rekap jam kerja" (D-190). */
+export const timesheet = {
+  key: ['report-timesheet'] as const,
+  range: (siteId: string, from: string, to: string) =>
     queryOptions({
-      queryKey: [...payrollReport.site(siteId), month] as const,
-      queryFn: () => apiGet<PayrollMonthly>('/reports/payroll/monthly', { site_id: siteId, period: month }),
+      queryKey: [...timesheet.key, siteId, from, to] as const,
+      queryFn: () => apiGet<Timesheet>('/reports/attendance/timesheet', { site_id: siteId, from, to }),
     }),
-  override: (body: PayrollOverrideBody) => apiClient.post<PayrollOverride>('/reports/payroll/override', body).then((r) => r.data),
-  /** The recap as the file of a payroll vendor (D-136); the same request is downloaded and shared. */
-  exportFile: (siteId: string, month: string, template: Pick<PayrollExportTemplate, 'id' | 'format'>): FileRequest => [
-    '/reports/payroll/export',
-    { site_id: siteId, period: month, template_id: template.id },
-    `payroll-${month}.${template.format}`,
-  ],
 }
 
 /** Filter of the export audit. Moved from ExportAuditReport. */

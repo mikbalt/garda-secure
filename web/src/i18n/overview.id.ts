@@ -7,6 +7,5 @@ export const overviewId: Record<keyof typeof overviewEn, string> = {
   'ov.absent': 'Satpam tidak hadir',
   'ov.shifts': 'Shift hari ini',
   'ov.guards': 'Satpam aktif',
-  'ov.sealed': 'Rekap gaji disegel',
   'ov.empty': 'Belum ada lokasi aktif yang dapat Anda lihat.',
 }

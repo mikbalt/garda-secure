@@ -149,15 +149,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/reports/guards/kpi", path: "/reports/guards/kpi?site_id={site}&" + span},
 		{route: "GET /api/v1/reports/patrol-compliance", path: "/reports/patrol-compliance?site_id={site}&" + span, has: "-"},
 		{route: "GET /api/v1/reports/scorecard", path: "/reports/scorecard?site_id={site}&month=" + month},
-		// The matrix seeds a site without a client_org, so payroll refuses with
-		// site_without_client (400). A clienting site is exercised by the replay
-		// integration test (TAQ-33 PR 2, D-134).
-		{route: "GET /api/v1/reports/payroll/monthly", path: "/reports/payroll/monthly?site_id={site}&period=" + month, own: 400, has: "-"},
-		// The export needs the same client; TestPayrollExport covers a real one.
-		{route: "GET /api/v1/reports/payroll/export", path: "/reports/payroll/export?site_id={site}&period=" + month + "&template_id=" + gadjianTemplate, own: 400, has: "-"},
-		// Payroll override (TAQ-33 PR 3, D-135): admin only. No run can exist
-		// without a client_org; TestPayrollOverride covers a real one and tenancy.
-		{route: "POST /api/v1/reports/payroll/override", path: "/reports/payroll/override", body: map[string]any{"recap_run_id": "00000000-0000-0000-0000-000000000000", "reason": "test", "after_lines": []map[string]any{{"guard_id": "00000000-0000-0000-0000-000000000000", "site_id": "{site}", "base_hours": 0, "overtime_hours": 0, "night_hours": 0, "holiday_hours": 0, "allowance_rupiah": 0, "gross_rupiah": 0}}}, own: 404, has: "-"},
+		{route: "GET /api/v1/reports/attendance/timesheet", path: "/reports/attendance/timesheet?site_id={site}&" + span},
 		{route: "POST /api/v1/reports/share-audit", path: "/reports/share-audit", body: map[string]any{"site_id": "{site}", "report": "daily", "from": today, "to": today}, own: 204, has: "-"},
 		// Targets cover every site of a client, so a site-limited admin may not set them.
 		{route: "PUT /api/v1/reports/scorecard/targets", path: "/reports/scorecard/targets?site_id={site}", body: map[string]any{}, limitedOwn: 403, has: "-"},
@@ -165,19 +157,6 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/notifications/rules", path: "/notifications/rules?site_id={site}"},
 		{route: "GET /api/v1/notifications/log", path: "/notifications/log?site_id={site}", has: "{logRow}"},
 		{route: "GET /api/v1/flags", path: "/flags?site_id={site}&" + span},
-		// Payroll rules (TAQ-33 PR 1, D-133): one list under the site's client;
-		// without a client_org the list is empty and a create refuses with
-		// site_without_client.
-		{route: "GET /api/v1/payroll/rules", path: "/payroll/rules?site_id={site}", has: "-"},
-		{route: "GET /api/v1/payroll/export-templates", path: "/payroll/export-templates?site_id={site}", has: "-"},
-		{route: "POST /api/v1/payroll/rules", path: "/payroll/rules", body: map[string]any{"site_id": "{site}", "scope": "client", "rule_kind": "overtime_daily", "params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 400, has: "-"},
-		{route: "PUT /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", body: map[string]any{"params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 404, has: "-"},
-		{route: "DELETE /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", own: 404, has: "-"},
-		// Export templates (D-137) belong to a client_org too; TestPayrollTemplateCRUD covers real ones.
-		{route: "GET /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
-		{route: "POST /api/v1/payroll/export-templates", path: "/payroll/export-templates", body: map[string]any{"client_id": "{site}", "name": "{mark}", "format": "csv", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
-		{route: "PUT /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", body: map[string]any{"name": "{mark}", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
-		{route: "DELETE /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
 
 		// Tablet writes before the route is changed under the session.
 		{route: "POST /api/v1/device/guard-sessions", path: "/device/guard-sessions", body: map[string]any{"guard_id": "{guard}", "pin": "4826"}, tablet: true, has: "{guard}"},

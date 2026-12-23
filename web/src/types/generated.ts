@@ -359,45 +359,6 @@ export interface PatrolSession {
   flags: string[] | null
 }
 
-export interface PayrollExportColumn {
-  our_field: string
-  their_column: string
-}
-
-export interface PayrollExportTemplate {
-  id: string
-  client_id?: string
-  name: string
-  format: string
-  column_mapping: PayrollExportColumn[] | null
-  is_bundled: boolean
-  created_at: string
-}
-
-export interface PayrollLine {
-  guard_id: string
-  site_id: string
-  base_hours: number
-  overtime_hours: number
-  night_hours: number
-  holiday_hours: number
-  allowance_rupiah: number
-  gross_rupiah: number
-}
-
-export interface PayrollRule {
-  id: string
-  client_id: string
-  site_id?: string
-  guard_group_id?: string
-  rule_kind: string
-  params: unknown
-  valid_from: string
-  valid_to?: string
-  created_by: string
-  created_at: string
-}
-
 export interface Photo {
   key: string
   url?: string
@@ -513,7 +474,6 @@ export interface SiteOverview {
   active_patrols: number
   sla_breaches: number
   active_guards: number
-  last_sealed_month: string | null
 }
 
 export interface SosAlert {

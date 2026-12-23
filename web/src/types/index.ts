@@ -8,7 +8,6 @@ import type {
   Incident,
   IncidentAmendment,
   MonthlyRecapTotals,
-  PayrollLine,
   Photo,
   RecordCheck,
   ScorecardTargets,
@@ -40,9 +39,6 @@ export type {
   MonthlyRecapTotals,
   NotificationRule,
   PatrolSession,
-  PayrollExportTemplate,
-  PayrollLine,
-  PayrollRule,
   Photo,
   RecapCounts,
   RecordCheck,
@@ -82,33 +78,13 @@ export interface ClientBrandInfo {
   logo_url?: string
 }
 
-// ── Payroll rules (TAQ-33 PR 1, D-133) ──────────────────────────────────────
+// ── Rekap jam kerja (D-190) ─────────────────────────────────────────────────
 
-export type PayrollRuleKind =
-  | 'overtime_daily'
-  | 'night_diff'
-  | 'shift_allowance'
-
-// ── Payroll recap + override (TAQ-33 PR 2/3, D-134/D-135) ───────────────────
-
-export type PayrollTotals = Omit<PayrollLine, 'guard_id' | 'site_id'> & { guards: number }
-
-export interface PayrollMonthly {
+/** Answer of GET /reports/attendance/timesheet. */
+export interface Timesheet {
   site_id: string
-  period: string
-  lines: PayrollLine[]
-  totals: PayrollTotals
-  recap_run_id: string
-  rule_set_hash: string
-  /** The lines are an admin correction, not computed (D-135). */
-  overridden: boolean
-}
-
-/** Answer of POST /reports/payroll/override. */
-export interface PayrollOverride {
-  recap_run_id: string
-  new_totals_hash: string
-  override_id: string
+  timezone: string
+  rows: DailyAttendanceRow[]
 }
 
 // ── Sites ────────────────────────────────────────────────────────────────────

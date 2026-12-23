@@ -20,7 +20,7 @@ const Guards = lazy(() => import('./pages/Guards'))
 const Patrol = lazy(() => import('./pages/Patrol'))
 const Incidents = lazy(() => import('./pages/Incidents'))
 const Reports = lazy(() => import('./pages/Reports'))
-const MonthlyPayrollReport = lazy(() => import('./pages/reports/payroll/MonthlyPayrollReport'))
+const TimesheetReport = lazy(() => import('./pages/reports/timesheet/TimesheetReport'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Flags = lazy(() => import('./pages/Flags'))
@@ -67,7 +67,7 @@ export function AppRoutes() {
         <Route path="/patrol" element={page('viewPatrol', <Patrol />)} />
         <Route path="/incidents" element={page('viewIncidents', <Incidents />)} />
         <Route path="/reports" element={page('viewReports', <Reports />)} />
-        <Route path="/reports/payroll" element={page('readPayrollReport', <MonthlyPayrollReport />)} />
+        <Route path="/reports/timesheet" element={page('readTimesheet', <TimesheetReport />)} />
         {/* The setup checklist was merged into the wizard: old links land there. */}
         <Route path="/setup" element={<Navigate to="/setup/wizard" replace />} />
         <Route path="/setup/wizard" element={page('viewSetup', <Onboarding />)} />
