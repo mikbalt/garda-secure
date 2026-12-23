@@ -321,11 +321,13 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	revoked, _ := phoneGrace(c, b.FiredAt, true) // an SOS is never refused (D-196)
 	guard := middleware.GetGuard(c)
+	src, _ := middleware.FieldSource(c) // the tablet or the guard phone
 	// Retries of a known alert are never throttled; new alerts are limited
-	// per tablet (RATE_LIMIT_SOS_PER_MIN) against flooding.
+	// per tablet or phone (RATE_LIMIT_SOS_PER_MIN) against flooding.
 	if b.ID == nil || *b.ID == "" || !h.sosExists(c, *b.ID) {
-		if ok, retry := h.limiter.Allow(c.Context(), "sos:"+*deviceID(c), h.Cfg.RateLimitSOS); !ok {
+		if ok, retry := h.limiter.Allow(c.Context(), "sos:"+src, h.Cfg.RateLimitSOS); !ok {
 			return middleware.TooManyRequests(c, retry)
 		}
 	}
@@ -338,7 +340,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 		var err error
 		alert, isNew, err = repository.CreateSosAlert(c.Context(), tx, model.SosAlert{
 			GuardID: guard.ID, SiteID: site.ID, DeviceID: deviceID(c), FiredAt: at, GPSLat: b.GPSLat, GPSLng: b.GPSLng,
-			Flags: append(service.TimeFlags(at, service.Now()), service.GuardFlags(middleware.GetGuardAuth(c), at)...),
+			Flags: append(append(service.TimeFlags(at, service.Now()), service.GuardFlags(middleware.GetGuardAuth(c), at)...), revoked...),
 		}, nilIfEmpty(b.ID))
 		if err != nil {
 			return nil, err
@@ -351,7 +353,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 		}
 		return []notification.Event{{
 			Type: notification.EventSOS, Site: site, DedupeKey: "sos:" + alert.ID,
-			RefID: alert.ID, SourceDeviceID: *deviceID(c),
+			RefID: alert.ID, SourceDeviceID: src,
 			Params: map[string]string{
 				"guard": alert.GuardName, "time": notification.FormatDateTime(alert.FiredAt, site),
 				"location": fmtGPS(alert.GPSLat, alert.GPSLng),

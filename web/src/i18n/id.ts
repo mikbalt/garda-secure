@@ -14,6 +14,7 @@ import { usersId } from './users.id'
 import { patrol2Id } from './patrol2.id'
 import { pushId } from './push.id'
 import { onboardId } from './onboard.id'
+import { jagaId } from './jaga.id'
 import type { Dict } from './en'
 
 /** Kamus Bahasa Indonesia (bahasa bawaan). */
@@ -459,4 +460,5 @@ export const id: Dict = {
   ...patrol2Id,
   ...pushId,
   ...onboardId,
+  ...jagaId,
 }

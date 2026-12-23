@@ -9,17 +9,50 @@ const (
 	CollectWindow  = 10 * time.Minute // a lost answer is collected again after Setujui
 )
 
-// Scope is what a token pairs. Sealed: SiteScope is the only kind until
-// D-196 adds the guard phone.
+// Scope is what a token pairs. Sealed: SiteScope or GuardScope.
 type Scope interface{ isScope() }
 
-// SiteScope pairs a tablet for one site.
+// SiteScope pairs a tablet for one site (D-195).
 type SiteScope struct {
 	Realm  string
 	SiteID string
 }
 
-func (SiteScope) isScope() {}
+// GuardScope pairs one guard's own phone at one site (D-196).
+type GuardScope struct {
+	Realm   string
+	SiteID  string
+	GuardID string
+}
+
+func (SiteScope) isScope()  {}
+func (GuardScope) isScope() {}
+
+// ClientKind is the device that redeems: a tablet takes site tokens, a phone
+// guard tokens (D-194).
+type ClientKind string
+
+const (
+	ClientTablet ClientKind = "tablet"
+	ClientPhone  ClientKind = "phone"
+)
+
+// ParseClient reads the redeem body's client.
+func ParseClient(s string) (ClientKind, error) {
+	switch k := ClientKind(s); k {
+	case ClientTablet, ClientPhone:
+		return k, nil
+	}
+	return "", ErrInvalid
+}
+
+// scope is the pair_tokens.scope a client may scan.
+func (k ClientKind) scope() string {
+	if k == ClientPhone {
+		return "guard"
+	}
+	return "site"
+}
 
 // Token is one pair_tokens row.
 type Token struct {
@@ -34,9 +67,19 @@ type Token struct {
 	Label       string
 	ApprovedAt  *time.Time
 	DeniedAt    *time.Time
-	DeviceID    *string // set on the first collection
+	DeviceID    *string // tablet: set on the first collection
+	GuardID     *string // set for a guard token (phone)
+	PhoneID     *string // phone: set on the first collection
 
 	installHash []byte
+}
+
+// scope is the token's pair_tokens.scope.
+func (t Token) scope() string {
+	if t.GuardID != nil {
+		return "guard"
+	}
+	return "site"
 }
 
 // State is a token's state; the time-based ones are derived by StateAt.
@@ -54,11 +97,13 @@ type (
 		Scanned Scanned
 		At      time.Time
 	}
-	// Approved has DeviceID "" until the first collection.
+	// Approved has DeviceID (tablet) or PhoneID (phone) "" until the
+	// first collection.
 	Approved struct {
 		Scanned  Scanned
 		At       time.Time
 		DeviceID string
+		PhoneID  string
 	}
 	Expired         struct{}
 	ApprovalExpired struct{ Scanned Scanned }
@@ -88,6 +133,9 @@ func (t Token) StateAt(now time.Time) State {
 		a := Approved{Scanned: sc, At: *t.ApprovedAt}
 		if t.DeviceID != nil {
 			a.DeviceID = *t.DeviceID
+		}
+		if t.PhoneID != nil {
+			a.PhoneID = *t.PhoneID
 		}
 		return a
 	case t.DeniedAt != nil:

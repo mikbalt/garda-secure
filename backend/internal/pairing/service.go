@@ -2,7 +2,10 @@ package pairing
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"errors"
 	"time"
 
@@ -21,6 +24,7 @@ var (
 	ErrCodeInvalid     = service.NotFound("pair_code_invalid", "unknown pair code")
 	ErrCodeExpired     = service.Gone("pair_code_expired", "the pair code has expired")
 	ErrCodeUsed        = service.Conflict("pair_code_used", "the pair code was already used")
+	ErrWrongDevice     = service.Conflict("pair_wrong_device", "this pair code is for another kind of device")
 	ErrDenied          = service.Forbidden("pair_denied", "the pairing was refused")
 	ErrApprovalExpired = service.Gone("pair_approval_expired", "the pairing was not approved in time")
 	ErrNotScanned      = service.Conflict("pair_not_scanned", "no device has scanned the code yet")
@@ -46,8 +50,21 @@ type TabletEnrollment struct {
 	OfflineToken secret.Value
 }
 
+// PhoneEnrollment is the credential of a paired guard phone (D-196): the
+// cookie secret of its guard_phones row.
+type PhoneEnrollment struct {
+	PhoneID string
+	GuardID string
+	SiteID  string
+	Cookie  secret.Value
+}
+
 func (AwaitingApproval) isRedeemResult() {}
 func (TabletEnrollment) isRedeemResult() {}
+func (PhoneEnrollment) isRedeemResult()  {}
+
+// PhoneIdle is how long a phone session lasts without use (D-196).
+const PhoneIdle = 30 * 24 * time.Hour
 
 // TabletAccounts issues a tablet's Keycloak credential (D-195): it creates
 // the token's device user, or reuses userID (or the user tagged with the
@@ -66,7 +83,7 @@ type Service struct {
 
 // Issue creates a token for scope; by is the issuer (realm/subject). The
 // code is returned once and never stored.
-func (s *Service) Issue(ctx context.Context, by string, scope SiteScope) (Token, Code, error) {
+func (s *Service) Issue(ctx context.Context, by string, scope Scope) (Token, Code, error) {
 	code := NewCode()
 	t, err := insertToken(ctx, s.DB, scope, by, code.Hash(), s.Now())
 	return t, code, err
@@ -125,12 +142,13 @@ func (s *Service) Cancel(ctx context.Context, by, id string) error {
 
 // Redeem is a device's scan or poll. The first scan binds the token to id;
 // after Setujui only the same id collects the credential, again within
-// CollectWindow when an answer was lost.
-func (s *Service) Redeem(ctx context.Context, code Code, id InstallID, label string) (RedeemResult, error) {
+// CollectWindow when an answer was lost. A client of the other kind never
+// binds the token (pair_wrong_device).
+func (s *Service) Redeem(ctx context.Context, code Code, id InstallID, client ClientKind, label string) (RedeemResult, error) {
 	now := s.Now()
 	var out RedeemResult
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
-		t, bound, err := scan(ctx, tx, code, id, label, now)
+		t, bound, err := scan(ctx, tx, code, id, client, label, now)
 		if err != nil || bound {
 			out = AwaitingApproval{FirstScan: true, Token: t}
 			return err
@@ -141,6 +159,8 @@ func (s *Service) Redeem(ctx context.Context, code Code, id InstallID, label str
 			return ErrCodeInvalid
 		case err != nil:
 			return err
+		case t.scope() != client.scope():
+			return ErrWrongDevice
 		case t.ScannedAt == nil:
 			return ErrCodeExpired // cancelled or past its scan window
 		case subtle.ConstantTimeCompare(t.installHash, id.Hash()) != 1:
@@ -158,7 +178,11 @@ func (s *Service) Redeem(ctx context.Context, code Code, id InstallID, label str
 			if !now.Before(st.At.Add(CollectWindow)) {
 				return ErrCodeUsed
 			}
-			out, err = s.collect(ctx, tx, t)
+			if t.GuardID != nil {
+				out, err = collectPhone(ctx, tx, t, now)
+			} else {
+				out, err = s.collect(ctx, tx, t)
+			}
 			return err
 		}
 		return ErrCodeUsed
@@ -193,3 +217,40 @@ func (s *Service) collect(ctx context.Context, tx pgx.Tx, t Token) (TabletEnroll
 	}
 	return TabletEnrollment{DeviceID: *t.DeviceID, Realm: t.Realm, SiteID: t.SiteID, OfflineToken: token}, nil
 }
+
+// collectPhone issues the phone's cookie secret: the first time a new
+// guard_phones row that replaces the guard's previous phone, after a lost
+// answer a new secret for the same row, so the previous one stops working.
+func collectPhone(ctx context.Context, tx pgx.Tx, t Token, now time.Time) (PhoneEnrollment, error) {
+	cookie := newPhoneSecret()
+	h := sha256.Sum256([]byte(cookie.Reveal()))
+	var id string
+	if t.PhoneID == nil {
+		var err error
+		if id, err = insertPhone(ctx, tx, t, h[:], now); err != nil {
+			return PhoneEnrollment{}, err
+		}
+	} else {
+		ok, err := rekeyPhone(ctx, tx, *t.PhoneID, h[:], now)
+		if err != nil {
+			return PhoneEnrollment{}, err
+		}
+		if !ok {
+			return PhoneEnrollment{}, ErrCodeUsed // revoked since: it never comes back
+		}
+		id = *t.PhoneID
+	}
+	return PhoneEnrollment{PhoneID: id, GuardID: *t.GuardID, SiteID: t.SiteID, Cookie: cookie}, nil
+}
+
+// newPhoneSecret is 256 bits from crypto/rand, base64url without padding.
+func newPhoneSecret() secret.Value {
+	var b [32]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err) // crypto/rand never fails on supported platforms
+	}
+	return secret.New(base64.RawURLEncoding.EncodeToString(b[:]))
+}
+
+// PhoneSecretLen is the length of a phone cookie secret.
+const PhoneSecretLen = 43

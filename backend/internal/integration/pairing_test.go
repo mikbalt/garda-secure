@@ -246,12 +246,13 @@ func TestPairTokenScopeAndInput(t *testing.T) {
 	p.expect(issue(p.web(realm4, "pair-client", "client-readonly"), p.site), 403, "client-readonly")
 	p.expect(issue(p.token(realm4, "pair-tab", "securepatrol-tablet", "device"), p.site), 403, "a tablet")
 	p.expect(issue(p.web(realm4, "pair-sup", "supervisor"), p.site), 201, "supervisor")
-	p.wantCode(p.do("POST", "/api/v1/pair-tokens", p.admin, "", map[string]any{"scope": "guard", "site_id": p.site}), 400, "invalid_scope", "guard scope")
+	p.wantCode(p.do("POST", "/api/v1/pair-tokens", p.admin, "", map[string]any{"scope": "user", "site_id": p.site}), 400, "invalid_scope", "unknown scope")
+	p.wantCode(p.do("POST", "/api/v1/pair-tokens", p.admin, "", map[string]any{"scope": "guard", "site_id": p.site}), 400, "guard_id_required", "guard scope without a guard")
 
 	_, code := p.issue()
 	for name, body := range map[string]map[string]any{
 		"short install id": {"code": code, "install_id": "abc", "client": "tablet", "label": "x"},
-		"phone client":     {"code": code, "install_id": installA, "client": "phone", "label": "x"},
+		"unknown client":   {"code": code, "install_id": installA, "client": "watch", "label": "x"},
 		"long label":       {"code": code, "install_id": installA, "client": "tablet", "label": strings.Repeat("x", 61)},
 		"control in label": {"code": code, "install_id": installA, "client": "tablet", "label": "a\nb"},
 	} {

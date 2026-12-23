@@ -152,12 +152,12 @@ tablets, the export log or the audit log, vendor staff are not limited to their 
 | GET | `/device/status` | field: `{server_time, config, guard, guard_verified (valid X-Guard-Token now), shift? (running or next), shift_attendance?, open_attendance?, session? (progress of the guard's running patrol; signed checkpoints have qr_code ""), patrols_due}` — call after unlock/restart. `patrols_due`: up to 5 scheduled patrols of the site not started yet, due within the next 24 h or overdue (up to 12 h): `[{route_id, route_name, due_at, grace_until, status: pending\|missed}]`, earliest first |
 | GET | `/device/sos` | active device: SOS alerts of the site (any tablet) that are neither acknowledged nor already attended on a tablet (`unverified_ack_at`, D-065), for supervisors on duty |
 | POST | `/device/telemetry` | active device, no guard header: health beacon `{app_version, app_build, platform, os_version, outbox_pending, outbox_failed, outbox_paused?, sos_pending, last_sync?, roster_synced_at?, clock_offset_ms, pin_failures?, db_key_reset?, errors[] (≤ 10, each ≤ 500 chars), sent_at?}` → **204**; for one release (D-144) also the shapes the current app sends: `sos_pending` bool (to 0/1), `outbox_paused` the pause code `device_pending`/`device_revoked`/`device_inactive`/`device_unregistered` (to true; another string is 400 `invalid_body`), `pin_failures` `{guard_id: n}` (to the sum), `errors[]` objects `{at, src, error, stack?}` (to `error`); stored in the documented shape; the latest beacon is stored per device (shown in `GET /devices`). At most 1 per minute per device (429 `rate_limited` + `Retry-After`); 400 `too_many_errors`, `invalid_count`, `field_too_long` |
-| POST | `/device/guard-sessions` | active device: `{guard_id, pin}` → 200 `{token, guard_id, expires_at}` (`Cache-Control: no-store`). 401 `{code: invalid_pin, attempts_left}`; 423 `{code: pin_locked, retry_after}` (seconds, also `Retry-After`) — 5 consecutive wrong PINs of a guard (counted on the server across tablets, reset on success or when an admin sets a PIN) lock the check for 15 min; the 5th wrong PIN already answers 423; 403 `guard_not_allowed` (unknown/inactive guard or other site); 409 `pin_not_set`; 400 `pin_required`; 429 `rate_limited` (`RATE_LIMIT_GUARD_SESSIONS_PER_MIN` per tablet, default 20). Every attempt is audited with the guard (`resource_type` `device.guard-sessions`, failures/locks with the lock state as `before`) |
+| POST | `/device/guard-sessions` | active device or guard phone (its own guard only): `{guard_id, pin}` → 200 `{token, guard_id, expires_at}` (`Cache-Control: no-store`). 401 `{code: invalid_pin, attempts_left}`; 423 `{code: pin_locked, retry_after}` (seconds, also `Retry-After`) — 5 consecutive wrong PINs of a guard (counted on the server across tablets, reset on success or when an admin sets a PIN) lock the check for 15 min; the 5th wrong PIN already answers 423; 403 `guard_not_allowed` (unknown/inactive guard or other site); 409 `pin_not_set`; 400 `pin_required`; 429 `rate_limited` (`RATE_LIMIT_GUARD_SESSIONS_PER_MIN` per tablet, default 20). Every attempt is audited with the guard (`resource_type` `device.guard-sessions`, failures/locks with the lock state as `before`) |
 
 | PUT | `/device/push-token` | active device, no guard header: `{token: "<FCM registration token>", platform: android\|ios}` → **204**. One token per device, the latest wins (a token registered by another device moves here). 400 `invalid_token` (1–4096 printable ASCII, no spaces), `invalid_platform`; 403 `device_unregistered`, `device_revoked`. The token is cleared when the device is revoked. See *Push notifications* |
 | DELETE | `/device/push-token` | same roles → **204**; the tablet gets no more pushes |
 
-Denials: `403 {code: device_unregistered | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid}`, `400 {code: guard_required}`.
+Denials: `403 {code: device_unregistered | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid | phone_not_allowed}`, `400 {code: guard_required}`.
 
 ## Sites — `GET` web roles, writes `admin`
 
@@ -212,7 +212,7 @@ check). Responses always contain the full effective config.
 | GET | `/guards?site_id=` | without `site_id`: all guards of the realm's sites |
 | GET | `/guards/:id` | guard has `has_pin`, `pin_locked_until?` (server PIN check locked), `site_ids` (see *Guards on several sites*) |
 | POST | `/guards` | `{name, employee_id?, site_id, role: guard\|supervisor, status: active\|inactive, keycloak_user_id?, site_ids?}` — `employee_id` is unique in the realm of the guard's home site: 409 `employee_id_taken`. `site_ids` = extra sites, saved in the same request (see below) |
-| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave |
+| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave. Setting `status: inactive` revokes the guard's phone (`revoked_reason` `guard_deactivated`, D-196) in the same transaction |
 | PUT | `/guards/:id/sites` | admin: `{site_ids}` = the extra sites, see below |
 | PUT | `/guards/:id/pin` | `{pin}` 4–6 digits; trivial PINs rejected; clears a PIN lock |
 
@@ -267,20 +267,46 @@ such a template keeps the guard's shifts that start no later than 24 hours after
 (they become one-off shifts) and removes the later ones, which are not generated again until the
 guard is reactivated. Shifts not touched by an edit stay in the schedule.
 
-## Pair a tablet by QR — `admin, supervisor` (D-194, D-195, D-199)
+## Pair a tablet or a guard phone by QR — `admin, supervisor` (D-194, D-195, D-196, D-199, D-200)
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/pair-tokens` | `{scope: "site", site_id}` → 201 `{id, code (ABCDE-FGHJK), url (https://<host>/pair/<code>), expires_at}` (`Cache-Control: no-store`); the code is shown only here, the server keeps its SHA-256. Scan window 10 min. 400 `invalid_scope` (only `site`); 404 site not in the caller's realm |
-| GET | `/pair-tokens/:id` | issuer only (another user: 404) → `{id, state: open\|scanned\|approved\|denied\|cancelled\|expired\|approval_expired, expires_at, device_label?, approval_expires_at? (scan + 5 min), device? {kind: "tablet", id}}` |
+| POST | `/pair-tokens` | `{scope: "site", site_id}` (a tablet) or `{scope: "guard", site_id, guard_id}` (the guard's own phone) → 201 `{id, code (ABCDE-FGHJK), url (https://<host>/pair/<code>), expires_at}` (`Cache-Control: no-store`); the code is shown only here, the server keeps its SHA-256. Scan window 10 min. 400 `invalid_scope`, 400 `guard_id_required`; 404 site not in the caller's realm, or a guard who is not active or does not work at the site |
+| GET | `/pair-tokens/:id` | issuer only (another user: 404) → `{id, state: open\|scanned\|approved\|denied\|cancelled\|expired\|approval_expired, expires_at, device_label?, approval_expires_at? (scan + 5 min), device? {kind: "tablet"\|"phone", id}}` |
 | POST | `/pair-tokens/:id/approve` | issuer only, "Setujui": within 5 min of the scan → the token view. 409 `pair_not_scanned`, 409 `pair_decided`, 410 `pair_approval_expired`, 410 `pair_code_expired` |
 | POST | `/pair-tokens/:id/deny` | issuer only, "Tolak": same rules as approve |
 | DELETE | `/pair-tokens/:id` | issuer only: cancels an unscanned token → 204 (no-op once dead); 409 `pair_code_used` once scanned |
-| POST | `/pair/redeem` | **no token** (own nginx location: 20/min per IP, burst 10, no access log). `{code, install_id (32 hex), client: "tablet", label (1-60 printable chars)}` → 202 `{state: "awaiting_approval"}` until Setujui (poll every 2 s with the same `install_id`); then 200 `{kind: "tablet", device_id, realm, client_id, token_endpoint, refresh_token (offline), site: {id, name}}` for 10 min after Setujui (each collect re-issues the credential and ends the previous sessions). 404 `pair_code_invalid`, 410 `pair_code_expired`, 409 `pair_code_used` (another install, or past the collect window), 403 `pair_denied`, 410 `pair_approval_expired`, 400 `invalid_body`, 503 `kc_unavailable`; 20 unknown codes per IP in 10 min → 429 for 10 min. The scan is audited as `pair_scanned` |
+| POST | `/pair/redeem` | **no token** (own nginx location: 20/min per IP, burst 10, no access log). `{code, install_id (32 hex), client: "tablet"\|"phone", label (1-60 printable chars)}` → 202 `{state: "awaiting_approval"}` until Setujui (poll every 2 s with the same `install_id`); then 200 `{kind: "tablet", device_id, realm, client_id, token_endpoint, refresh_token (offline), site: {id, name}}`, or for a phone 200 `{kind: "phone", guard: {id, name}, site: {id, name, time_zone}}` with `Set-Cookie: __Host-garda_phone=<secret>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict`, for 10 min after Setujui (each collect re-issues the credential: the previous refresh token or cookie stops working). 404 `pair_code_invalid`, 410 `pair_code_expired`, 409 `pair_code_used` (another install, or past the collect window, or the phone was revoked since), 409 `pair_wrong_device` (a tablet scans a guard QR or a phone a site QR; the code stays usable), 403 `pair_denied`, 410 `pair_approval_expired`, 400 `invalid_body`, 503 `kc_unavailable`; 20 unknown codes per IP in 10 min → 429 for 10 min. The scan is audited as `pair_scanned` |
 
 Collecting creates the Keycloak user `device-<site-slug>-<4 chars>` (role `device`, attribute `pair_token_id`) and an
 **active** device on the token's site. Revoking the device (`PUT /devices/:id` `status: revoked`) disables that
 user and ends its sessions.
+
+Collecting a guard QR (D-196) revokes the guard's previous phone (`revoked_reason` `replaced`) and stores a
+`guard_phones` row with the SHA-256 of the cookie secret, in one transaction: at most one active phone per guard.
+
+### The guard phone (D-196, D-200)
+
+A request with no `Authorization` header that carries the `__Host-garda_phone` cookie is a guard phone. It must also
+send `X-Garda-Client: phone` (CSRF); otherwise, and for an unknown or expired session (30 days idle), 401
+`unauthorized`. A revoked phone gets 401 `{code: "phone_revoked", reason: "supervisor"|"replaced"|"guard_deactivated"}`.
+The idle expiry moves forward (and the cookie is re-sent) at most once a day. The phone acts for its own guard only;
+`X-Guard-ID` is ignored. It may call exactly: `GET /device/routes`, `POST /device/guard-sessions` (its own guard's
+PIN; the guard token binds the phone ID), `POST /patrol/sessions`, `POST /patrol/sessions/:id/scans`,
+`POST /patrol/sessions/:id/end` and `POST /sos`. Every other field route answers 403 `phone_not_allowed`; staff
+routes answer 403 (the phone holds no role).
+
+**Revoked mid-shift (D-196).** A phone is revoked by "Lepas HP" (`reason` `supervisor`), by a new phone for the same
+guard (`replaced`) or by deactivating the guard (`PUT /guards/:id` `status: inactive`, `guard_deactivated`, in the
+same transaction). Its next request gets 401 `phone_revoked`, except records it queued before: `POST /patrol/sessions`,
+`.../scans` and `.../end` are accepted when their `started_at` / `scanned_at` / `ended_at` is before `revoked_at`
+(inside D-006's 7-day window), flagged `device_revoked_later`; a later or missing time gets 401 `phone_revoked`.
+`POST /sos` from a revoked phone is always accepted and flagged `device_revoked_later`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/guards/:id/phones` | `admin, supervisor` → the guard's phones at the caller's sites, newest first: `[{id, guard_id, site_id, label, created_at, last_seen_at, expires_at, revoked_at, revoked_reason: supervisor\|replaced\|guard_deactivated\|null}]`. 404 when the guard is not at a site the caller sees |
+| DELETE | `/guard-phones/:id` | `admin, supervisor` ("Lepas HP") → 204; revoking an already revoked phone is a no-op 204. 404 for a phone at another realm's site. Audited with the phone as `before` |
 
 ## Devices — `admin`
 

@@ -25,6 +25,7 @@ const EXPECTED: Record<Capability, Role[]> = {
   overrideAttendance: ['admin'],
   editSchedules: ['admin'],
   editGuards: ['admin'],
+  pairGuardPhone: ['admin', 'supervisor'],
   editRoutes: ['admin'],
   printQrStickers: ['admin', 'supervisor'],
   manageIncidents: ['admin', 'supervisor'],

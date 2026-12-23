@@ -51,6 +51,8 @@ var unscopedRoutes = map[string][]string{
 		// A pair token answers its issuer only, others get 404 (pairing_test.go).
 		"GET /api/v1/pair-tokens/:id", "POST /api/v1/pair-tokens/:id/approve",
 		"POST /api/v1/pair-tokens/:id/deny", "DELETE /api/v1/pair-tokens/:id",
+		// A phone of another realm's site answers 404 (TestSupervisorRevokesPhone).
+		"DELETE /api/v1/guard-phones/:id",
 	},
 	// Unrestricted admin of the vendor realm only (clients_test.go).
 	"vendor": {
@@ -121,6 +123,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans"},
 		{route: "GET /api/v1/guards", path: "/guards?site_id={site}"},
 		{route: "GET /api/v1/guards/:id", path: "/guards/{guard}"},
+		{route: "GET /api/v1/guards/:id/phones", path: "/guards/{guard}/phones", has: "-"},
 		{route: "GET /api/v1/shift-templates", path: "/shift-templates?site_id={site}", has: "{template}"},
 		{route: "GET /api/v1/shifts", path: "/shifts?site_id={site}&" + span, has: "{shift}"},
 		{route: "GET /api/v1/attendance/daily", path: "/attendance/daily?site_id={site}&date=" + today},

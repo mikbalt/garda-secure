@@ -18,8 +18,9 @@ import (
 	"github.com/securepatrol/backend/internal/service"
 )
 
-// Pair a tablet by QR (D-194, D-195, D-199). The issuer's routes need admin
-// or supervisor; POST /pair/redeem is public and mounted outside the JWT chain.
+// Pair a tablet or a guard's phone by QR (D-194, D-195, D-196, D-199, D-200).
+// The issuer's routes need admin or supervisor; POST /pair/redeem is public
+// and mounted outside the JWT chain.
 
 // Unknown codes from one address: 20 within 10 minutes give 429 (D-194).
 const (
@@ -49,17 +50,18 @@ func (h *Handler) pairOrigin(c *fiber.Ctx) string {
 	return "https://" + c.Hostname()
 }
 
-// POST /pair-tokens {scope:"site", site_id}
+// POST /pair-tokens {scope:"site", site_id} or {scope:"guard", site_id, guard_id}
 func (h *Handler) issuePairToken(c *fiber.Ctx) error {
 	var b struct {
-		Scope  string `json:"scope"`
-		SiteID string `json:"site_id"`
+		Scope   string `json:"scope"`
+		SiteID  string `json:"site_id"`
+		GuardID string `json:"guard_id"`
 	}
 	if err := parse(c, &b); err != nil {
 		return err
 	}
-	if b.Scope != "site" {
-		return service.BadRequest("invalid_scope", "scope must be site").WithField("scope")
+	if b.Scope != "site" && b.Scope != "guard" {
+		return service.BadRequest("invalid_scope", "scope must be site or guard").WithField("scope")
 	}
 	site, err := h.siteFor(c, b.SiteID)
 	if err != nil {
@@ -69,7 +71,22 @@ func (h *Handler) issuePairToken(c *fiber.Ctx) error {
 	if realm == "" {
 		realm = middleware.GetPrincipal(c).Realm
 	}
-	t, code, err := h.pairing().Issue(c.Context(), issuer(c), pairing.SiteScope{Realm: realm, SiteID: site.ID})
+	var scope pairing.Scope = pairing.SiteScope{Realm: realm, SiteID: site.ID}
+	if b.Scope == "guard" {
+		if b.GuardID == "" {
+			return service.BadRequest("guard_id_required", "guard_id is required").WithField("guard_id")
+		}
+		// The guard must be active and work at the site; anyone else looks like 404.
+		g, err := repository.GetGuard(c.Context(), h.DB, b.GuardID)
+		if err != nil {
+			return err
+		}
+		if g.Status != "active" || !g.WorksAt(site.ID) {
+			return repository.ErrNotFound
+		}
+		scope = pairing.GuardScope{Realm: realm, SiteID: site.ID, GuardID: g.ID}
+	}
+	t, code, err := h.pairing().Issue(c.Context(), issuer(c), scope)
 	if err != nil {
 		return err
 	}
@@ -89,6 +106,8 @@ func pairTokenView(t pairing.Token, now time.Time) fiber.Map {
 	}
 	if a, ok := st.(pairing.Approved); ok && a.DeviceID != "" {
 		out["device"] = fiber.Map{"kind": "tablet", "id": a.DeviceID}
+	} else if ok && a.PhoneID != "" {
+		out["device"] = fiber.Map{"kind": "phone", "id": a.PhoneID}
 	}
 	return out
 }
@@ -122,7 +141,7 @@ func (h *Handler) cancelPairToken(c *fiber.Ctx) error {
 	return c.SendStatus(fiber.StatusNoContent)
 }
 
-// POST /pair/redeem {code, install_id, client:"tablet", label} — no token.
+// POST /pair/redeem {code, install_id, client:"tablet"|"phone", label} — no token.
 // Everything in the body is untrusted; malformed input gets one answer.
 func (h *Handler) redeemPair(c *fiber.Ctx) error {
 	var b struct {
@@ -132,7 +151,11 @@ func (h *Handler) redeemPair(c *fiber.Ctx) error {
 		Label     string `json:"label"`
 	}
 	bad := service.BadRequest("invalid_body", "invalid pairing request")
-	if err := c.BodyParser(&b); err != nil || b.Client != "tablet" {
+	if err := c.BodyParser(&b); err != nil {
+		return bad
+	}
+	client, err := pairing.ParseClient(b.Client)
+	if err != nil {
 		return bad
 	}
 	id, err := pairing.ParseInstallID(b.InstallID)
@@ -150,7 +173,7 @@ func (h *Handler) redeemPair(c *fiber.Ctx) error {
 	code, err := pairing.ParseCode(b.Code)
 	var res pairing.RedeemResult
 	if err == nil {
-		res, err = h.pairing().Redeem(ctx, code, id, label)
+		res, err = h.pairing().Redeem(ctx, code, id, client, label)
 	} else {
 		err = pairing.ErrCodeInvalid
 	}
@@ -178,13 +201,32 @@ func (h *Handler) redeemPair(c *fiber.Ctx) error {
 			"refresh_token":  r.OfflineToken.Reveal(),
 			"site":           fiber.Map{"id": site.ID, "name": site.Name},
 		})
+	case pairing.PhoneEnrollment:
+		site, err := repository.GetSite(ctx, h.DB, r.SiteID)
+		if err != nil {
+			return err
+		}
+		g, err := repository.GetGuard(ctx, h.DB, r.GuardID)
+		if err != nil {
+			return err
+		}
+		setPhoneCookie(c, r.Cookie.Reveal())
+		return c.JSON(fiber.Map{
+			"kind":  "phone",
+			"guard": fiber.Map{"id": g.ID, "name": g.Name},
+			"site":  fiber.Map{"id": site.ID, "name": site.Name, "time_zone": site.Timezone},
+		})
 	}
 	return errors.New("redeem: unknown result")
 }
 
 // auditScan records pair_scanned (the redeem route has no audit middleware).
 func (h *Handler) auditScan(c *fiber.Ctx, t pairing.Token) {
-	after, _ := json.Marshal(fiber.Map{"scope": "site", "site_id": t.SiteID, "device_label": t.Label})
+	scope := fiber.Map{"scope": "site", "site_id": t.SiteID, "device_label": t.Label}
+	if t.GuardID != nil {
+		scope["scope"], scope["guard_id"] = "guard", *t.GuardID
+	}
+	after, _ := json.Marshal(scope)
 	str := func(s string) *string { return &s }
 	a := model.AuditLog{
 		UserID: t.Realm + "/pair-redeem", Realm: str(t.Realm), Actor: str("pair-redeem"), Roles: []string{},

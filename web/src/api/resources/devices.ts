@@ -32,15 +32,38 @@ export interface PairTokenStatus {
   expires_at: string
   device_label?: string
   approval_expires_at?: string
-  device?: { kind: 'tablet'; id: string }
+  device?: { kind: 'tablet' | 'phone'; id: string }
 }
 
-/** Pair a tablet by QR (D-195): issue, poll, Setujui / Tolak, close. */
+/** Pair a tablet (D-195) or, with a guard, the guard's phone (D-196) by QR: issue, poll, Setujui / Tolak, close. */
 export const pairTokens = {
   key: (id: string) => ['pair-tokens', id] as const,
-  issue: (siteId: string) => apiClient.post<IssuedPairToken>('/pair-tokens', { scope: 'site', site_id: siteId }).then((r) => r.data),
+  issue: (siteId: string, guardId?: string) =>
+    apiClient
+      .post<IssuedPairToken>('/pair-tokens', guardId ? { scope: 'guard', site_id: siteId, guard_id: guardId } : { scope: 'site', site_id: siteId })
+      .then((r) => r.data),
   get: (id: string) => apiGet<PairTokenStatus>(`/pair-tokens/${id}`),
   approve: (id: string) => apiClient.post<PairTokenStatus>(`/pair-tokens/${id}/approve`).then((r) => r.data),
   deny: (id: string) => apiClient.post<PairTokenStatus>(`/pair-tokens/${id}/deny`).then((r) => r.data),
   cancel: (id: string) => apiClient.delete(`/pair-tokens/${id}`).then((r) => r.data),
+}
+
+/** A guard's own phone (GET /guards/:id/phones, D-196). */
+export interface GuardPhone {
+  id: string
+  guard_id: string
+  site_id: string
+  label: string
+  created_at: string
+  last_seen_at: string | null
+  expires_at: string
+  revoked_at: string | null
+  revoked_reason: 'supervisor' | 'replaced' | 'guard_deactivated' | null
+}
+
+/** List a guard's phones and "Lepas HP" (DELETE /guard-phones/:id). */
+export const guardPhones = {
+  key: (guardId: string) => ['guard-phones', guardId] as const,
+  list: (guardId: string) => apiGet<GuardPhone[]>(`/guards/${guardId}/phones`),
+  revoke: (id: string) => apiClient.delete(`/guard-phones/${id}`).then((r) => r.data),
 }

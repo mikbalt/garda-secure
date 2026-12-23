@@ -52,6 +52,8 @@ export const CAPABILITIES = {
   // schedules / guards
   editSchedules: ADMIN,
   editGuards: ADMIN,
+  /** Pair a guard's own phone by QR (POST /pair-tokens scope guard, D-196). */
+  pairGuardPhone: OPS,
   // patrol
   editRoutes: ADMIN,
   /** QR sticker sheet of a site's active routes (GET /sites/:id/qr-stickers, D-193). */

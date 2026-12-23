@@ -271,13 +271,17 @@ func (h *Handler) startSession(c *fiber.Ctx) error {
 	if err := optionalUUID(b.ID); err != nil {
 		return err
 	}
+	extra, err := phoneGrace(c, b.StartedAt, false)
+	if err != nil {
+		return err
+	}
 	site, err := h.deviceSite(c)
 	if err != nil {
 		return err
 	}
 	s, isNew, err := service.StartSession(c.Context(), h.DB, service.StartSessionInput{
 		ID: nilIfEmpty(b.ID), RouteID: b.RouteID, At: b.StartedAt,
-		Guard: middleware.GetGuard(c), Auth: middleware.GetGuardAuth(c), Site: site, DeviceID: deviceID(c),
+		Guard: middleware.GetGuard(c), Auth: middleware.GetGuardAuth(c), Site: site, DeviceID: deviceID(c), Extra: extra,
 	})
 	if err != nil {
 		return err
@@ -309,6 +313,10 @@ func (h *Handler) recordScan(c *fiber.Ctx) error {
 		service.S("qr_code", b.QRCode, service.MaxName), service.S("qr_payload", b.QRPayload, service.MaxName)); err != nil {
 		return err
 	}
+	extra, err := phoneGrace(c, b.ScannedAt, false)
+	if err != nil {
+		return err
+	}
 	site, err := h.deviceSite(c)
 	if err != nil {
 		return err
@@ -317,7 +325,7 @@ func (h *Handler) recordScan(c *fiber.Ctx) error {
 		ID: nilIfEmpty(b.ID), SessionID: c.Params("id"), CheckpointID: b.CheckpointID, QRCode: b.QRCode,
 		QRPayload: b.QRPayload, Method: b.Method, PhotoObjectKey: nilIfEmpty(b.PhotoObjectKey), At: b.ScannedAt,
 		GPSLat: b.GPSLat, GPSLng: b.GPSLng, Guard: middleware.GetGuard(c), Auth: middleware.GetGuardAuth(c),
-		Site: site, DeviceID: deviceID(c), QR: h.qr,
+		Site: site, DeviceID: deviceID(c), QR: h.qr, Extra: extra,
 	})
 	if err != nil {
 		return err
@@ -335,6 +343,9 @@ func (h *Handler) endSession(c *fiber.Ctx) error {
 		if err := parse(c, &b); err != nil {
 			return err
 		}
+	}
+	if _, err := phoneGrace(c, b.EndedAt, false); err != nil {
+		return err
 	}
 	site, err := h.deviceSite(c)
 	if err != nil {
