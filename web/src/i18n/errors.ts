@@ -94,6 +94,15 @@ export const ERROR_CODES: Record<string, Pair> = {
   not_your_record: { en: 'This record belongs to someone else.', id: 'Data ini milik orang lain.' },
   // ── users & tablet accounts (F1, D-041) ─────────────────────────────────
   ...USER_ERROR_CODES,
+  // ── pair a tablet by QR (D-194, D-195) ──────────────────────────────────
+  invalid_scope: { en: 'This kind of pairing is not available.', id: 'Jenis pemasangan ini tidak tersedia.' },
+  pair_code_invalid: { en: 'Unknown pairing code.', id: 'Kode pemasangan tidak dikenal.' },
+  pair_code_expired: { en: 'The pairing QR has expired. Make a new one.', id: 'QR pemasangan sudah kedaluwarsa. Buat QR baru.' },
+  pair_code_used: { en: 'This pairing QR was already used.', id: 'QR pemasangan ini sudah dipakai.' },
+  pair_denied: { en: 'The pairing was rejected.', id: 'Pemasangan ditolak.' },
+  pair_approval_expired: { en: 'No approval within 5 minutes. Make a new QR.', id: 'Tidak disetujui dalam 5 menit. Buat QR baru.' },
+  pair_not_scanned: { en: 'No tablet has scanned the QR yet.', id: 'Belum ada tablet yang memindai QR.' },
+  pair_decided: { en: 'This pairing was already approved or rejected.', id: 'Pemasangan ini sudah disetujui atau ditolak.' },
   // ── sites ────────────────────────────────────────────────────────────────
   name_required: { en: 'A name is required.', id: 'Nama wajib diisi.' },
   invalid_name: { en: 'The name is not valid.', id: 'Nama tidak valid.' },

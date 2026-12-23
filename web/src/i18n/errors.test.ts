@@ -67,6 +67,15 @@ const DOCUMENTED = [
   'invalid_site',
   'password_policy',
   'invalid_name',
+  // pair a tablet by QR (D-194, D-195)
+  'invalid_scope',
+  'pair_code_invalid',
+  'pair_code_expired',
+  'pair_code_used',
+  'pair_denied',
+  'pair_approval_expired',
+  'pair_not_scanned',
+  'pair_decided',
 ]
 
 describe('error code catalogue', () => {

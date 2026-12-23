@@ -49,6 +49,9 @@ var unscopedRoutes = map[string][]string{
 		"POST /api/v1/users/:id/reset-password", "POST /api/v1/users/:id/reset-otp",
 		"POST /api/v1/users/:id/logout", "GET /api/v1/device-accounts", "POST /api/v1/device-accounts",
 		"PUT /api/v1/device-accounts/:id", "POST /api/v1/device-accounts/:id/reset-password",
+		// A pair token answers its issuer only, others get 404 (pairing_test.go).
+		"GET /api/v1/pair-tokens/:id", "POST /api/v1/pair-tokens/:id/approve",
+		"POST /api/v1/pair-tokens/:id/deny", "DELETE /api/v1/pair-tokens/:id",
 	},
 	// Unrestricted admin of the vendor realm only (clients_test.go).
 	"vendor": {
@@ -75,7 +78,8 @@ var unscopedRoutes = map[string][]string{
 		"GET /api/v1/audit/anchor/:site/:date",
 	},
 	// No tenant data without a ticket from the scoped POST /ws/ticket.
-	"public": {"GET /api/v1/ws/patrol"},
+	// A pair code binds one tablet to the token's site, after its issuer's Setujui (D-194).
+	"public": {"GET /api/v1/ws/patrol", "POST /api/v1/pair/redeem"},
 }
 
 type tenant struct {
@@ -169,6 +173,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 
 		{route: "PUT /api/v1/sites/:id", path: "/sites/{site}", body: map[string]any{"name": "{mark} site"}},
 		{route: "POST /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans", own: 201},
+		{route: "POST /api/v1/pair-tokens", path: "/pair-tokens", body: map[string]any{"scope": "site", "site_id": "{site}"}, own: 201, has: "-"},
 		{route: "POST /api/v1/guards", path: "/guards", body: map[string]any{"name": "{mark} G3", "site_id": "{site}"}, own: 201},
 		{route: "PUT /api/v1/guards/:id", path: "/guards/{guard2}", body: map[string]any{"name": "{mark} G2", "site_id": "{site}"}},
 		{route: "PUT /api/v1/guards/:id/sites", path: "/guards/{guard2}/sites", body: map[string]any{"site_ids": []string{}}, has: "{guard2}"},

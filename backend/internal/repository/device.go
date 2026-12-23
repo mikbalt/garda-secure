@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/securepatrol/backend/internal/model"
@@ -45,6 +46,19 @@ func RegisterDeviceNew(ctx context.Context, db DBTX, realm, userID, name string)
 		return nil, false, fmt.Errorf("RegisterDevice: %w", err)
 	}
 	return &d, created, nil
+}
+
+// InsertPairedDevice creates the active device of a tablet paired by QR
+// (D-195): approved by the issuer at Setujui, already at its site.
+func InsertPairedDevice(ctx context.Context, db DBTX, realm, userID, name, siteID, approvedBy string, approvedAt time.Time) (*model.Device, error) {
+	d, err := scanDevice(db.QueryRow(ctx, `
+		INSERT INTO devices (keycloak_realm, keycloak_user_id, name, site_id, status, approved_by, approved_at)
+		VALUES ($1, $2, $3, $4, 'active', $5, $6)
+		RETURNING `+deviceColumns, realm, userID, name, siteID, approvedBy, approvedAt))
+	if err != nil {
+		return nil, fmt.Errorf("InsertPairedDevice: %w", err)
+	}
+	return &d, nil
 }
 
 // GetDeviceByIdentity looks a device up by its Keycloak account.

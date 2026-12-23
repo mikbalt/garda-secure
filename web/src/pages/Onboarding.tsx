@@ -23,7 +23,7 @@ import { GuardModal } from './guards/GuardModal'
 import { PinModal } from './guards/PinModal'
 import { QrSheet } from './patrol/QrSheet'
 import { RouteEditor } from './patrol/RouteEditor'
-import { DeviceAccounts } from './settings/DeviceAccounts'
+import { PairTabletButton } from './settings/PairTablet'
 import { PendingRow } from './settings/DevicesTab'
 import { SiteModal } from './settings/SiteModal'
 import type { ClientOrg, Guard, PatrolRoute } from '../types'
@@ -336,7 +336,7 @@ export default function Onboarding() {
               </p>
             )
           )}
-          <DeviceAccounts />
+          <PairTabletButton siteId={siteId} variant={here.length ? 'secondary' : 'primary'} />
         </div>
       )
     },

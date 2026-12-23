@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/securepatrol/backend/internal/metrics"
+	"github.com/securepatrol/backend/internal/pairing"
 	"github.com/securepatrol/backend/internal/pii"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
@@ -53,6 +54,10 @@ func (s *Scheduler) Retention(ctx context.Context) error {
 		}
 	}
 	step("encrypt visitor id numbers", func() error { return s.encryptVisitorIDs(ctx) })
+	step("pair tokens", func() error { // D-194: kept 7 days
+		_, err := pairing.DeleteOlderThan(ctx, s.pool, now.AddDate(0, 0, -7))
+		return err
+	})
 	if r.VisitorDays > 0 {
 		step("visitor logs", func() error {
 			return s.purgeKeyed(ctx, "visitor_log", "visitor_photo", func() ([]repository.KeyedRow, error) {

@@ -514,6 +514,9 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		return err
 	}
 	h.Notifier.Wake(ctx, staged)
+	if out.Status == "revoked" && d.Status != "revoked" {
+		h.disableDeviceUser(ctx, out)
+	}
 	return c.JSON(out)
 }
 

@@ -136,6 +136,14 @@ func (h *Handler) Register(api fiber.Router) {
 	guards.Put("/:id/sites", web(rolesAdmin...), h.putGuardSites)
 	guards.Put("/:id/pin", web(rolesAdmin...), h.setGuardPin)
 
+	// Pair a tablet by QR (D-194, D-195): the issuer's side. POST /pair/redeem
+	// is public and mounted before the JWT chain (Mount).
+	api.Post("/pair-tokens", web(rolesOps...), h.issuePairToken)
+	api.Get("/pair-tokens/:id", web(rolesOps...), h.getPairToken)
+	api.Post("/pair-tokens/:id/approve", web(rolesOps...), h.approvePairToken)
+	api.Post("/pair-tokens/:id/deny", web(rolesOps...), h.denyPairToken)
+	api.Delete("/pair-tokens/:id", web(rolesOps...), h.cancelPairToken)
+
 	devices := api.Group("/devices", web(rolesAdmin...))
 	devices.Get("/", h.listDevices)
 	devices.Put("/:id", h.updateDevice)

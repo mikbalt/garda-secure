@@ -16,7 +16,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { formatDateTime } from '../../lib/time'
 import { isOnline, relativeTime } from './format'
 import { ConfirmDialog, IconTile, SectionHeader } from './kit'
-import { DeviceAccounts } from './DeviceAccounts'
+import { PairTabletButton } from './PairTablet'
 import { DeviceHealthDrawer, HealthBadge } from './DeviceHealthDrawer'
 import type { Device } from '../../types'
 
@@ -170,7 +170,7 @@ function HowTo() {
 
 export function DevicesTab() {
   const { t, lang } = useI18n()
-  const { sites, site } = useSite()
+  const { sites, site, siteId } = useSite()
   const { can } = useAuth()
   const tz = site?.timezone ?? 'Asia/Jakarta'
   const qc = useQueryClient()
@@ -214,7 +214,7 @@ export function DevicesTab() {
 
   return (
     <>
-      <SectionHeader title={t('adm.set.devices')} description={t('adm.dev.intro')} />
+      <SectionHeader title={t('adm.set.devices')} description={t('adm.dev.intro')} actions={<PairTabletButton siteId={siteId} />} />
 
       {isLoading ? (
         <TableSkeleton />
@@ -224,7 +224,6 @@ export function DevicesTab() {
         <div className="space-y-6">
           <EmptyState icon={Tablet} title={t('adm.dev.emptyTitle')} message={t('adm.dev.empty')} />
           <HowTo />
-          <DeviceAccounts />
         </div>
       ) : (
         <div className="space-y-6">
@@ -340,7 +339,6 @@ export function DevicesTab() {
             </Card>
           )}
 
-          <DeviceAccounts />
           <HowTo />
         </div>
       )}
