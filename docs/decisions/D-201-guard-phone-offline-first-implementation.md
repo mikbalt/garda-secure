@@ -21,9 +21,19 @@ amended_by: []
     server's insert-or-get on the client id (D-157) makes resends safe. The UI updates from the queue (a scan is
     matched to the route's checkpoint locally: `SP1:`/`SP2:` carry the id, older codes the printed `qr_code`), shows
     "N data menunggu dikirim", and warns when an item is older than 1 hour. `navigator.storage.persist()` is asked.
-  - **Guard token per item (amends D-200 "keeps the guard token in memory only").** Each queued item keeps the guard
-    token it was made with, or none when the PIN was checked offline, so a replay is verified exactly as the record
-    was made (the tablet's outbox does the same, D-035). The token is useless without the HttpOnly cookie.
+  - **Guard token per item (amends D-200 "keeps the guard token in memory only").**
+    - *What is stored.* Each outbox item in IndexedDB keeps the guard token (D-036) it was made with, or none when the
+      PIN was checked offline. The in-memory token of the open app is unchanged.
+    - *Why.* A queued record replays as the guard who made it, verified or `guard_unverified` exactly as when it was
+      made, the same as the tablet's outbox (D-035). A token taken at replay time would mark offline-unlocked records
+      as verified, or drop the verification of records made online.
+    - *What bounds the risk.* The token alone authorizes nothing: every request also needs the phone's HttpOnly
+      session cookie. The app opens only with the guard's PIN (D-196). The server checks the phone session on every
+      request and refuses a revoked phone (401 `phone_revoked`, #293). Pairing a new phone revokes the guard's old one
+      (auto-replace, one active phone per guard). The phone reaches patrol and SOS routes only.
+    - *Residual risk, accepted.* Someone who has the guard's PIN and dumps the phone's IndexedDB can, after a revoke,
+      still submit records whose event time is before `revoked_at` and inside D-006's 7-day window. The server accepts
+      them but flags them `device_revoked_later`, so supervisors see them (D-196, "Risks").
   - **Offline PIN.** `GET /device/roster` admits a phone and returns only its own guard, with the bcrypt `pin_hash`.
     When `POST /device/guard-sessions` cannot be reached, the PWA checks the PIN with bcryptjs against that hash and
     opens without a guard token; the server flags those records `guard_unverified` (D-036). No hash yet: the PWA says
