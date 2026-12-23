@@ -53,7 +53,6 @@ const securityStringsId = <String, String>{
   'pat.overdueSince': 'Terlambat sejak {time}',
 
   // setup (MOB-8)
-  'setup.httpsRequired': 'Alamat server harus memakai https://',
   'login.insecure': 'Koneksi tanpa enkripsi (http) tidak diizinkan. Gunakan alamat https://',
 
   // server error codes
@@ -151,7 +150,6 @@ const securityStringsEn = <String, String>{
   'pat.dueAt': 'Due {time}',
   'pat.overdueSince': 'Overdue since {time}',
 
-  'setup.httpsRequired': 'The server address must use https://',
   'login.insecure': 'Unencrypted connections (http) are not allowed. Use an https:// address.',
 
   'err.network': 'No connection to the server.',

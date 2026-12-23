@@ -18,6 +18,9 @@ class AppInfo {
   static String version = 'unknown';
   static String build = '';
 
+  /// Manufacturer and model, e.g. "Samsung SM-T220" (pairing label, D-195).
+  static String model = 'Tablet';
+
   static const _channel = MethodChannel('securepatrol/app');
 
   static Future<void> load() async {
@@ -25,6 +28,7 @@ class AppInfo {
       final m = await _channel.invokeMapMethod<String, Object?>('version');
       version = (m?['name'] as String?) ?? version;
       build = (m?['code'] as String?) ?? build;
+      model = (m?['model'] as String?) ?? model;
     } catch (_) {
       // iOS / tests: no channel.
     }

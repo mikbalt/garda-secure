@@ -22,7 +22,7 @@ class PendingScreen extends StatelessWidget {
     final c = context.buku;
     final tone = statusTone(c, revoked ? c.danger : c.warn);
     return OnboardingFrame(
-      step: 2,
+      step: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

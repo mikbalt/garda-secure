@@ -29,9 +29,8 @@ void main() {
     await tester.pumpWidget(const SizedBox()); // stop timers
   }
 
-  testWidgets('server setup', (t) => shot(t, const ServerSetupScreen(), 'setup'));
-  testWidgets('server setup phone', (t) => shot(t, const ServerSetupScreen(), 'setup_phone', size: phoneSize));
-  testWidgets('device login', (t) => shot(t, const DeviceLoginScreen(), 'login'));
+  testWidgets('pair scan', (t) => shot(t, const PairScreen(), 'setup'));
+  testWidgets('pair scan phone', (t) => shot(t, const PairScreen(), 'setup_phone', size: phoneSize));
   testWidgets('pending approval', (t) async {
     h.session.phase = Phase.pending;
     await shot(t, const PendingScreen(), 'pending', settle: false);

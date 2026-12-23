@@ -138,18 +138,12 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
     pinAttempts.load(await db.getMap(CacheKeys.pinLockout));
   }
 
-  Future<void> saveServer(ServerConfig cfg) async {
-    config = cfg;
-    await store.write(SecureKeys.config, jsonEncode(cfg.toJson()));
-    _go(Phase.login);
-  }
-
-  /// Back from login to the server setup screen (the UI asks for approval
-  /// and refuses while items are queued, MOB-2).
-  Future<void> editServer() async {
+  /// Pairing with another server is refused while items are queued for the
+  /// current one (MOB-2): they would go to the wrong installation.
+  Future<void> checkPairServer(String server) async {
+    if (config == null || config!.serverUrl == server) return;
     final n = await db.outboxCount();
     if (n > 0) throw OutboxNotEmpty(n);
-    _go(Phase.setup);
   }
 
   Future<void> setLanguage(String code) async {
@@ -158,16 +152,17 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  /// Signs in with the device account and registers the tablet.
-  Future<void> login(String username, String password, String deviceName) async {
-    await auth.login(config!, username, password);
-    final res = await api.post('/device/register', body: RegisterDeviceBody(name: deviceName.trim()).toJson());
-    device = Device.fromJson((res as Map).cast<String, dynamic>());
-    await db.put(CacheKeys.device, device!.toJson());
+  /// Keeps what an approved pairing collected (D-195): the server from the
+  /// QR, the realm and the offline token. The device is already active.
+  Future<void> pair(ServerConfig cfg, String refreshToken) async {
+    config = cfg;
+    await store.write(SecureKeys.config, jsonEncode(cfg.toJson()));
+    await auth.adopt(refreshToken);
     onRegistered?.call();
     _startTicker();
     await refreshDevice();
-    if (phase == Phase.login) _go(Phase.pending);
+    // Offline right after pairing: the pending screen re-reads it every 10 s.
+    if (phase == Phase.setup || phase == Phase.login) _go(Phase.pending);
   }
 
   // ── device state ───────────────────────────────────────────────────────────
@@ -193,7 +188,7 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
         _go(Phase.pending);
       } else {
         onDeviceActive?.call();
-        if (phase == Phase.pending || phase == Phase.revoked || phase == Phase.login || phase == Phase.booting) {
+        if (phase == Phase.pending || phase == Phase.revoked || phase == Phase.setup || phase == Phase.login || phase == Phase.booting) {
           await syncReference();
           _go(Phase.locked);
           onApproved?.call();
