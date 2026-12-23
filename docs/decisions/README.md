@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-198. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-199. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -142,8 +142,8 @@ The next free number is D-198. Numbers never used for a decision: D-139, D-176. 
 | [D-126](D-126-licence-enforcement-model-trust-based-license-only-taq-68.md) | Licence enforcement model: trust-based, LICENSE only ([TAQ-68](https://linear.app/taqyudin/issue/TAQ-68)) | Accepted | 2026-12-11 |  |
 | [D-127](D-127-support-scope-standard-tier-business-hours-wib-product-bugs.md) | Support scope: Standard tier, business-hours WIB, product bugs only ([TAQ-69](https://linear.app/taqyudin/issue/TAQ-69)) | Accepted | 2026-12-11 |  |
 | [D-128](D-128-nginx-upstreams-are-a-closed-allowlist-ci-grep-enforces-it.md) | nginx upstreams are a closed allowlist; CI grep enforces it structurally ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Accepted | 2026-12-11 |  |
-| [D-129](D-129-leaf-rotation-keeps-a-single-slot-prev-for-one-step.md) | Leaf rotation keeps a single-slot `prev/` for one-step rollback ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Accepted | 2026-12-11 |  |
-| [D-130](D-130-leaf-rotation-on-box-systemd-timer-daily-tick-4-h.md) | Leaf rotation on-box systemd timer: daily tick + 4 h randomised delay, renews when <30 days remain, delegates to the D-129 prev/-slot rotation ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Accepted | 2026-12-11 |  |
+| [D-129](D-129-leaf-rotation-keeps-a-single-slot-prev-for-one-step.md) | Leaf rotation keeps a single-slot `prev/` for one-step rollback ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Superseded | 2026-12-11 | superseded by [D-198](D-198-installer-implementation-dns-check-acme-check-owner-account.md) |
+| [D-130](D-130-leaf-rotation-on-box-systemd-timer-daily-tick-4-h.md) | Leaf rotation on-box systemd timer: daily tick + 4 h randomised delay, renews when <30 days remain, delegates to the D-129 prev/-slot rotation ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Accepted | 2026-12-11 | amended by [D-198](D-198-installer-implementation-dns-check-acme-check-owner-account.md) |
 | [D-131](D-131-daily-anchor-through-the-taq-7-notification-pipeline-taq-22.md) | Daily anchor through the TAQ-7 notification pipeline (TAQ-22) | Accepted | 2026-12-11 |  |
 | [D-132](D-132-tailwind-4-on-the-web-build-css-entry-imports-tailwindcss.md) | Tailwind 4 on the web build; CSS entry imports `tailwindcss`, Vite plugin replaces PostCSS wiring ([TAQ-40](https://linear.app/taqyudin/issue/TAQ-40)) | Accepted | 2026-12-14 |  |
 | [D-133](D-133-payroll-rule-storage-per-client-rows-with-scope-precedence.md) | Payroll rule storage: per-client rows with scope precedence (TAQ-33 PR 1) | Superseded | 2026-12-14 | superseded by [D-190](D-190-payroll-stops-at-hours-the-payroll-report-becomes-a-timesheet-csv.md); amended by [D-147](D-147-payroll-rule-kinds-the-recap-never-applied-are-removed.md) |
@@ -209,3 +209,4 @@ The next free number is D-198. Numbers never used for a decision: D-139, D-176. 
 | [D-195](D-195-a-tablet-pairs-by-scanning-a-site-qr.md) | A tablet pairs by scanning a site QR and the issuer's Setujui; tablet accounts with passwords go | Accepted | 2026-12-23 | amends [D-001](D-001-shared-tablets-device-token-local-pin-prd-oq-9.md), [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md), [D-041](D-041-user-and-device-account-management-via-keycloak-admin-rest.md) |
 | [D-196](D-196-a-guard-phone-pairs-as-a-pwa-with-a-guard-qr.md) | A guard's own phone pairs as a PWA with a guard QR; a server-side session cookie, the guard PIN at open, patrol and SOS only | Accepted | 2026-12-23 |  |
 | [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) | The vendor installer: non-interactive, seeds the owner account, requires a public DNS name and Let's Encrypt | Accepted | 2026-12-23 | supersedes [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md); amends [D-067](D-067-public-certificates-through-scripts-acme-sh-certbot-webroot.md), [D-096](D-096-one-command-installer-for-ubuntu-taq-35.md) |
+| [D-198](D-198-installer-implementation-dns-check-acme-check-owner-account.md) | The vendor installer as built: public DNS check, Let's Encrypt before the stack, owner account, no private CA | Accepted | 2026-12-23 | supersedes [D-129](D-129-leaf-rotation-keeps-a-single-slot-prev-for-one-step.md); amends [D-130](D-130-leaf-rotation-on-box-systemd-timer-daily-tick-4-h.md) |

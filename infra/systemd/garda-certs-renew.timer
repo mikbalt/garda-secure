@@ -1,9 +1,9 @@
-# Daily tick for garda-certs-renew.service. RandomizedDelaySec=4h spreads
-# fleet-wide rotation across a 4-hour window so GARDA boxes on the same
+# Daily tick for garda-certs-renew.service (acme.sh renew). RandomizedDelaySec=4h spreads
+# fleet-wide renewals across a 4-hour window so GARDA boxes on the same
 # wall-clock day do not all rotate at 00:00 UTC. Persistent=true catches the
 # tick when the box was off at the scheduled time.
 [Unit]
-Description=Daily tick for GARDA leaf certificate renewal
+Description=Daily tick for GARDA certificate renewal
 Documentation=https://github.com/mikbalt/garda-secure
 
 [Timer]

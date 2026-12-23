@@ -1,14 +1,22 @@
 name: CI — Installer
 
-# TAQ-35: install.sh takes an Ubuntu machine to a running stack in under 30
-# minutes with one command, and a second run changes nothing it must keep.
+# TAQ-35, TAQ-156 (D-197): install.sh takes an Ubuntu machine to a running
+# stack in under 30 minutes with one non-interactive command: public DNS check,
+# Let's Encrypt certificate before the stack starts, the owner's account. A
+# second run changes nothing it must keep, orders no new certificate and
+# creates no second account.
 #
 # The runner is made to look like a bare server (Docker, its images and jq are
-# removed). It still does NOT prove: a really bare cloud image (git, make,
-# openssl and curl stay preinstalled), real DNS, Let's Encrypt, a firewall or
-# NAT, a physical second disk or a NAS (a loop-mounted filesystem stands in),
-# arm64, another Ubuntu release, or a smaller or slower server (runners have
-# 4 CPUs, 16 GB and a fast network).
+# removed). Its public DNS name is <ip-with-dashes>.sslip.io, so the installer's
+# DNS check runs for real. Let's Encrypt cannot reach a runner, so Pebble (the
+# ACME test server) stands in for it through the ACME_SERVER / ACME_CA_BUNDLE /
+# ACME_ROOT_PEM test hooks; certbot still answers the HTTP-01 challenge on port
+# 80 itself (--standalone). It still does NOT prove: Let's Encrypt itself,
+# port 80 reachable from the internet, a really bare cloud image (git, make,
+# openssl and curl stay preinstalled), a firewall or NAT, a physical second
+# disk or a NAS (a loop-mounted filesystem stands in), arm64, another Ubuntu
+# release, a real reboot (a Docker daemon restart stands in), or a smaller or
+# slower server (runners have 4 CPUs, 16 GB and a fast network).
 on:
   push:
     branches: [init]
@@ -41,6 +49,8 @@ defaults:
 env:
   APP: /opt/securepatrol
   REALM: securepatrol-client1
+  OWNER_EMAIL: owner@garda-ci.example.com
+  PEBBLE_VERSION: v2.10.3
   HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
@@ -64,20 +74,65 @@ jobs:
             if command -v "$c"; then echo "$c is still installed" >&2; exit 1; fi
           done
 
+      - name: Public DNS name (sslip.io) and Pebble as the ACME server
+        run: |
+          ip=$(curl -4 -fsS --max-time 10 https://1.1.1.1/cdn-cgi/trace | sed -n 's/^ip=//p')
+          host="$(printf '%s' "$ip" | tr . -).sslip.io"
+          echo "GARDA_CI_HOST=$host" >> "$GITHUB_ENV"
+          echo "SERVER_IP=$(hostname -I | awk '{print $1}')" >> "$GITHUB_ENV"
+          # A runner cannot reach its own public IP: checks from the runner go to 127.0.0.1.
+          echo "127.0.0.1 $host" | sudo tee -a /etc/hosts
+          pebble=$RUNNER_TEMP/pebble
+          mkdir -p "$pebble" && cd "$pebble"
+          rel=https://github.com/letsencrypt/pebble/releases/download/$PEBBLE_VERSION
+          curl -fsSL -o pebble.tgz "$rel/pebble-linux-amd64.tar.gz"
+          curl -fsSL -o challtestsrv.tgz "$rel/pebble-challtestsrv-linux-amd64.tar.gz"
+          sha256sum -c <<'EOF'
+          7e33cf3e426b67e9e647c44e8cc91683caa8ab331f7a99e5e27fcee291c4c7e2  pebble.tgz
+          00b2c5ef525cd8ad56cda898a7cac6169a10b0fd3f2a7456fe0cec92e7b36cb6  challtestsrv.tgz
+          EOF
+          tar xzf pebble.tgz --strip-components=3
+          tar xzf challtestsrv.tgz --strip-components=3
+          raw=https://raw.githubusercontent.com/letsencrypt/pebble/$PEBBLE_VERSION/test/certs
+          curl -fsSL -o minica.pem "$raw/pebble.minica.pem"
+          curl -fsSL -o cert.pem "$raw/localhost/cert.pem"
+          curl -fsSL -o key.pem "$raw/localhost/key.pem"
+          cat > config.json <<EOF
+          {"pebble": {"listenAddress": "0.0.0.0:14000", "managementListenAddress": "127.0.0.1:15000",
+            "certificate": "$pebble/cert.pem", "privateKey": "$pebble/key.pem",
+            "httpPort": 80, "tlsPort": 443, "ocspResponderURL": "", "externalAccountBindingRequired": false,
+            "profiles": {"default": {"description": "90 days, like Let's Encrypt", "validityPeriod": 7776000}}}}
+          EOF
+          # Pebble validates HTTP-01 on port 80 of what this DNS answers (127.0.0.1),
+          # where certbot --standalone (host network) listens during the install.
+          nohup ./pebble-challtestsrv -defaultIPv4 127.0.0.1 -defaultIPv6 "" -dnsserver 127.0.0.1:8053 \
+            -http01 "" -https01 "" -tlsalpn01 "" -doh "" -management 127.0.0.1:8055 > challtestsrv.log 2>&1 &
+          PEBBLE_VA_NOSLEEP=1 PEBBLE_WFE_NONCEREJECT=0 \
+            nohup ./pebble -config config.json -dnsserver 127.0.0.1:8053 > pebble.log 2>&1 &
+          for _ in $(seq 50); do curl -fsS --cacert minica.pem -o root.pem https://localhost:15000/roots/0 2>/dev/null && break; sleep 0.2; done
+          openssl x509 -in root.pem -noout -subject
+          printf 'ci-dummy-pat\n' > "$RUNNER_TEMP/ghcr-token"
+          { echo "ACME_SERVER=https://localhost:14000/dir"
+            echo "ACME_CA_BUNDLE=$pebble/minica.pem"
+            echo "ACME_ROOT_PEM=$pebble/root.pem"; } >> "$GITHUB_ENV"
+
       - name: Install with the documented command (hard limit 30 minutes)
         run: |
-          ip=$(hostname -I | awk '{print $1}')
-          echo "SERVER_IP=$ip" >> "$GITHUB_ENV"
           start=$(date +%s)
           # as in docs/ops/install.md: the script and the source at the same commit,
-          # both downloaded from GitHub (--repo only differs for a fork)
+          # both downloaded from GitHub (--repo only differs for a fork); values
+          # from GARDA_* and flags, the token from a file
           curl -fsSL "https://raw.githubusercontent.com/$HEAD_REPO/$HEAD_SHA/install.sh" \
-            | sudo timeout 1800 sh -s -- --ref "$HEAD_SHA" --host "$ip" --offsite /mnt/garda-ci-offsite \
-                --ghcr-token ci-dummy-pat --repo "https://github.com/$HEAD_REPO.git" 2>&1 | tee "$RUNNER_TEMP/install.log"
+            | sudo GARDA_HOST="$GARDA_CI_HOST" GARDA_OWNER_EMAIL="$OWNER_EMAIL" \
+                ACME_SERVER="$ACME_SERVER" ACME_CA_BUNDLE="$ACME_CA_BUNDLE" ACME_ROOT_PEM="$ACME_ROOT_PEM" \
+                timeout 1800 sh -s -- --ref "$HEAD_SHA" --offsite /mnt/garda-ci-offsite \
+                --ghcr-token-file "$RUNNER_TEMP/ghcr-token" --repo "https://github.com/$HEAD_REPO.git" 2>&1 | tee "$RUNNER_TEMP/install.log"
           took=$(($(date +%s) - start))
           echo "First install: $((took / 60)) min $((took % 60)) s (limit 30 min)" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$took" -lt 1800
           test "$(sudo git -C "$APP" rev-parse HEAD)" = "$HEAD_SHA"
+          # stdout was not a terminal: the summary names the file, not the password
+          grep -q 'secrets/owner-password' "$RUNNER_TEMP/install.log"
 
       - name: Smoke checks from outside the installer
         run: |
@@ -87,27 +142,57 @@ jobs:
           bad=$(sudo docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}' \
             | awk '!($1 == "minio-init" && $2 == "exited" && $NF == 0) && ($2 != "running" || $3 == "unhealthy" || $3 == "starting")')
           test -z "$bad" || { echo "not healthy: $bad" >&2; exit 1; }
+          # nginx serves only the ACME certificate; ca.pem is the ACME root; no private CA (D-197)
           ca=$APP/infra/nginx/certs/ca.pem
-          curl -fsS --cacert "$ca" "https://$SERVER_IP/health"
-          curl -fsS --cacert "$ca" "https://$SERVER_IP/ready"
-          curl -fsS --cacert "$ca" "https://$SERVER_IP/" | grep -qi '<div id="root">'
+          sudo cmp "$ca" "$ACME_ROOT_PEM"
+          sudo openssl verify -CAfile "$ACME_ROOT_PEM" -untrusted nginx/certs/cert.pem nginx/certs/cert.pem
+          sudo test ! -e nginx/certs/ca-key.pem
+          echo | openssl s_client -connect 127.0.0.1:443 -servername "$GARDA_CI_HOST" 2>/dev/null \
+            | openssl x509 -noout -issuer | grep -i pebble
+          curl -fsS --cacert "$ca" "https://$GARDA_CI_HOST/health"
+          curl -fsS --cacert "$ca" "https://$GARDA_CI_HOST/ready"
+          curl -fsS --cacert "$ca" "https://$GARDA_CI_HOST/" | grep -qi '<div id="root">'
           sudo sh scripts/keycloak-smoke.sh "$REALM"
           test "$(sudo stat -c %a .env)" = 600
-          # TAQ-10 PR 3 (D-130): the leaf-rotation timer is installed + enabled.
+          sudo grep -qx "GARDA_OWNER_EMAIL=$OWNER_EMAIL" .env
+          sudo grep -qx "ACME_EMAIL=$OWNER_EMAIL" .env
+          # D-130, D-197: the renewal timer is installed + enabled and renews through acme.sh.
           sudo test -f /etc/systemd/system/garda-certs-renew.service
           sudo test -f /etc/systemd/system/garda-certs-renew.timer
           test "$(sudo systemctl is-enabled garda-certs-renew.timer)" = enabled
+          grep -q 'acme.sh renew' /etc/systemd/system/garda-certs-renew.service
 
-      - name: The install log holds no secret
+      - name: The owner account is realm admin with a temporary password, not platform-admin
+        run: |
+          cd "$APP/infra"
+          kc() { sudo docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/ci-owner.config; }
+          sudo docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --config /tmp/ci-owner.config --server http://127.0.0.1:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"' >/dev/null
+          users=$(kc get users -r "$REALM" -q "email=$OWNER_EMAIL" -q exact=true)
+          test "$(jq length <<<"$users")" = 1
+          jq -e '.[0].requiredActions | index("UPDATE_PASSWORD")' <<<"$users"
+          id=$(jq -r '.[0].id' <<<"$users")
+          roles=$(kc get "users/$id/role-mappings/realm" -r "$REALM")
+          jq -e 'map(.name) | index("admin")' <<<"$roles"
+          jq -e 'map(.name) | index("platform-admin") == null' <<<"$roles"
+          test "$(sudo stat -c %a secrets/owner-password)" = 600
+
+      - name: The install log and the container logs hold no secret
         run: |
           cd "$APP/infra"
           umask 077
           { sudo grep -E '^[A-Z0-9_]*(PASSWORD|SECRET|PRIVATE_KEY|SECRET_KEY|ENCRYPTION_KEY)=.{16,}' .env | cut -d= -f2-
-            sudo cut -d= -f2- secrets/keycloak-admin-clients; } > "$RUNNER_TEMP/secrets"
-          test "$(wc -l < "$RUNNER_TEMP/secrets")" -ge 12
+            sudo cut -d= -f2- secrets/keycloak-admin-clients
+            sudo cat secrets/owner-password; } > "$RUNNER_TEMP/secrets"
+          test "$(wc -l < "$RUNNER_TEMP/secrets")" -ge 13
           if grep -qFf "$RUNNER_TEMP/secrets" "$RUNNER_TEMP/install.log"; then
             echo "a secret appears in the install log" >&2; exit 1
           fi
+          sudo cat secrets/owner-password > "$RUNNER_TEMP/owner-password"
+          sudo docker compose logs --no-color > "$RUNNER_TEMP/compose.log" 2>&1
+          if grep -qFf "$RUNNER_TEMP/owner-password" "$RUNNER_TEMP/compose.log"; then
+            echo "the owner password appears in docker compose logs" >&2; exit 1
+          fi
+          rm -f "$RUNNER_TEMP/owner-password" "$RUNNER_TEMP/compose.log"
 
       - name: A backup disk mounted after the install receives the backup
         run: |
@@ -120,51 +205,79 @@ jobs:
           # the restic repository must be on the new disk, not under the mount point
           sudo test -f /mnt/garda-ci-offsite/config
 
-      - name: Second run keeps secrets, certificate, signer key and data
+      - name: Second run keeps secrets, certificate, signer key, owner and data
         run: |
           cd "$APP/infra"
           psql() { sudo docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d securepatrol -At -c "$1"; }
+          kc() { sudo docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/ci-owner.config; }
+          sudo docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --config /tmp/ci-owner.config --server http://127.0.0.1:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"' >/dev/null
           psql "insert into sites (name, keycloak_realm) values ('ci marker', 'ci')"
+          # The owner has set their own password: the re-run deletes the temporary one.
+          id=$(kc get users -r "$REALM" -q "email=$OWNER_EMAIL" -q exact=true | jq -r '.[0].id')
+          kc update "users/$id" -r "$REALM" -s 'requiredActions=[]'
           state() {
             sudo sha256sum .env nginx/certs/ca.pem nginx/certs/cert.pem nginx/certs/key.pem
             sudo docker compose run --rm --no-deps -T signer pubkey 2>/dev/null
+            kc get users -r "$REALM" -q "email=$OWNER_EMAIL" -q exact=true --fields id,createdTimestamp
           }
           state > "$RUNNER_TEMP/before"
           start=$(date +%s)
-          sudo timeout 1800 sh "$APP/install.sh" --ref "$HEAD_SHA" 2>&1 | tee "$RUNNER_TEMP/rerun.log"
+          sudo ACME_SERVER="$ACME_SERVER" ACME_CA_BUNDLE="$ACME_CA_BUNDLE" ACME_ROOT_PEM="$ACME_ROOT_PEM" \
+            timeout 1800 sh "$APP/install.sh" --ref "$HEAD_SHA" 2>&1 | tee "$RUNNER_TEMP/rerun.log"
           echo "Second run: $(($(date +%s) - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          sudo docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --config /tmp/ci-owner.config --server http://127.0.0.1:8080/auth --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"' >/dev/null
           state > "$RUNNER_TEMP/after"
           diff "$RUNNER_TEMP/before" "$RUNNER_TEMP/after"
+          # no new certificate order, no second account, the temporary password is gone
+          grep -q 'dipakai lagi' "$RUNNER_TEMP/rerun.log"
+          if grep -q 'requesting a certificate' "$RUNNER_TEMP/rerun.log"; then echo "the re-run ordered a certificate" >&2; exit 1; fi
+          test "$(kc get users -r "$REALM" -q "email=$OWNER_EMAIL" -q exact=true | jq length)" = 1
+          sudo test ! -e secrets/owner-password
           test "$(psql "select count(*) from sites where name = 'ci marker'")" = 1
           sudo sh -c 'ls backups/*-install-rerun/securepatrol.dump'
           if grep -qFf "$RUNNER_TEMP/secrets" "$RUNNER_TEMP/rerun.log"; then
             echo "a secret appears in the second log" >&2; exit 1
           fi
 
-      - name: Refusals — lost .env over existing data, subnet clash, busy port
+      - name: After a Docker daemon restart the stack comes back by itself (D-197)
+        run: |
+          cd "$APP/infra"
+          sudo systemctl restart docker
+          healthy() {
+            curl -fsS -o /dev/null --max-time 10 --cacert nginx/certs/ca.pem "https://$GARDA_CI_HOST/ready" || return 1
+            bad=$(sudo docker compose ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}' \
+              | awk '!($1 == "minio-init" && $2 == "exited" && $NF == 0) && ($2 != "running" || $3 == "unhealthy" || $3 == "starting")')
+            test -z "$bad"
+          }
+          for _ in $(seq 120); do healthy && break; sleep 5; done
+          healthy || { sudo docker compose ps -a; exit 1; }
+
+      - name: Refusals (exit 2) — IP, DNS mismatch, lost .env over existing data, subnet clash, busy port
         run: |
           cd "$APP/infra"
           refused() { # expected text in the output, installer args...
             want=$1; shift
-            if out=$(sudo sh "$APP/install.sh" "$@" 2>&1); then
-              echo "$out"; echo "installer did not refuse" >&2; exit 1
-            fi
+            rc=0
+            out=$(sudo sh "$APP/install.sh" "$@" 2>&1) || rc=$?
             echo "$out"
+            test "$rc" = 2 || { echo "installer exit $rc, expected 2" >&2; exit 1; }
             grep -q "$want" <<<"$out"
           }
           sudo mv .env "$RUNNER_TEMP/env.saved"
-          refused 'FAIL:.*infra_pgdata' --host "$SERVER_IP"
+          refused 'GAGAL:.*infra_pgdata' --host "$GARDA_CI_HOST"
+          refused 'GAGAL:.*bukan alamat IP' --host "$SERVER_IP" --check
+          refused 'GAGAL:.*IP publik server ini' --host example.com --check
           sudo test ! -e .env
           sudo mv "$RUNNER_TEMP/env.saved" .env
           sudo make down
           sudo ip link add ci-lan type dummy
           sudo ip addr add 172.28.0.200/24 dev ci-lan
           sudo ip link set ci-lan up
-          refused 'FAIL:.*172.28.0.0/24 overlaps.*--subnet' --check
+          refused 'GAGAL:.*172.28.0.0/24 bertabrakan.*--subnet' --check
           sudo ip link del ci-lan
           sudo python3 -m http.server 443 >/dev/null 2>&1 &
           for _ in $(seq 50); do sudo ss -Htln | grep -q ':443 ' && break; sleep 0.2; done
-          refused 'FAIL:.*port 443.*python3' --check
+          refused 'GAGAL:.*port 443.*python3' --check
 
       - name: Diagnostics
         if: failure()

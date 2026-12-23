@@ -41,7 +41,7 @@ tag=$(openssl rand -hex 4)
 ok()   { echo "ok:    $*"; }
 fail() { echo "FAIL:  $*" >&2; exit 1; }
 
-# pub ARGS... — request through nginx (TLS verified against the private CA)
+# pub ARGS... — request through nginx (TLS verified against nginx/certs/ca.pem)
 pub() {
   if [ -f "$ca" ]; then curl -sS --cacert "$ca" "$@"; else curl -sS "$@"; fi
 }

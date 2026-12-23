@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Generate .env, private CA + certificate, preflight
+      - name: Generate .env, dev CA + certificate (make dev-certs), preflight
         run: sh scripts/test-e2e-stack.sh setup
 
       - name: Build images (every compose service that has a build section)
@@ -79,7 +79,7 @@ jobs:
       - name: Keycloak smoke test (admin REST, tablet + web tokens and claims, OTP enrolment)
         run: sh scripts/keycloak-smoke.sh "$REALM"
 
-      - name: Public endpoints through nginx (TLS verified against the private CA)
+      - name: Public endpoints through nginx (TLS verified against the dev CA)
         run: sh scripts/test-e2e-stack.sh public
 
       - name: Token round-trip (tablet password grant) + authenticated API calls

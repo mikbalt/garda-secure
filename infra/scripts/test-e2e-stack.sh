@@ -23,7 +23,7 @@ phase_setup() {
   sh scripts/gen-env.sh localhost
   mkdir -p "$RUNNER_TEMP/offsite"
   sed -i "s|^OFFSITE_BACKUP_REPO=.*|OFFSITE_BACKUP_REPO=$RUNNER_TEMP/offsite|" .env
-  make certs
+  make dev-certs
   make preflight
 }
 
