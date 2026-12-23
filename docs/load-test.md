@@ -20,7 +20,7 @@ Desktop, 7.6 GB VM; see backend/README.md "Local stack", "full stack on one mach
 * **Sync:** every 10 minutes all 10 guards replay an offline queue at the same moment: patrol
   session + 10 scans + end + incident with photo + visitor + exit (16 requests, event times up
   to 25 minutes old) followed by an idempotent replay of the session (must answer 200).
-* All traffic goes through nginx over TLS (private CA) like production.
+* All traffic goes through nginx over TLS like production.
 
 Run it: `python3 infra/loadtest/loadtest.py --creds creds.json --state state.json setup`, then
 `... run --minutes 60 --report out/`. `creds.json` (passwords, TOTP secrets) stays outside the

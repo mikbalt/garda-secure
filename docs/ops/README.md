@@ -23,7 +23,7 @@ Plain-language version for day-to-day checks: [operator guide](../operator-guide
 | [tablets.md](tablets.md) | Shared post tablets: approve, revoke, QR codes, patrol schedules, kiosk / MDM |
 | [notifications.md](notifications.md) | E-mail and WhatsApp channels, live delivery test, pre-release live-alert smoke, ops alerts, daily anchor, push (Web Push, FCM) |
 | [backups.md](backups.md) | Backups, *System status*, monthly and full restore drills, restoring one database |
-| [certificates.md](certificates.md) | Private CA, leaf rotation and rollback, CA rotation, locked-out box, Let's Encrypt |
+| [certificates.md](certificates.md) | Let's Encrypt certificate and its renewal, recovering a broken certificate |
 | [releases.md](releases.md) | Releases, deploys, rollback across migrations, deactivating a guard on shift |
 | [monitoring.md](monitoring.md) | Grafana, Prometheus, health endpoints, SLOs, metric contract, tuning, logs |
 | [components.md](components.md) | Object storage, image pinning, container hardening, nginx |
