@@ -239,6 +239,7 @@ type resp struct {
 	status int
 	raw    []byte
 	body   any
+	hdr    http.Header
 }
 
 func (r resp) obj() map[string]any {
@@ -293,7 +294,7 @@ func (e *env) doH(method, path, token, guardID string, body any, headers map[str
 		e.t.Fatalf("%s %s: %v", method, path, err)
 	}
 	raw, _ := io.ReadAll(res.Body)
-	r := resp{status: res.StatusCode, raw: raw}
+	r := resp{status: res.StatusCode, raw: raw, hdr: res.Header}
 	_ = json.Unmarshal(raw, &r.body)
 	return r
 }

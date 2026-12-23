@@ -74,6 +74,10 @@ func (h *Handler) Register(api fiber.Router) {
 		return middleware.RequireRolesOrGuard(h.DB, h.guardTokens, roles...)
 	}
 	isDevice := middleware.RequireRoles(middleware.RoleDevice)
+	// A guard's own phone (D-196): patrol and SOS only. Every other field
+	// route answers it 403 phone_not_allowed (CheckActiveDevice).
+	deviceOrPhone := middleware.RequireDeviceOrPhone()
+	patrol := middleware.RequirePatrolGuard(h.DB, h.guardTokens)
 
 	api.Get("/me", h.me)
 
@@ -83,12 +87,12 @@ func (h *Handler) Register(api fiber.Router) {
 	dev := api.Group("/device")
 	dev.Get("/me", isDevice, h.deviceMe)
 	dev.Get("/roster", device, h.deviceRoster)
-	dev.Get("/routes", device, h.deviceRoutes)
+	dev.Get("/routes", deviceOrPhone, h.deviceRoutes)
 	dev.Get("/shifts", append(field, h.deviceShifts)...)
 	dev.Get("/status", append(field, h.deviceStatus)...)
 	dev.Get("/sos", device, h.deviceSos)
 	dev.Post("/telemetry", device, h.deviceTelemetry)
-	dev.Post("/guard-sessions", device, h.createGuardSession)
+	dev.Post("/guard-sessions", deviceOrPhone, h.createGuardSession)
 	// Pending tablets register too, so they hear their approval.
 	dev.Put("/push-token", isDevice, h.putDevicePushToken)
 	dev.Delete("/push-token", isDevice, h.deleteDevicePushToken)
@@ -135,7 +139,7 @@ func (h *Handler) Register(api fiber.Router) {
 	guards.Put("/:id/sites", web(rolesAdmin...), h.putGuardSites)
 	guards.Put("/:id/pin", web(rolesAdmin...), h.setGuardPin)
 
-	// Pair a tablet by QR (D-194, D-195): the issuer's side. POST /pair/redeem
+	// Pair a tablet or a guard phone by QR (D-194, D-195, D-196): the issuer's side. POST /pair/redeem
 	// is public and mounted before the JWT chain (Mount).
 	api.Post("/pair-tokens", web(rolesOps...), h.issuePairToken)
 	api.Get("/pair-tokens/:id", web(rolesOps...), h.getPairToken)
@@ -183,9 +187,9 @@ func (h *Handler) Register(api fiber.Router) {
 	pat.Get("/sessions", web(rolesOpsCli...), h.listSessions)
 	pat.Get("/sessions/:id", webOrField(rolesOpsCli...), h.getSession)
 	pat.Get("/scans/:id/chain", web(rolesOpsCli...), h.scanChain)
-	pat.Post("/sessions", append(field, h.startSession)...)
-	pat.Post("/sessions/:id/scans", append(field, h.recordScan)...)
-	pat.Post("/sessions/:id/end", append(field, h.endSession)...)
+	pat.Post("/sessions", patrol, h.startSession)
+	pat.Post("/sessions/:id/scans", patrol, h.recordScan)
+	pat.Post("/sessions/:id/end", patrol, h.endSession)
 
 	inc := api.Group("/incidents")
 	inc.Get("/", web(rolesOpsCli...), h.listIncidents)
@@ -415,8 +419,8 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d := middleware.GetDevice(c); d != nil {
-		if d.SiteID == nil || *d.SiteID != site.ID {
+	if middleware.GetDevice(c) != nil || middleware.GetPhone(c) != nil {
+		if _, own := middleware.FieldSource(c); own != site.ID {
 			return nil, service.Forbidden("other_site", "device is not assigned to this site")
 		}
 		return site, nil
@@ -427,13 +431,13 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 	return site, nil
 }
 
-// deviceSite returns the site of the calling tablet.
+// deviceSite returns the site of the calling tablet or guard phone.
 func (h *Handler) deviceSite(c *fiber.Ctx) (*model.Site, error) {
-	d := middleware.GetDevice(c)
-	if d == nil || d.SiteID == nil {
+	_, site := middleware.FieldSource(c)
+	if site == "" {
 		return nil, service.Forbidden("device_inactive", "device has no site")
 	}
-	return repository.GetSite(c.Context(), h.DB, *d.SiteID)
+	return repository.GetSite(c.Context(), h.DB, site)
 }
 
 // onDuty admits a deactivated guard, whom RequireClockOutGuard and

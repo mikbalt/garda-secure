@@ -13,7 +13,7 @@ Agent tag format: `<pc-or-user>/<short-name>`, e.g. `muhamhad-pc1/claude`.
 
 ## Migration numbers
 
-Next free: **032**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
+Next free: **033**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
 
 ## Done
 
@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-23 | TAQ-158: a guard QR ("Pasang HP satpam") pairs the guard's own phone as a PWA (`jaga.html`) after Setujui; the phone gets a session cookie, opens with the guard's PIN and may patrol and send SOS only; a new pairing replaces the guard's old phone (migration 032) | D-200 | #TBD |
 | 2026-12-23 | TAQ-157: a tablet pairs by scanning a site QR from "Pasang tablet"; the issuer taps Setujui within 5 min and the tablet gets an offline token (migration 030, `POST /pair/redeem`); registration, the pending status, tablet accounts and the bundled private CA are gone (migration 031, D-195) | D-199 | #290 |
 | 2026-12-23 | TAQ-156 (folds TAQ-136): install.sh is non-interactive (flags or GARDA_*, secrets from files), checks public DNS, gets Let's Encrypt before the stack starts, creates the owner's realm-admin account once; exit 0/1/2; private CA removed (dev-certs for localhost only) | D-198 | #291 |
 | 2026-12-23 | TAQ-160 (folds TAQ-150): "Cetak stiker QR" on the site card downloads an A4 PDF of the site's active checkpoints, grouped by route, each sticker with "Berlaku sampai <date>"; the per-route QR sheet shows the expiry too | D-193 | #289 |

@@ -32,13 +32,16 @@ export interface PairTokenStatus {
   expires_at: string
   device_label?: string
   approval_expires_at?: string
-  device?: { kind: 'tablet'; id: string }
+  device?: { kind: 'tablet' | 'phone'; id: string }
 }
 
-/** Pair a tablet by QR (D-195): issue, poll, Setujui / Tolak, close. */
+/** Pair a tablet (D-195) or, with a guard, the guard's phone (D-196) by QR: issue, poll, Setujui / Tolak, close. */
 export const pairTokens = {
   key: (id: string) => ['pair-tokens', id] as const,
-  issue: (siteId: string) => apiClient.post<IssuedPairToken>('/pair-tokens', { scope: 'site', site_id: siteId }).then((r) => r.data),
+  issue: (siteId: string, guardId?: string) =>
+    apiClient
+      .post<IssuedPairToken>('/pair-tokens', guardId ? { scope: 'guard', site_id: siteId, guard_id: guardId } : { scope: 'site', site_id: siteId })
+      .then((r) => r.data),
   get: (id: string) => apiGet<PairTokenStatus>(`/pair-tokens/${id}`),
   approve: (id: string) => apiClient.post<PairTokenStatus>(`/pair-tokens/${id}/approve`).then((r) => r.data),
   deny: (id: string) => apiClient.post<PairTokenStatus>(`/pair-tokens/${id}/deny`).then((r) => r.data),

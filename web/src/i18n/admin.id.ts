@@ -362,4 +362,13 @@ export const adminId: Record<keyof typeof adminEn, string> = {
   'pair.dead.cancelled': 'QR sudah ditutup. Buat QR baru.',
   'pair.dead.approval_expired': 'Tidak disetujui dalam 5 menit. Buat QR baru.',
   'pair.dead.denied': 'Tablet ditolak. Buat QR baru untuk memasangkan tablet lain.',
+
+  // Pasang HP satpam dengan QR (D-196)
+  'pair.phone.button': 'Pasang HP satpam',
+  'pair.phone.title': 'Pasang HP {name}',
+  'pair.phone.howTo': 'Pindai QR ini dengan kamera HP satpam lalu ketuk "Pasang HP ini untuk patroli". HP yang dipasang sebelumnya tidak bisa dipakai lagi.',
+  'pair.phone.scannedHint': 'Setujui hanya jika ini HP {name} yang ada di depan Anda.',
+  'pair.phone.pairedHint': '{device} siap dipakai; {name} membukanya dengan PIN.',
+  'pair.phone.noPin': 'Satpam ini belum punya PIN. Minta admin mengatur PIN sebelum Anda menyetujui.',
+  'pair.phone.denied': 'HP ditolak. Buat QR baru untuk memasangkan HP lain.',
 }

@@ -360,4 +360,13 @@ export const adminEn = {
   'pair.dead.cancelled': 'The QR was closed. Make a new one.',
   'pair.dead.approval_expired': 'No approval within 5 minutes. Make a new QR.',
   'pair.dead.denied': 'The tablet was rejected. Make a new QR to pair another one.',
+
+  // Pair a guard's own phone by QR (D-196)
+  'pair.phone.button': "Pair the guard's phone",
+  'pair.phone.title': "Pair {name}'s phone",
+  'pair.phone.howTo': "Scan this QR with the guard's phone camera and tap \"Pair this phone for patrol\". The phone's previous pairing stops working.",
+  'pair.phone.scannedHint': "Approve only if this is {name}'s phone in front of you.",
+  'pair.phone.pairedHint': '{device} is ready; {name} opens it with their PIN.',
+  'pair.phone.noPin': 'This guard has no PIN yet. Ask an admin to set one before you approve.',
+  'pair.phone.denied': 'The phone was rejected. Make a new QR to pair another one.',
 } as const

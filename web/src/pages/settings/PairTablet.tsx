@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, QrCode, XCircle } from 'lucide-react'
+import { CheckCircle2, QrCode, Smartphone, XCircle } from 'lucide-react'
 import { devices, pairTokens, type IssuedPairToken, type PairState } from '../../api/resources/devices'
 import { Button } from '../../components/ui/Button'
 import { FormError } from '../../components/ui/Form'
@@ -10,6 +10,7 @@ import { useI18n } from '../../i18n/context'
 import { errorText } from '../../i18n/errors'
 import { useNow } from '../patrol/format'
 import { QrImage } from '../patrol/QrSheet'
+import type { Guard } from '../../types'
 
 const DEAD: PairState[] = ['expired', 'cancelled', 'approval_expired', 'denied']
 
@@ -20,16 +21,18 @@ function left(iso: string | undefined, now: number): string {
 }
 
 /**
- * Pair a tablet by QR (D-195): the QR and the typed code with a 10-minute
- * countdown; once a tablet scans, its name with Setujui / Tolak and a
- * 5-minute countdown; after Setujui, "Terpasang".
+ * Pair a tablet by QR (D-195), or with `guard` the guard's own phone (D-196):
+ * the QR and the typed code with a 10-minute countdown; once a device scans,
+ * its name with Setujui / Tolak and a 5-minute countdown; after Setujui,
+ * "Terpasang". A guard without a PIN cannot be approved: the phone opens
+ * with the PIN.
  */
-function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => void }) {
+function PairTabletModal({ siteId, guard, onClose }: { siteId: string; guard?: Guard; onClose: () => void }) {
   const { t, lang } = useI18n()
   const qc = useQueryClient()
   const now = useNow()
   const [token, setToken] = useState<IssuedPairToken | null>(null)
-  const issue = useMutation({ mutationFn: () => pairTokens.issue(siteId), onSuccess: setToken })
+  const issue = useMutation({ mutationFn: () => pairTokens.issue(siteId, guard?.id), onSuccess: setToken })
   const started = useRef(false)
   useEffect(() => {
     if (started.current) return
@@ -64,6 +67,9 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
     issue.mutate()
   }
 
+  const noPin = !!guard && !guard.has_pin
+  const phone = (key: string, vars?: Record<string, string>) => t((guard ? `pair.phone.${key}` : `pair.${key}`) as 'pair.title', { name: guard?.name ?? '', ...vars })
+
   const footer =
     state === 'scanned' ? (
       <>
@@ -71,7 +77,7 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
           <XCircle className="h-4 w-4" aria-hidden="true" />
           {t('pair.deny')}
         </Button>
-        <Button onClick={() => decide.mutate(true)} loading={decide.isPending && decide.variables === true}>
+        <Button onClick={() => decide.mutate(true)} loading={decide.isPending && decide.variables === true} disabled={noPin}>
           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           {t('pair.approve')}
         </Button>
@@ -88,7 +94,7 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
     )
 
   return (
-    <Modal open onClose={close} title={t('pair.title')} footer={footer}>
+    <Modal open onClose={close} title={phone('title')} footer={footer}>
       <div className="space-y-4">
         <FormError message={issue.error ? errorText(issue.error, lang) : decide.error ? errorText(decide.error, lang) : null} />
         {state === 'open' && token && (
@@ -96,7 +102,7 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
             <QrImage value={token.url} size={240} alt={t('pair.qrAlt')} />
             <p className="font-mono text-2xl font-semibold tracking-widest text-gray-900">{token.code}</p>
             <p className="break-all font-mono text-xs text-gray-500">{token.url}</p>
-            <p className="text-sm text-gray-600">{t('pair.howTo')}</p>
+            <p className="text-sm text-gray-600">{phone('howTo')}</p>
             <p role="timer" className="text-sm font-medium text-gray-900">
               {t('pair.expiresIn', { time: left(token.expires_at, now) })}
             </p>
@@ -105,7 +111,8 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
         {state === 'scanned' && (
           <div className="space-y-2" role="status">
             <p className="text-base font-semibold text-gray-900">{t('pair.scanned', { device: status.data?.device_label ?? '' })}</p>
-            <p className="text-sm text-gray-600">{t('pair.scannedHint')}</p>
+            <p className="text-sm text-gray-600">{phone('scannedHint')}</p>
+            {noPin && <Notice tone="warn">{t('pair.phone.noPin')}</Notice>}
             <p role="timer" className="text-sm font-medium text-gray-900">
               {t('pair.decideIn', { time: left(status.data?.approval_expires_at, now) })}
             </p>
@@ -113,10 +120,10 @@ function PairTabletModal({ siteId, onClose }: { siteId: string; onClose: () => v
         )}
         {state === 'approved' && (
           <Notice>
-            <strong>{t('pair.paired')}</strong> {t('pair.pairedHint', { device: status.data?.device_label ?? '' })}
+            <strong>{t('pair.paired')}</strong> {phone('pairedHint', { device: status.data?.device_label ?? '' })}
           </Notice>
         )}
-        {DEAD.includes(state) && <Notice tone="warn">{t(`pair.dead.${state}` as 'pair.dead.expired')}</Notice>}
+        {DEAD.includes(state) && <Notice tone="warn">{guard && state === 'denied' ? t('pair.phone.denied') : t(`pair.dead.${state}` as 'pair.dead.expired')}</Notice>}
       </div>
     </Modal>
   )
@@ -133,6 +140,20 @@ export function PairTabletButton({ siteId, variant = 'primary' }: { siteId: stri
         {t('pair.button')}
       </Button>
       {open && <PairTabletModal siteId={siteId} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+/** "Pasang HP petugas" for one guard at one site (D-196). */
+export function PairPhoneButton({ siteId, guard }: { siteId: string; guard: Guard }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} aria-label={`${t('pair.phone.button')} — ${guard.name}`} title={t('pair.phone.button')}>
+        <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+      </Button>
+      {open && <PairTabletModal siteId={siteId} guard={guard} onClose={() => setOpen(false)} />}
     </>
   )
 }

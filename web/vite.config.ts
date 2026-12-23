@@ -27,6 +27,8 @@ export default defineConfig({
     // CSS for it uses media query ranges that older Safari ignores (D-095).
     target: ['chrome107', 'edge107', 'firefox104', 'safari16', 'ios16'],
     rolldownOptions: {
+      // Two pages: the dashboard and the guard phone's jaga.html (D-196).
+      input: { main: path.resolve(import.meta.dirname, 'index.html'), jaga: path.resolve(import.meta.dirname, 'jaga.html') },
       output: {
         // A group takes the matched packages and their dependencies; where
         // two groups want a module, the higher priority wins.

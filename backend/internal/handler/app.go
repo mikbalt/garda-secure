@@ -80,15 +80,15 @@ func (h *Handler) Mount(app *fiber.App, v *middleware.Validator) {
 	// The socket authenticates with a single-use ticket (browsers cannot send
 	// an Authorization header), so it is registered before the JWT chain below.
 	app.Get("/api/v1/ws/patrol", h.wsPatrol()...)
-	// A tablet redeems its pair code before it has any token (D-194); the
-	// handler validates every field and counts unknown codes per address.
+	// A tablet or guard phone redeems its pair code before it has any token
+	// (D-194); the handler validates every field and counts unknown codes per address.
 	app.Post("/api/v1/pair/redeem", middleware.LimitJSONBody(4<<10), h.redeemPair)
 	// An SOS is a safety path: the generic limiters never refuse it; its own
 	// per-tablet limit lives in createSos (TAQ-126).
 	const sos = "/api/v1/sos"
 	api := app.Group("/api/v1",
 		middleware.LimitAuthFailures(h.limiter, h.Cfg.RateLimitAuthFailures, sos),
-		middleware.JWT(v),
+		h.authenticate(v), // JWT, or the guard phone's cookie (D-196)
 		middleware.LoadDevice(h.DB),
 		h.resolveAccess(),
 		middleware.LimitJSONBody(MaxJSONBodyBytes, "/api/v1/media", "/api/v1/sites/*/floorplans", "/api/v1/clients/*/brand"),

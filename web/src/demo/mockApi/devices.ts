@@ -12,9 +12,9 @@ on('PUT', '/devices/:id', ({ params, body }) => {
   return Object.assign(d, body, { updated_at: iso(now()), approved_at: d.approved_at ?? (body.status === 'active' ? iso(now()) : undefined) })
 })
 
-// Pair a tablet by QR (D-195): a demo tablet "scans" 4 s after the QR opens.
+// Pair a tablet (D-195) or a guard's phone (D-196) by QR: a demo device "scans" 4 s after the QR opens.
 // Kept in memory only, like the codes of the real API.
-type DemoPair = { id: string; site_id: string; created: number; state: 'open' | 'cancelled' | 'approved' | 'denied'; device?: string }
+type DemoPair = { id: string; site_id: string; guard_id?: string; created: number; state: 'open' | 'cancelled' | 'approved' | 'denied'; device?: string }
 const pairs = new Map<string, DemoPair>()
 const SCAN_AFTER = 4_000
 function pairView(p: DemoPair) {
@@ -27,8 +27,8 @@ function pairView(p: DemoPair) {
     id: p.id,
     state,
     expires_at: iso(new Date(p.created + 600_000)),
-    ...(scanned ? { device_label: 'Samsung SM-T220', approval_expires_at: iso(new Date(scannedAt + 300_000)) } : {}),
-    ...(p.device ? { device: { kind: 'tablet', id: p.device } } : {}),
+    ...(scanned ? { device_label: p.guard_id ? 'Chrome, Android 14' : 'Samsung SM-T220', approval_expires_at: iso(new Date(scannedAt + 300_000)) } : {}),
+    ...(p.device ? { device: { kind: p.guard_id ? 'phone' : 'tablet', id: p.device } } : {}),
   }
 }
 const pairOf = (id?: string) => {
@@ -38,9 +38,11 @@ const pairOf = (id?: string) => {
 }
 on('POST', '/pair-tokens', ({ body }) => {
   requireRoles('admin', 'supervisor')
-  if (body.scope !== 'site') throw bad('invalid_scope', 'scope must be site')
+  if (body.scope !== 'site' && body.scope !== 'guard') throw bad('invalid_scope', 'scope must be site or guard')
   const site = byId(w.sites, body.site_id as string)
-  const p: DemoPair = { id: uid(), site_id: site.id, created: now().getTime(), state: 'open' }
+  if (body.scope === 'guard' && !body.guard_id) throw bad('guard_id_required', 'guard_id is required')
+  const guard = body.scope === 'guard' ? byId(w.guards, body.guard_id as string) : undefined
+  const p: DemoPair = { id: uid(), site_id: site.id, guard_id: guard?.id, created: now().getTime(), state: 'open' }
   pairs.set(p.id, p)
   const code = 'DEMO0-' + p.id.replace(/[^0-9]/g, '').padEnd(5, '7').slice(0, 5)
   return { id: p.id, code, url: `${window.location.origin}/pair/${code}`, expires_at: iso(new Date(p.created + 600_000)) }
@@ -54,7 +56,8 @@ for (const [verb, to] of [['approve', 'approved'], ['deny', 'denied']] as const)
     if (v.state === 'approval_expired') throw new HttpError(410, 'pair_approval_expired', 'not approved in time')
     if (v.state !== 'scanned') throw new HttpError(409, 'pair_decided', 'already decided')
     p.state = to
-    if (to === 'approved') {
+    if (to === 'approved' && p.guard_id) p.device = uid()
+    else if (to === 'approved') {
       const at = iso(now())
       p.device = uid()
       w.devices.push({ id: p.device, keycloak_realm: 'demo', keycloak_user_id: 'tablet-' + p.device, name: 'Samsung SM-T220', site_id: p.site_id, status: 'active',

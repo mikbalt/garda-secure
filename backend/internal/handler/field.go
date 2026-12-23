@@ -35,7 +35,8 @@ type pinResult struct {
 }
 
 // POST /device/guard-sessions {guard_id, pin} — the tablet verifies a guard's
-// PIN with the server and gets a guard token for X-Guard-Token.
+// PIN with the server and gets a guard token for X-Guard-Token. A guard phone
+// unlocks its own guard only (D-196).
 func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 	var b wire.GuardSessionBody
 	if err := parse(c, &b); err != nil {
@@ -47,17 +48,17 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 	if len(b.Pin) > maxPinLength {
 		return service.TooLong("pin", maxPinLength)
 	}
-	dev := middleware.GetDevice(c)
-	if ok, retry := h.limiter.Allow(c.Context(), "guardpin:"+dev.ID, h.Cfg.RateLimitGuardSessions); !ok {
+	src, site := middleware.FieldSource(c)
+	if ok, retry := h.limiter.Allow(c.Context(), "guardpin:"+src, h.Cfg.RateLimitGuardSessions); !ok {
 		return middleware.TooManyRequests(c, retry)
 	}
 	gid, err := uuid.Parse(b.GuardID)
-	if err != nil {
+	if p := middleware.GetPhone(c); err != nil || p != nil && gid.String() != p.GuardID {
 		return service.Forbidden("guard_not_allowed", "guard is not allowed on this device")
 	}
 	middleware.SetAuditGuard(c, gid.String())
 
-	res, err := h.checkGuardPin(c.Context(), gid.String(), *dev.SiteID, b.Pin)
+	res, err := h.checkGuardPin(c.Context(), gid.String(), site, b.Pin)
 	if err != nil {
 		return err
 	}
@@ -78,7 +79,7 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 		if secs < 1 {
 			secs = 1
 		}
-		h.Log.Warn().Str("guard_id", res.guard.ID).Str("device_id", dev.ID).Time("locked_until", *res.lockedUntil).
+		h.Log.Warn().Str("guard_id", res.guard.ID).Str("device_id", src).Time("locked_until", *res.lockedUntil).
 			Msg("guard PIN locked after repeated failures")
 		c.Set(fiber.HeaderRetryAfter, itoa(secs))
 		return c.Status(fiber.StatusLocked).JSON(fiber.Map{
@@ -90,7 +91,7 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 			"error": "wrong PIN", "code": "invalid_pin", "attempts_left": res.attemptsLeft,
 		})
 	}
-	token, exp, err := h.guardTokens.Issue(res.guard.ID, dev.ID, *dev.SiteID, time.Now())
+	token, exp, err := h.guardTokens.Issue(res.guard.ID, src, site, time.Now())
 	if err != nil {
 		return err
 	}
