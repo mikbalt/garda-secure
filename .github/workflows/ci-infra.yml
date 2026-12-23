@@ -194,7 +194,7 @@ jobs:
               and ([.scopeMappings[] | select(.client == "securepatrol-tablet") | .roles[]] == ["device"])
               and ([.scopeMappings[] | select(.client == "securepatrol-web") | .roles[]] | sort
                    == (["platform-admin", "admin", "supervisor", "hr", "client-readonly"] | sort))
-              and .internationalizationEnabled and .defaultLocale == "id" and .supportedLocales == ["id", "en"]
+              and .internationalizationEnabled and .defaultLocale == "id" and .supportedLocales == ["id"] and .loginTheme == "garda"
             ' "$f" >/dev/null
           done
       - name: Keycloak image is a pinned 26.x

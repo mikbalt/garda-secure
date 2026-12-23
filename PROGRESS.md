@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-23 | TAQ-159: Keycloak login uses the GARDA theme (placeholder wordmark until TAQ-50, "Masuk ke GARDA"), Indonesian only; `en` dropped from client realms | D-191 | #286 |
 | 2026-12-22 | TAQ-144/149: "Gaji kotor", the payroll report, payroll rules and the monthly seal go (migration 029); "Rekap jam kerja" lists hours per shift and exports an Excel CSV | D-190 | #284 |
 | 2026-12-22 | TAQ-140: integration tests build garda-verify with `.exe` on Windows | D-179 | #274 |
 | 2026-12-22 | TAQ-147, TAQ-152, TAQ-153, TAQ-154: Indonesian notification dates and Keycloak login, `--ghcr-token` in the install doc, SOS card at 390 px | D-189 | #283 |

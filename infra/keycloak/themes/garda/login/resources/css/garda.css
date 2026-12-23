@@ -1,0 +1,9 @@
+/* GARDA wordmark above the realm name ("GARDA — <client company>"). */
+#kc-header::before {
+  content: "";
+  display: block;
+  width: 200px;
+  height: 48px;
+  margin: 0 auto 0.75rem;
+  background: url("../img/garda-wordmark.svg") no-repeat center / contain;
+}
