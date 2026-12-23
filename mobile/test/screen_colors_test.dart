@@ -154,7 +154,10 @@ void main() {
       h.session.roster = h.session.roster.where((g) => !g.isSupervisor).toList();
       await tester.tap(find.text('Keluar'));
       await waitFor(tester, find.byType(AlertDialog));
-      expect(find.byKey(const ValueKey('gate-user')), findsOneWidget);
+      // D-195: the supervisor PIN is the only way; no tablet account password.
+      expect(find.byKey(const ValueKey('gate-user')), findsNothing);
+      expect(find.byKey(const ValueKey('gate-pass')), findsNothing);
+      expect(find.textContaining('Tidak ada supervisor dengan PIN'), findsOneWidget);
       expectReadable(tester);
     });
 

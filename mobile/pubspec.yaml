@@ -43,8 +43,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    # Optional private CA of the installation (assets/certs/README.txt, MOB-8).
-    - assets/certs/
     # GARDA wordmark of the Graphite brand (D-106), tinted in code.
     - assets/brand/
   fonts:

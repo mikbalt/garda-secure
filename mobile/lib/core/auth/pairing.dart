@@ -41,7 +41,7 @@ class PairLink {
       return code == null || preset.isEmpty ? null : PairLink(ServerConfig.normalizeUrl(preset), code);
     }
     final uri = Uri.tryParse(s.contains('://') ? s : 'https://$s');
-    if (uri == null || !(uri.scheme == 'https' || (uri.scheme == 'http' && TrustStore.allowHttp))) return null;
+    if (uri == null || !(uri.scheme == 'https' || (uri.scheme == 'http' && Https.allowHttp))) return null;
     if (uri.host.isEmpty || uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) return null;
     final seg = uri.pathSegments;
     if (seg.length != 2 || seg[0] != 'pair') return null;
@@ -87,7 +87,7 @@ class PairClient {
   final SecureStore _store;
   final PairPost _post;
 
-  static final _dio = TrustStore.dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
+  static final _dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
 
   static Future<(int, Object?)> _dioPost(String url, Map<String, dynamic> body) async {
     final res = await _dio.post<Object?>(url, data: body, options: Options(validateStatus: (_) => true));
@@ -108,7 +108,7 @@ class PairClient {
 
   Future<PairOutcome> redeem(PairLink link, String label) async {
     final url = '${link.server}/api/v1/pair/redeem';
-    if (!TrustStore.isAllowed(url)) return const PairFailed('insecure');
+    if (!Https.isAllowed(url)) return const PairFailed('insecure');
     final (int, Object?) res;
     try {
       res = await _post(url, {'code': link.code, 'install_id': await installId(), 'client': 'tablet', 'label': cleanLabel(label)});
@@ -139,7 +139,7 @@ class PairClient {
     if (b['kind'] != 'tablet' || realm is! String || client is! String || endpoint is! String || token is! String) return null;
     final suffix = '/realms/$realm/protocol/openid-connect/token';
     if (!_realm.hasMatch(realm) || realm.contains('..') || client.isEmpty || token.isEmpty) return null;
-    if (!endpoint.endsWith(suffix) || !TrustStore.isAllowed(endpoint)) return null;
+    if (!endpoint.endsWith(suffix) || !Https.isAllowed(endpoint)) return null;
     final site = b['site'] is Map ? (b['site'] as Map)['name'] : null;
     return PairEnrolled(
       config: ServerConfig(

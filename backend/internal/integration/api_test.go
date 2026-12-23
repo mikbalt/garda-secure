@@ -385,16 +385,12 @@ func TestAPIEndToEnd(t *testing.T) {
 		t.Fatalf("other realm sees %d guards", len(l))
 	}
 
-	// ── Device registration & approval ───────────────────────────────────────
+	// ── Device on a site (a paired tablet whose site was deleted) ────────────
 	tablet := e.token(realm1, "device-user-1", "securepatrol-tablet", "device")
-	deviceID := e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "Pos 1"}), 200, "register").str("id")
-	r := e.do("POST", "/api/v1/attendance/clock-in", tablet, budi, map[string]any{})
-	if r.status != 403 || r.str("code") != "device_pending" {
-		t.Fatalf("pending device: %d %s", r.status, r.raw)
-	}
+	deviceID := e.tabletOn(realm1, "device-user-1", "Pos 1", "")
 	e.expect(e.do("PUT", "/api/v1/devices/"+deviceID, admin, "", map[string]any{"status": "active"}), 400, "activate without site")
-	e.expect(e.do("PUT", "/api/v1/devices/"+deviceID, otherAdmin, "", map[string]any{"status": "active", "site_id": siteA}), 404, "other realm approves")
-	e.expect(e.do("PUT", "/api/v1/devices/"+deviceID, admin, "", map[string]any{"status": "active", "site_id": siteA}), 200, "approve")
+	e.expect(e.do("PUT", "/api/v1/devices/"+deviceID, otherAdmin, "", map[string]any{"status": "active", "site_id": siteA}), 404, "other realm assigns")
+	e.expect(e.do("PUT", "/api/v1/devices/"+deviceID, admin, "", map[string]any{"status": "active", "site_id": siteA}), 200, "assign")
 	roster := e.expect(e.do("GET", "/api/v1/device/roster", tablet, "", nil), 200, "roster").obj()["guards"].([]any)
 	if len(roster) != 3 {
 		t.Fatalf("roster has %d guards, want 3 (site A only)", len(roster))

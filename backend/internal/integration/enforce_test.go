@@ -359,9 +359,7 @@ func TestInactiveClient(t *testing.T) {
 	refused("reactivate a site", e.do("PATCH", "/api/v1/sites/"+w.a1+"/activate", w.admin, "", nil))
 	refused("new site", e.do("POST", "/api/v1/sites", w.admin, "", map[string]any{"name": "n " + w.run, "client_org_id": w.a}))
 	refused("group a site under it", e.setClient(w.admin, w.free, w.a))
-	for _, status := range []string{"pending", "active"} {
-		refused("tablet "+status, e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": status, "site_id": fs.site}))
-	}
+	refused("tablet active", e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "active", "site_id": fs.site}))
 	e.expect(e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "revoked", "site_id": fs.site}), 200, "revoking stays possible")
 	body := map[string]any{"site_id": fs.site, "guard_id": fs.guard, "start_time": future, "end_time": end}
 	refused("new shift", e.do("POST", "/api/v1/shifts", w.admin, "", body))

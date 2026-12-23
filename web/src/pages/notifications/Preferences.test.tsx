@@ -85,7 +85,7 @@ describe('push preferences', () => {
 
 describe('groupAvailable', () => {
   it('keeps group order, drops empty groups and collects unknown events under Other', () => {
-    const g = groupAvailable(['device_pending', 'sos', 'brand_new_event', 'sla_missed'])
+    const g = groupAvailable(['device_unhealthy', 'sos', 'brand_new_event', 'sla_missed'])
     expect(g.map((x) => x.key)).toEqual(['sos', 'patrol', 'ops', 'other'])
     expect(g.find((x) => x.key === 'other')?.events).toEqual(['brand_new_event'])
   })

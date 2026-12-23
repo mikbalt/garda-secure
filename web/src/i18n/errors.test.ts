@@ -42,7 +42,6 @@ const DOCUMENTED = [
   'not_clocked_in',
   'clock_out_window_closed',
   'device_unregistered',
-  'device_pending',
   'device_revoked',
   'guard_unknown',
   'guard_not_allowed',
@@ -66,7 +65,6 @@ const DOCUMENTED = [
   'roles_required',
   'invalid_site',
   'password_policy',
-  'invalid_name',
   // pair a tablet by QR (D-194, D-195)
   'invalid_scope',
   'pair_code_invalid',

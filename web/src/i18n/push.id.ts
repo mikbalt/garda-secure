@@ -85,8 +85,6 @@ export const pushId: Record<keyof typeof pushEn, string> = {
   'push.ev.attendance_review.desc': 'Absen masuk menunggu di antrean tinjauan, mis. jauh dari pos atau selfie kurang jelas.',
   'push.ev.defect_opened': 'Kerusakan fasilitas baru',
   'push.ev.defect_opened.desc': 'Satpam melaporkan kerusakan seperti lampu, CCTV atau pintu rusak.',
-  'push.ev.device_pending': 'Tablet menunggu persetujuan',
-  'push.ev.device_pending.desc': 'Tablet baru masuk dan harus disetujui sebelum dapat dipakai satpam.',
   'push.ev.device_unhealthy': 'Masalah tablet',
   'push.ev.device_unhealthy.desc': 'Tablet berhenti mengirim data, jamnya tidak tepat, atau melaporkan kesalahan.',
 

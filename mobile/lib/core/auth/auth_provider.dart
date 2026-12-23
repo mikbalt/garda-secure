@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 
 import '../../config/env.dart';
 import '../../shared/models/models.dart';
-import '../../shared/models/wire.g.dart';
 import '../api/api_client.dart';
 import '../database/local_db.dart';
 import '../services/clock.dart';
@@ -84,7 +83,7 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
   VoidCallback? onDeviceActive;
 
   /// Push hooks (PushService.attach): push is configured, allowed and
-  /// registered; the tablet registered itself; an admin approved it; the
+  /// registered; the tablet paired; it became active; the
   /// device is about to sign out (still authenticated).
   bool Function()? pushHealthy;
   VoidCallback? onRegistered;
@@ -167,7 +166,8 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
 
   // ── device state ───────────────────────────────────────────────────────────
 
-  /// Re-reads the device record; moves between pending/active/revoked.
+  /// Re-reads the device record; moves between pending (not read yet),
+  /// active and revoked.
   Future<void> refreshDevice() async {
     try {
       final res = (await api.get('/device/me') as Map).cast<String, dynamic>();
@@ -197,13 +197,8 @@ class DeviceSession extends ChangeNotifier with WidgetsBindingObserver {
     } on ApiException catch (e) {
       if (e.code == 'auth_expired') return expire();
       if (e.code == 'device_revoked') return _onRevoked();
-      if (e.code == 'device_unregistered' && device != null) {
-        // Registration was deleted on the server: register again.
-        try {
-          await api.post('/device/register', body: RegisterDeviceBody(name: device!.name).toJson());
-          onRegistered?.call();
-        } catch (_) {}
-      }
+      // The device was deleted on the server: only a new pairing brings it back (D-195).
+      if (e.code == 'device_unregistered' && device != null) return _onRevoked();
       // Offline: keep using the cache.
     }
   }

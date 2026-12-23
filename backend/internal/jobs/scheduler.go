@@ -105,6 +105,7 @@ func (s *Scheduler) jobs() []job {
 		{"retention", time.Hour, 50 * time.Minute, s.Retention},
 		{"sos_escalation", 30 * time.Second, 2 * time.Minute, s.EscalateSOS},
 		{"device_health", 5 * time.Minute, 4 * time.Minute, s.CheckDeviceHealth},
+		{"orphan_device_users", 7 * 24 * time.Hour, 10 * time.Minute, s.DeleteOrphanDeviceUsers},
 	}
 }
 

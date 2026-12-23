@@ -5,10 +5,9 @@
   able to intercept the device token or guard PINs).
 
   Note: the app's own traffic (API, Keycloak) goes through Dart's HttpClient,
-  which ignores this file. An installation with a private CA bundles it as
-  the Flutter asset assets/certs/securepatrol-ca.crt instead (see
-  mobile/README.md, lib/core/api/tls.dart). This file only governs platform
-  networking (none today) and keeps cleartext off.
+  which ignores this file and trusts the system CAs too (D-195: no private CA).
+  This file only governs platform networking (none today) and keeps cleartext
+  off.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

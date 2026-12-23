@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
-import '../api/tls.dart';
 import '../database/local_db.dart';
 import '../../shared/models/wire.g.dart';
 import 'clock.dart';
@@ -139,7 +138,6 @@ class HealthBeacon {
       lastSync: s.lastSync,
       rosterSyncedAt: s.rosterSyncedAt,
       clockOffsetMs: AppClock.offset.inMilliseconds,
-      privateCa: TrustStore.hasPrivateCa,
       // The total only: guard ids stay on the device.
       pinFailures: s.pinFailures.isEmpty ? null : s.pinFailures.values.fold<int>(0, (a, b) => a + b),
       dbKeyReset: s.dbKeyReset ? true : null,

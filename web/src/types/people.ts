@@ -1,11 +1,11 @@
-// API types for user / tablet-account management, tablet health, attendance
+// API types for user management, tablet health, attendance
 // override history and visitor details — mirror docs/api.md (F1, F4, F6,
 // D-046, D-049). Re-exported from ./index.
 
-import type { AttendanceOverride, DeviceAccount } from './generated'
+import type { AttendanceOverride } from './generated'
 import type { AttendanceRecord, Photo, VisitorLog } from './index'
 
-export type { AttendanceOverride, DeviceAccount } from './generated'
+export type { AttendanceOverride } from './generated'
 
 // ── Users (GET/POST/PUT /users) ──────────────────────────────────────────────
 
@@ -67,14 +67,6 @@ export interface UserUpdateInput {
 
 export type PasswordResetResult = { temporary_password: string; email_sent?: undefined } | { email_sent: true; temporary_password?: undefined }
 
-// ── Tablet accounts (GET/POST/PUT /device-accounts) ──────────────────────────
-
-export interface DeviceAccountSecret {
-  account: DeviceAccount
-  /** Random 24-character password, shown once. */
-  password: string
-}
-
 // ── Tablet health beacon (POST /device/telemetry → GET /devices) ─────────────
 
 export interface DeviceHealth {
@@ -90,7 +82,6 @@ export interface DeviceHealth {
   roster_synced_at?: string
   /** Tablet clock minus server clock, in ms. */
   clock_offset_ms: number
-  private_ca: boolean
   pin_failures?: number
   db_key_reset?: boolean
   errors?: string[]

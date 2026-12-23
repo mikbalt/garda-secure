@@ -53,7 +53,7 @@ void main() {
     setUp(() {
       store = MemorySecureStore();
       sent = [];
-      TrustStore.allowHttp = false; // as in a release build
+      Https.allowHttp = false; // as in a release build
     });
 
     test('sends one install id per install, never the label unchecked', () async {

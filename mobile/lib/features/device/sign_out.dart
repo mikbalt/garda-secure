@@ -9,8 +9,8 @@ import '../auth/supervisor_gate.dart';
 import '../sync/outbox_screen.dart';
 
 /// Signs the device out (MOB-2): refused while items are queued, then a
-/// supervisor PIN or the device password, then a confirmation. With
-/// [gate] false (a never-approved tablet without roster) the approval step
+/// supervisor PIN, then a confirmation. With
+/// [gate] false (a tablet without roster) the approval step
 /// is skipped — there is nothing on it to protect.
 Future<void> protectedSignOut(BuildContext context, {bool gate = true}) async {
   final s = S.of(context);

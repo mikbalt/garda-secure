@@ -9,8 +9,9 @@ import '../device/sign_out.dart';
 import 'setup_screen.dart';
 import '../../theme/app_icons.dart';
 
-/// Registered but not (yet) approved — or revoked. Polls every 10 s
-/// (DeviceSession) and moves on by itself once an admin approves.
+/// Paired but the device record is not read yet (offline right after
+/// pairing) — or revoked. Polls every 10 s (DeviceSession) and moves on by
+/// itself once the server answers.
 class PendingScreen extends StatelessWidget {
   const PendingScreen({super.key});
 
@@ -37,7 +38,7 @@ class PendingScreen extends StatelessWidget {
           Text(s.t(revoked ? 'pending.revoked' : 'pending.title'), style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 10),
           Text(
-            revoked ? s.t('pending.revokedBody') : s.t('pending.subtitle', {'name': session.device?.name ?? ''}),
+            revoked ? s.t('pending.revokedBody') : s.t('pending.subtitle'),
             style: TextStyle(fontSize: 15, color: c.muted, height: 1.5),
           ),
           if (!revoked) ...[
@@ -50,8 +51,9 @@ class PendingScreen extends StatelessWidget {
           ],
           const SizedBox(height: 36),
           OutlinedButton.icon(
-            // A revoked tablet that was in use needs a supervisor (MOB-2).
-            onPressed: () => protectedSignOut(context, gate: revoked || session.roster.isNotEmpty),
+            // A tablet with a roster needs a supervisor (MOB-2). A revoked one has
+            // none left, and with no device password (D-195) nothing could pass.
+            onPressed: () => protectedSignOut(context, gate: session.roster.isNotEmpty),
             icon: const Icon(AppIcons.logOut),
             label: Text(s.t('pending.signOut')),
           ),

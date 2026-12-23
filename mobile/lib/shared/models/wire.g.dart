@@ -155,18 +155,6 @@ final class PushTokenBody implements WireBody {
       };
 }
 
-final class RegisterDeviceBody implements WireBody {
-  const RegisterDeviceBody({required this.name});
-  factory RegisterDeviceBody.fromJson(Map<String, dynamic> j) => RegisterDeviceBody(
-        name: j['name'] as String,
-      );
-  final String name;
-  @override
-  Map<String, dynamic> toJson() => {
-        'name': name,
-      };
-}
-
 final class ScanBody implements WireBody {
   const ScanBody({this.id, required this.checkpointId, required this.qrCode, required this.qrPayload, required this.method, this.photoObjectKey, this.scannedAt, this.gpsLat, this.gpsLng});
   factory ScanBody.fromJson(Map<String, dynamic> j) => ScanBody(
@@ -243,7 +231,7 @@ final class StartSessionBody implements WireBody {
 }
 
 final class TelemetryBody implements WireBody {
-  const TelemetryBody({required this.appVersion, required this.appBuild, required this.platform, required this.osVersion, required this.outboxPending, required this.outboxFailed, this.outboxPaused, required this.sosPending, this.lastSync, this.rosterSyncedAt, required this.clockOffsetMs, required this.privateCa, this.pinFailures, this.dbKeyReset, required this.errors, this.sentAt});
+  const TelemetryBody({required this.appVersion, required this.appBuild, required this.platform, required this.osVersion, required this.outboxPending, required this.outboxFailed, this.outboxPaused, required this.sosPending, this.lastSync, this.rosterSyncedAt, required this.clockOffsetMs, this.pinFailures, this.dbKeyReset, required this.errors, this.sentAt});
   factory TelemetryBody.fromJson(Map<String, dynamic> j) => TelemetryBody(
         appVersion: j['app_version'] as String,
         appBuild: j['app_build'] as String,
@@ -256,7 +244,6 @@ final class TelemetryBody implements WireBody {
         lastSync: j['last_sync'] == null ? null : DateTime.parse(j['last_sync'] as String),
         rosterSyncedAt: j['roster_synced_at'] == null ? null : DateTime.parse(j['roster_synced_at'] as String),
         clockOffsetMs: j['clock_offset_ms'] as int,
-        privateCa: j['private_ca'] as bool,
         pinFailures: j['pin_failures'] as int?,
         dbKeyReset: j['db_key_reset'] as bool?,
         errors: (j['errors'] as List? ?? const []).map((e) => e as String).toList(),
@@ -273,7 +260,6 @@ final class TelemetryBody implements WireBody {
   final DateTime? lastSync;
   final DateTime? rosterSyncedAt;
   final int clockOffsetMs;
-  final bool privateCa;
   final int? pinFailures;
   final bool? dbKeyReset;
   final List<String> errors;
@@ -291,7 +277,6 @@ final class TelemetryBody implements WireBody {
         if (lastSync != null) 'last_sync': lastSync!.toUtc().toIso8601String(),
         if (rosterSyncedAt != null) 'roster_synced_at': rosterSyncedAt!.toUtc().toIso8601String(),
         'clock_offset_ms': clockOffsetMs,
-        'private_ca': privateCa,
         if (pinFailures != null) 'pin_failures': pinFailures,
         if (dbKeyReset != null) 'db_key_reset': dbKeyReset,
         'errors': errors,
@@ -356,7 +341,6 @@ const wireDecoders = <String, WireBody Function(Map<String, dynamic>)>{
   'GuardSessionBody': GuardSessionBody.fromJson,
   'IncidentBody': IncidentBody.fromJson,
   'PushTokenBody': PushTokenBody.fromJson,
-  'RegisterDeviceBody': RegisterDeviceBody.fromJson,
   'ScanBody': ScanBody.fromJson,
   'SosBody': SosBody.fromJson,
   'StartSessionBody': StartSessionBody.fromJson,

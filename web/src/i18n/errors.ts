@@ -105,7 +105,6 @@ export const ERROR_CODES: Record<string, Pair> = {
   pair_decided: { en: 'This pairing was already approved or rejected.', id: 'Pemasangan ini sudah disetujui atau ditolak.' },
   // ── sites ────────────────────────────────────────────────────────────────
   name_required: { en: 'A name is required.', id: 'Nama wajib diisi.' },
-  invalid_name: { en: 'The name is not valid.', id: 'Nama tidak valid.' },
   invalid_timezone: { en: 'Unknown time zone.', id: 'Zona waktu tidak dikenal.' },
   invalid_config: { en: 'One of the site settings is out of range.', id: 'Salah satu pengaturan lokasi di luar batas.' },
   site_id_required: { en: 'Choose a site.', id: 'Pilih lokasi.' },
@@ -134,7 +133,6 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_pin: { en: 'PIN must be 4–6 digits.', id: 'PIN harus 4–6 angka.' },
   device_inactive: { en: 'This tablet is not active.', id: 'Tablet ini tidak aktif.' },
   device_unregistered: { en: 'This tablet is not registered.', id: 'Tablet ini belum terdaftar.' },
-  device_pending: { en: 'This tablet is waiting for approval.', id: 'Tablet ini menunggu persetujuan.' },
   device_revoked: { en: 'Access for this tablet was revoked.', id: 'Akses tablet ini sudah dicabut.' },
   guard_unknown: { en: 'Unknown guard.', id: 'Satpam tidak dikenal.' },
   guard_not_allowed: { en: 'This guard may not use this tablet.', id: 'Satpam ini tidak boleh memakai tablet ini.' },

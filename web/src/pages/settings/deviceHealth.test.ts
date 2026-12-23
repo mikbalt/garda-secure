@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Device, DeviceHealth } from '../../types'
 import { deviceHealth, formatOffset } from './deviceHealth'
-import { deviceUsername, slug } from './accountUtil'
 
 const NOW = Date.parse('2026-10-12T08:00:00Z')
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString()
@@ -14,7 +13,6 @@ const beacon = (over: Partial<DeviceHealth> = {}): DeviceHealth => ({
   last_sync: ago(2),
   roster_synced_at: ago(30),
   clock_offset_ms: 500,
-  private_ca: true,
   errors: [],
   received_at: ago(5),
   ...over,
@@ -27,8 +25,8 @@ describe('deviceHealth', () => {
     expect(deviceHealth(device(beacon()), NOW)).toEqual({ level: 'ok', issues: [] })
   })
 
-  it('ignores pending and revoked tablets', () => {
-    expect(deviceHealth(device(undefined, undefined, 'pending'), NOW).level).toBe('ok')
+  it('ignores revoked tablets', () => {
+    expect(deviceHealth(device(undefined, undefined, 'revoked'), NOW).level).toBe('ok')
   })
 
   it('reports a missing beacon as unknown', () => {
@@ -74,19 +72,5 @@ describe('formatOffset', () => {
     expect(formatOffset(192_000)).toEqual({ sign: '+', minutes: 3, seconds: 12 })
     expect(formatOffset(-61_400)).toEqual({ sign: '−', minutes: 1, seconds: 1 })
     expect(formatOffset(200)).toEqual({ sign: '', minutes: 0, seconds: 0 })
-  })
-})
-
-describe('tablet account usernames (port of kcadmin.Slug)', () => {
-  it('slugs like the API', () => {
-    expect(slug('Pos Utama Cikarang')).toBe('pos-utama-cikarang')
-    expect(slug('  Gate #2 / Lobby_B.  ')).toBe('gate-2-lobby-b')
-    expect(slug('Café')).toBe('caf')
-    expect(slug('x'.repeat(60))).toHaveLength(40)
-  })
-
-  it('previews device-<slug> or nothing', () => {
-    expect(deviceUsername('Tablet Lobby')).toBe('device-tablet-lobby')
-    expect(deviceUsername('###')).toBe('')
   })
 })

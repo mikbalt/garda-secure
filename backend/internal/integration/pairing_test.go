@@ -3,6 +3,7 @@
 package integration
 
 import (
+	"context"
 	"crypto/sha256"
 	"regexp"
 	"slices"
@@ -264,4 +265,69 @@ func TestPairTokenScopeAndInput(t *testing.T) {
 	}
 	_, fresh := p.issue()
 	p.expect(p.redeem(fresh, installB), 429, "after 20 unknown codes")
+}
+
+// tabletOn is a tablet as pairing leaves it (D-195): an active device at its
+// site, or with no site once its site was deleted (site "").
+func (e *env) tabletOn(realm, sub, name, site string) string {
+	e.t.Helper()
+	var siteID *string
+	if site != "" {
+		siteID = &site
+	}
+	var id string
+	if err := e.pool.QueryRow(context.Background(), `INSERT INTO devices (keycloak_realm, keycloak_user_id, name, site_id, status, approved_at)
+		VALUES ($1, $2, $3, $4, 'active', now()) RETURNING id::text`, realm, sub, name, siteID).Scan(&id); err != nil {
+		e.t.Fatalf("tablet %s: %v", name, err)
+	}
+	return id
+}
+
+// D-195: pairing is the only way in. Registration, the pending status and
+// tablet accounts with passwords are gone.
+func TestPairingIsTheOnlyEnrollment(t *testing.T) {
+	p := newPairEnv(t)
+	tablet := p.token(realm4, "legacy-"+t.Name(), "securepatrol-tablet", "device")
+	p.expect(p.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "Pos lama"}), 404, "POST /device/register")
+	for _, r := range [][2]string{{"GET", "/device-accounts"}, {"POST", "/device-accounts"}, {"PUT", "/device-accounts/x"},
+		{"POST", "/device-accounts/x/reset-password"}} {
+		p.expect(p.do(r[0], "/api/v1"+r[1], p.admin, "", map[string]any{"name": "Pos", "enabled": false}), 404, r[0]+" "+r[1])
+	}
+	device := p.tabletOn(realm4, "paired-"+t.Name(), "Pos", p.site)
+	p.expect(p.do("POST", "/api/v1/devices/"+device+"/reset", p.admin, "", nil), 404, "reset to pending")
+	p.wantCode(p.do("PUT", "/api/v1/devices/"+device, p.admin, "", map[string]any{"status": "pending", "site_id": p.site}), 400,
+		"invalid_status", "back to pending")
+	if _, err := p.pool.Exec(context.Background(), `UPDATE devices SET status = 'pending' WHERE id = $1`, device); err == nil {
+		t.Fatal("the schema still allows a pending device")
+	}
+	if p.count(`SELECT count(*) FROM devices WHERE id = $1 AND status = 'active'`, device) != 1 {
+		t.Fatal("the tablet is no longer active")
+	}
+}
+
+// D-195 (risks): the weekly job deletes device-* users that no devices row
+// points at, once they are a day old; a paired tablet's user, one still being
+// collected and people stay.
+func TestOrphanTabletUsersAreDeleted(t *testing.T) {
+	p := newPairEnv(t)
+	old := p.clock.Add(-48 * time.Hour).UnixMilli()
+	user := func(name string, created int64, roles ...string) *kcfake.User {
+		return p.kc.AddUser(realm4, kcfake.User{Username: name, Enabled: true, Roles: roles, Created: created})
+	}
+	orphan := user("device-pos-orphan-ab12", old, "device")
+	paired := user("device-pos-paired-cd34", old, "device")
+	p.tabletOn(realm4, paired.ID, "Pos paired", p.site)
+	fresh := user("device-pos-fresh-ef56", p.clock.UnixMilli(), "device")
+	person := user("devi", old, "hr")
+	if err := p.sched.DeleteOrphanDeviceUsers(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if p.kc.Get(realm4, orphan.ID) != nil {
+		t.Error("the orphan tablet user is still there")
+	}
+	for _, u := range []*kcfake.User{paired, fresh, person} {
+		if p.kc.Get(realm4, u.ID) == nil {
+			t.Errorf("%s was deleted", u.Username)
+		}
+	}
 }
