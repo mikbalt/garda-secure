@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, QrCode, Smartphone, XCircle } from 'lucide-react'
-import { devices, pairTokens, type IssuedPairToken, type PairState } from '../../api/resources/devices'
+import { devices, guardPhones, pairTokens, type IssuedPairToken, type PairState } from '../../api/resources/devices'
+import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { FormError } from '../../components/ui/Form'
 import { Modal } from '../../components/ui/Modal'
 import { Notice } from '../../components/ui/States'
+import { useSite } from '../../context/site'
 import { useI18n } from '../../i18n/context'
+import { formatDateTime } from '../../lib/time'
 import { errorText } from '../../i18n/errors'
 import { useNow } from '../patrol/format'
 import { QrImage } from '../patrol/QrSheet'
@@ -51,7 +55,9 @@ function PairTabletModal({ siteId, guard, onClose }: { siteId: string; guard?: G
     mutationFn: (approve: boolean) => (approve ? pairTokens.approve(token!.id) : pairTokens.deny(token!.id)),
     onSuccess: (s) => {
       qc.setQueryData(pairTokens.key(s.id), s)
-      if (s.state === 'approved') qc.invalidateQueries({ queryKey: devices.key })
+      if (s.state !== 'approved') return
+      if (guard) qc.invalidateQueries({ queryKey: guardPhones.key(guard.id) })
+      else qc.invalidateQueries({ queryKey: devices.key })
     },
   })
 
@@ -144,16 +150,95 @@ export function PairTabletButton({ siteId, variant = 'primary' }: { siteId: stri
   )
 }
 
-/** "Pasang HP petugas" for one guard at one site (D-196). */
-export function PairPhoneButton({ siteId, guard }: { siteId: string; guard: Guard }) {
-  const { t } = useI18n()
-  const [open, setOpen] = useState(false)
+/**
+ * "HP satpam" for one guard (D-196): the guard's phones with "Lepas HP" for
+ * the active one, and "Pasang HP baru", which opens the pairing QR.
+ */
+function GuardPhonesModal({ siteId, guard, onPair, onClose }: { siteId: string; guard: Guard; onPair: () => void; onClose: () => void }) {
+  const { t, lang } = useI18n()
+  const qc = useQueryClient()
+  const { sites } = useSite()
+  const tz = sites.find((s) => s.id === siteId)?.timezone ?? 'Asia/Jakarta'
+  const list = useQuery({ queryKey: guardPhones.key(guard.id), queryFn: () => guardPhones.list(guard.id) })
+  const [revoking, setRevoking] = useState<string | null>(null)
+  const revoke = useMutation({
+    mutationFn: (id: string) => guardPhones.revoke(id),
+    onSuccess: () => {
+      setRevoking(null)
+      qc.invalidateQueries({ queryKey: guardPhones.key(guard.id) })
+    },
+  })
+  const phones = list.data ?? []
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} aria-label={`${t('pair.phone.button')} — ${guard.name}`} title={t('pair.phone.button')}>
+      <Modal
+        open
+        onClose={onClose}
+        title={t('phones.title', { name: guard.name })}
+        footer={
+          <Button onClick={onPair}>
+            <Smartphone className="h-4 w-4" aria-hidden="true" />
+            {t('phones.pair')}
+          </Button>
+        }
+      >
+        <div className="space-y-3">
+          <FormError message={list.error ? errorText(list.error, lang) : null} />
+          {list.isSuccess && phones.length === 0 && <p className="text-sm text-gray-600">{t('phones.none')}</p>}
+          <ul className="divide-y divide-gray-100" aria-label={t('phones.title', { name: guard.name })}>
+            {phones.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium text-gray-900">{p.label}</p>
+                  <p className="text-gray-600">
+                    {t('phones.paired', { time: formatDateTime(p.created_at, tz, lang) })}
+                    {p.last_seen_at && ` · ${t('phones.seen', { time: formatDateTime(p.last_seen_at, tz, lang) })}`}
+                  </p>
+                </div>
+                {p.revoked_at ? (
+                  <Badge tone="gray">{t(`phones.revoked.${p.revoked_reason ?? 'supervisor'}` as 'phones.revoked.supervisor')}</Badge>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <Badge tone="green">{t('phones.active')}</Badge>
+                    <Button size="sm" variant="secondary" onClick={() => setRevoking(p.id)} aria-label={`${t('phones.revoke')} — ${p.label}`}>
+                      {t('phones.revoke')}
+                    </Button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Modal>
+      {revoking && (
+        <ConfirmDialog
+          title={t('phones.revoke')}
+          message={t('phones.revokeConfirm', { name: guard.name })}
+          confirmLabel={t('phones.revoke')}
+          onConfirm={() => revoke.mutate(revoking)}
+          onClose={() => {
+            setRevoking(null)
+            revoke.reset()
+          }}
+          loading={revoke.isPending}
+          error={revoke.error ? errorText(revoke.error, lang) : undefined}
+        />
+      )}
+    </>
+  )
+}
+
+/** "HP satpam" for one guard at one site (D-196): list, "Lepas HP", pair a new one. */
+export function PairPhoneButton({ siteId, guard }: { siteId: string; guard: Guard }) {
+  const { t } = useI18n()
+  const [open, setOpen] = useState<'list' | 'pair' | null>(null)
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen('list')} aria-label={`${t('phones.button')} — ${guard.name}`} title={t('phones.button')}>
         <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>
-      {open && <PairTabletModal siteId={siteId} guard={guard} onClose={() => setOpen(false)} />}
+      {open === 'list' && <GuardPhonesModal siteId={siteId} guard={guard} onPair={() => setOpen('pair')} onClose={() => setOpen(null)} />}
+      {open === 'pair' && <PairTabletModal siteId={siteId} guard={guard} onClose={() => setOpen('list')} />}
     </>
   )
 }

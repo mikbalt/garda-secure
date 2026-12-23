@@ -42,6 +42,10 @@ const (
 	// outside the printed code's signed time window (an old print or a photo
 	// of one), or the code carries no window (printed before TAQ-19).
 	FlagQRStale = "qr_stale"
+	// FlagDeviceRevokedLater: the record came from a guard phone that was
+	// revoked after the record's event time (queued offline), or is an SOS
+	// from a revoked phone (D-196).
+	FlagDeviceRevokedLater = "device_revoked_later"
 )
 
 // GuardFlags returns [guard_unverified] unless auth verifies the acting

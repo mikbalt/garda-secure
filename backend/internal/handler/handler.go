@@ -138,6 +138,10 @@ func (h *Handler) Register(api fiber.Router) {
 	guards.Put("/:id", web(rolesAdmin...), h.updateGuard)
 	guards.Put("/:id/sites", web(rolesAdmin...), h.putGuardSites)
 	guards.Put("/:id/pin", web(rolesAdmin...), h.setGuardPin)
+	// A guard's own phones (D-196): list and "Lepas HP". No Fiber prefix
+	// overlaps /phone.
+	guards.Get("/:id/phones", web(rolesOps...), h.listGuardPhones)
+	api.Delete("/guard-phones/:id", web(rolesOps...), h.revokeGuardPhone)
 
 	// Pair a tablet or a guard phone by QR (D-194, D-195, D-196): the issuer's side. POST /pair/redeem
 	// is public and mounted before the JWT chain (Mount).
@@ -335,7 +339,10 @@ func (h *Handler) renderErrors(c *fiber.Ctx) error {
 func renderError(c *fiber.Ctx, log zerolog.Logger, err error) error {
 	var se *service.Error
 	var fe *fiber.Error
+	var pr *phoneRevokedError
 	switch {
+	case errors.As(err, &pr):
+		return sendPhoneRevoked(c, pr.reason)
 	case errors.As(err, &se):
 		body := fiber.Map{"error": se.Msg}
 		if se.Code != "" {

@@ -55,6 +55,8 @@ export const platformEn = {
   'flag.qr_unsigned': 'Unsigned QR',
   'flag.qr_unsigned.desc': 'The checkpoint QR code has no signature (printed before signed codes were introduced). Reprint the QR sheet.',
   'flag.qr_stale': 'Expired QR',
+  'flag.device_revoked_later': 'Phone unpaired later',
+  'flag.device_revoked_later.desc': "Sent from a guard's phone after it was unpaired: recorded before that time (offline queue), or an SOS, which is always accepted.",
   'flag.qr_stale.desc': 'The QR code is genuine but was scanned outside the time window printed into it (an old print, or a photo of one), or it has no window. Reprint the QR sheet.',
   'flag.unknown.desc': 'The server flagged this record for review ({flag}).',
 

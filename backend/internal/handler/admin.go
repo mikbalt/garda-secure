@@ -14,6 +14,7 @@ import (
 	"github.com/securepatrol/backend/internal/middleware"
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/notification"
+	"github.com/securepatrol/backend/internal/pairing"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 )
@@ -363,6 +364,10 @@ func (h *Handler) updateGuard(c *fiber.Ctx) error {
 		}
 		if before.Status == "active" && g.Status != "active" {
 			if err := repository.CloseRosterOnDeactivation(ctx, tx, g.ID); err != nil {
+				return err
+			}
+			// A deactivated guard's phone stops working with the same commit (D-196).
+			if err := pairing.RevokeGuardPhones(ctx, tx, g.ID, "guard_deactivated", service.Now()); err != nil {
 				return err
 			}
 		}

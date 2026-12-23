@@ -212,7 +212,7 @@ check). Responses always contain the full effective config.
 | GET | `/guards?site_id=` | without `site_id`: all guards of the realm's sites |
 | GET | `/guards/:id` | guard has `has_pin`, `pin_locked_until?` (server PIN check locked), `site_ids` (see *Guards on several sites*) |
 | POST | `/guards` | `{name, employee_id?, site_id, role: guard\|supervisor, status: active\|inactive, keycloak_user_id?, site_ids?}` — `employee_id` is unique in the realm of the guard's home site: 409 `employee_id_taken`. `site_ids` = extra sites, saved in the same request (see below) |
-| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave |
+| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave. Setting `status: inactive` revokes the guard's phone (`revoked_reason` `guard_deactivated`, D-196) in the same transaction |
 | PUT | `/guards/:id/sites` | admin: `{site_ids}` = the extra sites, see below |
 | PUT | `/guards/:id/pin` | `{pin}` 4–6 digits; trivial PINs rejected; clears a PIN lock |
 
@@ -295,6 +295,18 @@ The idle expiry moves forward (and the cookie is re-sent) at most once a day. Th
 PIN; the guard token binds the phone ID), `POST /patrol/sessions`, `POST /patrol/sessions/:id/scans`,
 `POST /patrol/sessions/:id/end` and `POST /sos`. Every other field route answers 403 `phone_not_allowed`; staff
 routes answer 403 (the phone holds no role).
+
+**Revoked mid-shift (D-196).** A phone is revoked by "Lepas HP" (`reason` `supervisor`), by a new phone for the same
+guard (`replaced`) or by deactivating the guard (`PUT /guards/:id` `status: inactive`, `guard_deactivated`, in the
+same transaction). Its next request gets 401 `phone_revoked`, except records it queued before: `POST /patrol/sessions`,
+`.../scans` and `.../end` are accepted when their `started_at` / `scanned_at` / `ended_at` is before `revoked_at`
+(inside D-006's 7-day window), flagged `device_revoked_later`; a later or missing time gets 401 `phone_revoked`.
+`POST /sos` from a revoked phone is always accepted and flagged `device_revoked_later`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/guards/:id/phones` | `admin, supervisor` → the guard's phones at the caller's sites, newest first: `[{id, guard_id, site_id, label, created_at, last_seen_at, expires_at, revoked_at, revoked_reason: supervisor\|replaced\|guard_deactivated\|null}]`. 404 when the guard is not at a site the caller sees |
+| DELETE | `/guard-phones/:id` | `admin, supervisor` ("Lepas HP") → 204; revoking an already revoked phone is a no-op 204. 404 for a phone at another realm's site. Audited with the phone as `before` |
 
 ## Devices — `admin`
 

@@ -16,6 +16,8 @@ on('PUT', '/devices/:id', ({ params, body }) => {
 // Kept in memory only, like the codes of the real API.
 type DemoPair = { id: string; site_id: string; guard_id?: string; created: number; state: 'open' | 'cancelled' | 'approved' | 'denied'; device?: string }
 const pairs = new Map<string, DemoPair>()
+type DemoPhone = { id: string; guard_id: string; site_id: string; label: string; created_at: string; expires_at: string; last_seen_at?: string; revoked_at?: string; revoked_reason?: string }
+const phones: DemoPhone[] = []
 const SCAN_AFTER = 4_000
 function pairView(p: DemoPair) {
   const t = now().getTime()
@@ -56,7 +58,12 @@ for (const [verb, to] of [['approve', 'approved'], ['deny', 'denied']] as const)
     if (v.state === 'approval_expired') throw new HttpError(410, 'pair_approval_expired', 'not approved in time')
     if (v.state !== 'scanned') throw new HttpError(409, 'pair_decided', 'already decided')
     p.state = to
-    if (to === 'approved' && p.guard_id) p.device = uid()
+    if (to === 'approved' && p.guard_id) {
+      p.device = uid()
+      const at = iso(now())
+      for (const old of phones) if (old.guard_id === p.guard_id && !old.revoked_at) Object.assign(old, { revoked_at: at, revoked_reason: 'replaced' })
+      phones.unshift({ id: p.device, guard_id: p.guard_id, site_id: p.site_id, label: 'Chrome, Android 14', created_at: at, expires_at: iso(new Date(now().getTime() + 90 * 86_400_000)) })
+    }
     else if (to === 'approved') {
       const at = iso(now())
       p.device = uid()
@@ -70,5 +77,14 @@ on('DELETE', '/pair-tokens/:id', ({ params }) => {
   const p = pairOf(params.id)
   if (['scanned', 'approval_expired', 'approved', 'denied'].includes(pairView(p).state)) throw new HttpError(409, 'pair_code_used', 'already scanned')
   p.state = 'cancelled'
+  return null
+})
+
+on('GET', '/guards/:id/phones', ({ params }) => phones.filter((p) => p.guard_id === byId(w.guards, params.id).id))
+on('DELETE', '/guard-phones/:id', ({ params }) => {
+  requireRoles('admin', 'supervisor')
+  const p = phones.find((x) => x.id === params.id)
+  if (!p) throw new HttpError(404, 'not_found', 'not found')
+  if (!p.revoked_at) Object.assign(p, { revoked_at: iso(now()), revoked_reason: 'supervisor' })
   return null
 })

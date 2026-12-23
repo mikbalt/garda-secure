@@ -47,8 +47,12 @@ func GetDevice(c *fiber.Ctx) *model.Device {
 }
 
 // Phone is a paired guard phone (D-196), set by the phone cookie check.
+// RevokedAt is set only on the routes that still take records made before
+// the revocation (handler.phoneGrace).
 type Phone struct {
 	ID, Realm, GuardID, SiteID string
+	RevokedAt                  *time.Time
+	RevokedReason              string
 }
 
 // GetPhone returns the calling guard phone, or nil.

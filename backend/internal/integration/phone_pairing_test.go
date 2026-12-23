@@ -279,3 +279,104 @@ func TestGuardPhoneTokenWindowsAndScope(t *testing.T) {
 	p.wantCode(p.redeemPhone(siteCode, installA), 409, "pair_wrong_device", "phone scans a tablet QR")
 	p.expect(p.redeem(siteCode, installA), 202, "the tablet still scans it")
 }
+
+// D-196 + D-170: deactivating a guard revokes their phone in the same
+// transaction (guard_deactivated); the phone is rejected at its next request.
+func TestGuardDeactivationRevokesPhone(t *testing.T) {
+	p := newPhoneEnv(t)
+	cookie := p.pair(installA)
+	p.expect(p.do("PUT", "/api/v1/guards/"+p.guard, p.admin, "", map[string]any{"name": "Budi " + t.Name(), "site_id": p.site, "status": "inactive"}), 200, "deactivate")
+	r := p.phone("GET", "/api/v1/device/routes", cookie, "", nil)
+	if r.status != 401 || r.str("code") != "phone_revoked" || r.str("reason") != "guard_deactivated" {
+		t.Fatalf("phone of a deactivated guard: %d %s", r.status, r.raw)
+	}
+	if p.count(`SELECT count(*) FROM guard_phones WHERE guard_id = $1 AND revoked_reason = 'guard_deactivated' AND revoked_at IS NOT NULL`, p.guard) != 1 {
+		t.Fatal("the phone row is not revoked as guard_deactivated")
+	}
+}
+
+// D-196: a supervisor lists a guard's phones and revokes one ("Lepas HP");
+// the phone is rejected at its next request. Scope: other realms see 404,
+// roles without pairing rights 403.
+func TestSupervisorRevokesPhone(t *testing.T) {
+	p := newPhoneEnv(t)
+	cookie := p.pair(installA)
+	sup := p.web(realm4, "phone-revoke-sup", "supervisor")
+	list := p.expect(p.do("GET", "/api/v1/guards/"+p.guard+"/phones", sup, "", nil), 200, "list phones").list()
+	if len(list) != 1 {
+		t.Fatalf("phones = %v", list)
+	}
+	ph := list[0].(map[string]any)
+	if ph["label"] != phoneLabel || ph["revoked_at"] != nil || ph["site_id"] != p.site {
+		t.Fatalf("phone = %v", ph)
+	}
+	id := ph["id"].(string)
+	p.expect(p.do("GET", "/api/v1/guards/"+p.guard+"/phones", p.web(realm1, "phone-r1-admin", "admin"), "", nil), 404, "list by another realm")
+	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, p.web(realm1, "phone-r1-admin", "admin"), "", nil), 404, "revoke by another realm")
+	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, p.web(realm4, "phone-revoke-hr", "hr"), "", nil), 403, "revoke by hr")
+	p.expect(p.phone("GET", "/api/v1/device/routes", cookie, "", nil), 200, "phone before the revoke")
+
+	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, sup, "", nil), 204, "Lepas HP")
+	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, sup, "", nil), 204, "revoking again is a no-op")
+	r := p.phone("GET", "/api/v1/device/routes", cookie, "", nil)
+	if r.status != 401 || r.str("code") != "phone_revoked" || r.str("reason") != "supervisor" {
+		t.Fatalf("revoked phone: %d %s", r.status, r.raw)
+	}
+	after := p.expect(p.do("GET", "/api/v1/guards/"+p.guard+"/phones", sup, "", nil), 200, "list after").list()
+	if a := after[0].(map[string]any); a["revoked_reason"] != "supervisor" || a["revoked_at"] == nil {
+		t.Fatalf("phone after revoke = %v", a)
+	}
+}
+
+// D-196 "Revoked mid-shift": a revoked phone still delivers what it recorded
+// before the revocation (within D-006's window), flagged
+// device_revoked_later; anything later, and every other route, gets 401
+// phone_revoked. SOS is always accepted.
+func TestRevokedPhoneGrace(t *testing.T) {
+	p := newPhoneEnv(t)
+	cookie := p.pair(installA)
+	tok := p.unlock(cookie)
+	route := p.expect(p.do("POST", "/api/v1/patrol/routes", p.admin, "", map[string]any{
+		"site_id": p.site, "name": "Keliling", "checkpoints": []map[string]any{
+			{"name": "Gerbang", "qr_code": "GRACE-GATE", "order_index": 0}, {"name": "Gudang", "qr_code": "GRACE-WH", "order_index": 1}},
+	}), 201, "route").str("id")
+	id := p.expect(p.do("GET", "/api/v1/guards/"+p.guard+"/phones", p.admin, "", nil), 200, "phones").list()[0].(map[string]any)["id"].(string)
+	now := *p.clock
+	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, p.admin, "", nil), 204, "revoke")
+
+	has := func(r resp, flag string) bool {
+		fl, _ := r.obj()["flags"].([]any)
+		for _, f := range fl {
+			if f == flag {
+				return true
+			}
+		}
+		return false
+	}
+	sess := p.expect(p.phone("POST", "/api/v1/patrol/sessions", cookie, tok, map[string]any{"route_id": route, "started_at": rfc(now.Add(-20 * time.Minute))}), 201, "queued start")
+	if !has(sess, "device_revoked_later") {
+		t.Fatalf("queued start not flagged: %s", sess.raw)
+	}
+	scan := p.expect(p.phone("POST", "/api/v1/patrol/sessions/"+sess.str("id")+"/scans", cookie, tok,
+		map[string]any{"qr_code": "GRACE-GATE", "method": "qr", "scanned_at": rfc(now.Add(-10 * time.Minute))}), 201, "queued scan")
+	if !has(scan, "device_revoked_later") {
+		t.Fatalf("queued scan not flagged: %s", scan.raw)
+	}
+	for name, at := range map[string]any{"scan after the revoke": rfc(now.Add(time.Second)), "scan without a time": nil} {
+		body := map[string]any{"qr_code": "GRACE-WH", "method": "qr"}
+		if at != nil {
+			body["scanned_at"] = at
+		}
+		p.wantCode(p.phone("POST", "/api/v1/patrol/sessions/"+sess.str("id")+"/scans", cookie, tok, body), 401, "phone_revoked", name)
+	}
+	p.wantCode(p.phone("POST", "/api/v1/patrol/sessions", cookie, tok, map[string]any{"route_id": route}), 401, "phone_revoked", "new patrol after the revoke")
+	p.expect(p.phone("POST", "/api/v1/patrol/sessions/"+sess.str("id")+"/end", cookie, tok, map[string]any{"ended_at": rfc(now.Add(-time.Minute))}), 200, "queued end")
+	p.wantCode(p.phone("GET", "/api/v1/device/routes", cookie, tok, nil), 401, "phone_revoked", "routes after the revoke")
+	p.wantCode(p.phone("POST", "/api/v1/device/guard-sessions", cookie, "", map[string]any{"guard_id": p.guard, "pin": "4826"}), 401, "phone_revoked", "PIN after the revoke")
+	if sos := p.expect(p.phone("POST", "/api/v1/sos", cookie, "", map[string]any{}), 201, "SOS after the revoke"); !has(sos, "device_revoked_later") {
+		t.Fatalf("SOS from a revoked phone not flagged: %s", sos.raw)
+	}
+	if p.count(`SELECT count(*) FROM checkpoint_scans WHERE guard_id = $1`, p.guard) != 1 {
+		t.Fatal("a scan after the revocation was stored")
+	}
+}

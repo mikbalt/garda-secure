@@ -2,6 +2,8 @@ package handler
 
 import (
 	"errors"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -63,22 +65,94 @@ func (h *Handler) phoneAuth(c *fiber.Ctx) error {
 		return renderError(c, h.Log, err)
 	}
 	now := service.Now()
+	ph := &middleware.Phone{ID: s.ID, Realm: s.Realm, GuardID: s.GuardID, SiteID: s.SiteID}
 	if s.RevokedAt != nil {
-		// The PWA shows "dilepas oleh supervisor" or "diganti oleh HP baru".
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": "this phone was unpaired", "code": "phone_revoked", "reason": *s.RevokedReason,
-		})
-	}
-	if !now.Before(s.ExpiresAt) {
+		// Records queued before the revocation still go through (phoneGrace).
+		if c.Method() != fiber.MethodPost || !graceRoute.MatchString(c.Path()) {
+			return sendPhoneRevoked(c, *s.RevokedReason)
+		}
+		ph.RevokedAt, ph.RevokedReason = s.RevokedAt, *s.RevokedReason
+	} else if !now.Before(s.ExpiresAt) {
 		return unauthorized()
-	}
-	if s.LastSeenAt == nil || now.Sub(*s.LastSeenAt) >= phoneTouchEvery {
+	} else if s.LastSeenAt == nil || now.Sub(*s.LastSeenAt) >= phoneTouchEvery {
 		if err := pairing.TouchPhone(ctx, h.DB, s.ID, now); err != nil {
 			return renderError(c, h.Log, err)
 		}
 		setPhoneCookie(c, secret)
 	}
 	c.Locals("principal", &middleware.Principal{Subject: "phone:" + s.ID, Realm: s.Realm, Roles: []string{}})
-	middleware.SetPhone(c, &middleware.Phone{ID: s.ID, Realm: s.Realm, GuardID: s.GuardID, SiteID: s.SiteID})
+	middleware.SetPhone(c, ph)
 	return c.Next()
+}
+
+// graceRoute: the record routes a revoked phone may still send queued
+// records to (D-196, "Revoked mid-shift"). Every other request is refused.
+var graceRoute = regexp.MustCompile(`^/api/v1/(sos|patrol/sessions(/[^/]+/(scans|end))?)/?$`)
+
+// phoneRevokedError is 401 phone_revoked with the reason the PWA shows
+// ("dilepas oleh supervisor", "diganti oleh HP baru", ...).
+type phoneRevokedError struct{ reason string }
+
+func (e *phoneRevokedError) Error() string { return "phone revoked: " + e.reason }
+
+func sendPhoneRevoked(c *fiber.Ctx, reason string) error {
+	return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+		"error": "this phone was unpaired", "code": "phone_revoked", "reason": reason,
+	})
+}
+
+// phoneGrace admits a record from a revoked phone only when its event time
+// is before the revocation (the 7-day window is ClientTime's), flagged
+// device_revoked_later; an SOS always passes (always). It returns nil for a
+// tablet or an active phone.
+func phoneGrace(c *fiber.Ctx, at *time.Time, always bool) ([]string, error) {
+	p := middleware.GetPhone(c)
+	if p == nil || p.RevokedAt == nil {
+		return nil, nil
+	}
+	if always || at != nil && at.Before(*p.RevokedAt) {
+		return []string{service.FlagDeviceRevokedLater}, nil
+	}
+	return nil, &phoneRevokedError{reason: p.RevokedReason}
+}
+
+// GET /guards/:id/phones — the guard's phones at the caller's sites.
+func (h *Handler) listGuardPhones(c *fiber.Ctx) error {
+	g, err := repository.GetGuard(c.Context(), h.DB, c.Params("id"))
+	if err != nil {
+		return err
+	}
+	view, err := h.siteView(c)
+	if err != nil {
+		return err
+	}
+	if (g.SiteID == nil || !view[*g.SiteID]) && !slices.ContainsFunc(g.SiteIDs, func(id string) bool { return view[id] }) {
+		return repository.ErrNotFound
+	}
+	sites := make([]string, 0, len(view))
+	for id := range view {
+		sites = append(sites, id)
+	}
+	phones, err := pairing.ListPhones(c.Context(), h.DB, g.ID, sites)
+	if err != nil {
+		return err
+	}
+	return c.JSON(phones)
+}
+
+// DELETE /guard-phones/:id — "Lepas HP": the phone is refused from its next
+// request (revoked_reason supervisor). Revoking again is a no-op.
+func (h *Handler) revokeGuardPhone(c *fiber.Ctx) error {
+	p, err := pairing.PhoneByID(c.Context(), h.DB, c.Params("id"))
+	if err != nil {
+		return err
+	}
+	if _, err := h.siteFor(c, p.SiteID); err != nil {
+		return err
+	}
+	middleware.SetAuditBefore(c, p)
+	if err := pairing.RevokePhone(c.Context(), h.DB, p.ID, "supervisor", service.Now()); err != nil {
+		return err
+	}
+	return c.SendStatus(fiber.StatusNoContent)
 }

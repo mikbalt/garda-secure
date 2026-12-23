@@ -14,6 +14,7 @@ export const KNOWN_FLAGS = [
   'qr_invalid',
   'qr_unsigned',
   'qr_stale',
+  'device_revoked_later',
 ] as const
 
 /** Label + explanation of a flag; unknown flags get a generic text. */

@@ -121,8 +121,7 @@ func DeleteOlderThan(ctx context.Context, db repository.DBTX, cut time.Time) (in
 // insertPhone revokes the guard's active phone (replaced) and adds the new
 // one, in the caller's transaction: at most one active phone per guard.
 func insertPhone(ctx context.Context, tx repository.DBTX, t Token, hash []byte, now time.Time) (string, error) {
-	if _, err := tx.Exec(ctx, `UPDATE guard_phones SET revoked_at = $2, revoked_reason = 'replaced'
-		WHERE guard_id = $1 AND revoked_at IS NULL`, *t.GuardID, now); err != nil {
+	if err := RevokeGuardPhones(ctx, tx, *t.GuardID, "replaced", now); err != nil {
 		return "", err
 	}
 	var id string
@@ -145,26 +144,79 @@ func rekeyPhone(ctx context.Context, tx repository.DBTX, id string, hash []byte,
 	return err == nil && tag.RowsAffected() == 1, err
 }
 
-// PhoneSession is a guard_phones row, found by its secret.
-type PhoneSession struct {
-	ID, Realm, GuardID, SiteID string
-	LastSeenAt                 *time.Time
-	ExpiresAt                  time.Time
-	RevokedAt                  *time.Time
-	RevokedReason              *string
+// Phone is a guard_phones row (D-196); the list view of GET /guards/:id/phones.
+type Phone struct {
+	ID            string     `json:"id"`
+	Realm         string     `json:"-"`
+	GuardID       string     `json:"guard_id"`
+	SiteID        string     `json:"site_id"`
+	Label         string     `json:"label"`
+	CreatedAt     time.Time  `json:"created_at"`
+	LastSeenAt    *time.Time `json:"last_seen_at"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+	RevokedAt     *time.Time `json:"revoked_at"`
+	RevokedReason *string    `json:"revoked_reason"`
 }
 
-// PhoneBySecret finds the phone whose cookie holds secret, revoked or not.
-func PhoneBySecret(ctx context.Context, db repository.DBTX, secret string) (PhoneSession, error) {
-	var p PhoneSession
-	h := sha256.Sum256([]byte(secret))
-	err := db.QueryRow(ctx, `SELECT id, keycloak_realm, guard_id, site_id, last_seen_at, expires_at, revoked_at, revoked_reason
-		FROM guard_phones WHERE secret_hash = $1`, h[:]).
-		Scan(&p.ID, &p.Realm, &p.GuardID, &p.SiteID, &p.LastSeenAt, &p.ExpiresAt, &p.RevokedAt, &p.RevokedReason)
+const phoneColumns = `id, keycloak_realm, guard_id, site_id, label, created_at, last_seen_at, expires_at, revoked_at, revoked_reason`
+
+func scanPhone(row pgx.Row) (Phone, error) {
+	var p Phone
+	err := row.Scan(&p.ID, &p.Realm, &p.GuardID, &p.SiteID, &p.Label, &p.CreatedAt, &p.LastSeenAt, &p.ExpiresAt, &p.RevokedAt, &p.RevokedReason)
 	if err == pgx.ErrNoRows {
 		return p, repository.ErrNotFound
 	}
 	return p, err
+}
+
+// PhoneBySecret finds the phone whose cookie holds secret, revoked or not.
+func PhoneBySecret(ctx context.Context, db repository.DBTX, secret string) (Phone, error) {
+	h := sha256.Sum256([]byte(secret))
+	return scanPhone(db.QueryRow(ctx, `SELECT `+phoneColumns+` FROM guard_phones WHERE secret_hash = $1`, h[:]))
+}
+
+// PhoneByID finds a phone by its id.
+func PhoneByID(ctx context.Context, db repository.DBTX, id string) (Phone, error) {
+	p, err := scanPhone(db.QueryRow(ctx, `SELECT `+phoneColumns+` FROM guard_phones WHERE id = $1`, id))
+	if repository.IsInvalidInput(err) {
+		return p, repository.ErrNotFound
+	}
+	return p, err
+}
+
+// ListPhones lists a guard's phones at the given sites, newest first.
+func ListPhones(ctx context.Context, db repository.DBTX, guardID string, sites []string) ([]Phone, error) {
+	rows, err := db.Query(ctx, `SELECT `+phoneColumns+` FROM guard_phones
+		WHERE guard_id = $1 AND site_id::text = ANY($2) ORDER BY created_at DESC`, guardID, sites)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Phone{}
+	for rows.Next() {
+		p, err := scanPhone(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// RevokePhone revokes one active phone (reason supervisor); revoking a
+// revoked phone again changes nothing.
+func RevokePhone(ctx context.Context, db repository.DBTX, id, reason string, now time.Time) error {
+	_, err := db.Exec(ctx, `UPDATE guard_phones SET revoked_at = $2, revoked_reason = $3
+		WHERE id = $1 AND revoked_at IS NULL`, id, now, reason)
+	return err
+}
+
+// RevokeGuardPhones revokes the guard's active phone, in the caller's
+// transaction: replaced (a new pairing) or guard_deactivated (D-170).
+func RevokeGuardPhones(ctx context.Context, db repository.DBTX, guardID, reason string, now time.Time) error {
+	_, err := db.Exec(ctx, `UPDATE guard_phones SET revoked_at = $2, revoked_reason = $3
+		WHERE guard_id = $1 AND revoked_at IS NULL`, guardID, now, reason)
+	return err
 }
 
 // TouchPhone moves an active phone's idle expiry forward from now.

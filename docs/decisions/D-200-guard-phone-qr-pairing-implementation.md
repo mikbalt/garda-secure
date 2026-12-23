@@ -42,7 +42,7 @@ amended_by: []
   - **PIN gate.** `POST /device/guard-sessions` accepts a phone for its own guard only (another guard: 403
     `guard_not_allowed`), with D-036's lockout. The PWA asks for the PIN at every launch and after 15 minutes in the
     background, keeps the guard token in memory only, and offers SOS on the PIN screen.
-  - **Web, issuer side.** "Pasang HP satpam" (capability `pairGuardPhone`: admin, supervisor) on each active guard
+  - **Web, issuer side.** "Pasang HP satpam" (since the revoke change: "HP satpam", see below) (capability `pairGuardPhone`: admin, supervisor) on each active guard
     in Satpam opens the tablet pairing modal with the guard: QR, countdowns, device label, Setujui / Tolak. A guard
     without a PIN gets a warning and Setujui stays disabled.
   - **Web, phone side (`jaga.html`).** A second Vite entry, served by the web container for `/pair/*` and `/jaga/*`
@@ -56,13 +56,25 @@ amended_by: []
   - **Not built in this change (D-196 parts beyond the v1 scope above; follow-ups).** Offline-first (IndexedDB cache
     and outbox, Background Sync, backoff, photo compression) and the offline PIN check, so `/device/roster`,
     `/device/shifts` and `/device/status` stay closed to the phone; the service worker and install prompt; the WASM
-    QR fallback; the damaged-QR photo (`/media`); `GET /guards/:id/phones` and `DELETE /guard-phones/:id`;
-    revoking the phone when its guard is deactivated; the grace for records made before `revoked_at` and SOS from a
-    revoked phone; the `FieldActor` refactor (`FieldSource` covers what these routes need).
+    QR fallback; the damaged-QR photo (`/media`); the `FieldActor` refactor (`FieldSource` covers what these routes
+    need).
+  - **Revoke (D-196, added to the same PR).** Deactivating a guard (`PUT /guards/:id`, D-170) revokes their phone
+    with `guard_deactivated` inside `updateGuard`'s transaction, next to the roster close. `GET /guards/:id/phones`
+    and `DELETE /guard-phones/:id` (admin, supervisor; realm and site checked like other guard routes; the revoke is
+    audited and idempotent) back "HP satpam" in Satpam: the button now opens the guard's phone list (label, paired,
+    last used, Aktif / Dilepas / Diganti / Satpam dinonaktifkan), "Lepas HP" with a confirm, and "Pasang HP baru",
+    which opens the pairing modal. Revoked mid-shift: `phoneAuth` lets a revoked phone through only for POST
+    `/sos`, `/patrol/sessions`, `.../scans` and `.../end`; those handlers accept the record when its event time is
+    before `revoked_at` (the D-006 window still applies) and add the flag `device_revoked_later`, and answer 401
+    `phone_revoked` otherwise. SOS is always accepted and flagged: a guard in danger is never refused.
 - **Tests.** `internal/integration/phone_pairing_test.go`, one rule each: NoCredentialWithoutApproval (no
   `guard_phones` row or cookie before Setujui), OneDeviceGetsTheCredential and replay (a second install before and
   after Setujui, a collect after the window), NeverScannedLate, NeverApprovedLate, Tolak stays dead,
   OneActivePhonePerGuard (pair A, pair B, A gets 401 `phone_revoked` `replaced`; the index refuses two active rows),
   RevokedStaysRevoked for a re-collected secret, wrong guard (other site, malformed, other realm, `X-Guard-ID` and
   another guard's PIN), wrong device both ways, the CSRF header, 30-day expiry, and the scope list (patrol and SOS
-  pass; clock-in, clock-out, shifts, roster, status, incidents, media and staff routes refuse).
+  pass; clock-in, clock-out, shifts, roster, status, incidents, media and staff routes refuse). Revoke:
+  `TestGuardDeactivationRevokesPhone` (deactivate, then the phone gets 401 `guard_deactivated`),
+  `TestSupervisorRevokesPhone` (list, other realm 404, hr 403, revoke 204 twice, then 401 `supervisor`) and
+  `TestRevokedPhoneGrace` (start and scan before `revoked_at` accepted with `device_revoked_later`; a later scan, a
+  scan with no time, a new patrol, routes and the PIN gate refused; SOS accepted and flagged).

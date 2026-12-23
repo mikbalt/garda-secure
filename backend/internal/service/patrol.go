@@ -231,6 +231,7 @@ type StartSessionInput struct {
 	Auth     *fieldauth.GuardAuth // guard token proof; nil = unverified
 	Site     *model.Site
 	DeviceID *string
+	Extra    []string // more flags from the caller (device_revoked_later)
 }
 
 // StartSession validates the route and creates the session (idempotent on ID).
@@ -254,7 +255,7 @@ func StartSession(ctx context.Context, pool *pgxpool.Pool, in StartSessionInput)
 	}
 	s, created, err := repository.CreateSession(ctx, pool, model.PatrolSession{
 		RouteID: route.ID, SiteID: in.Site.ID, GuardID: in.Guard.ID, DeviceID: in.DeviceID, StartedAt: at,
-		Flags: GuardFlags(in.Auth, at),
+		Flags: append(GuardFlags(in.Auth, at), in.Extra...),
 	}, in.ID)
 	if err != nil {
 		return nil, false, err
@@ -281,6 +282,7 @@ type ScanInput struct {
 	Site           *model.Site
 	DeviceID       *string
 	QR             *fieldauth.QRSigner
+	Extra          []string // more flags from the caller (device_revoked_later)
 }
 
 // RecordScan validates a scan against the session's route (FR-PAT-02/03).
@@ -336,7 +338,7 @@ func RecordScan(ctx context.Context, pool *pgxpool.Pool, in ScanInput) (*model.C
 	if qrFlag != "" {
 		flags = append(flags, qrFlag)
 	}
-	flags = append(flags, GuardFlags(in.Auth, at)...)
+	flags = append(append(flags, GuardFlags(in.Auth, at)...), in.Extra...)
 	sessionID := s.ID
 	scan, created, err := repository.InsertScan(ctx, pool, model.CheckpointScan{
 		SessionID: &sessionID, RouteID: route.ID, CheckpointID: cp.ID, GuardID: in.Guard.ID,

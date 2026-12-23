@@ -47,3 +47,23 @@ export const pairTokens = {
   deny: (id: string) => apiClient.post<PairTokenStatus>(`/pair-tokens/${id}/deny`).then((r) => r.data),
   cancel: (id: string) => apiClient.delete(`/pair-tokens/${id}`).then((r) => r.data),
 }
+
+/** A guard's own phone (GET /guards/:id/phones, D-196). */
+export interface GuardPhone {
+  id: string
+  guard_id: string
+  site_id: string
+  label: string
+  created_at: string
+  last_seen_at: string | null
+  expires_at: string
+  revoked_at: string | null
+  revoked_reason: 'supervisor' | 'replaced' | 'guard_deactivated' | null
+}
+
+/** List a guard's phones and "Lepas HP" (DELETE /guard-phones/:id). */
+export const guardPhones = {
+  key: (guardId: string) => ['guard-phones', guardId] as const,
+  list: (guardId: string) => apiGet<GuardPhone[]>(`/guards/${guardId}/phones`),
+  revoke: (id: string) => apiClient.delete(`/guard-phones/${id}`).then((r) => r.data),
+}

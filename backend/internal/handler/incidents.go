@@ -321,6 +321,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	revoked, _ := phoneGrace(c, b.FiredAt, true) // an SOS is never refused (D-196)
 	guard := middleware.GetGuard(c)
 	src, _ := middleware.FieldSource(c) // the tablet or the guard phone
 	// Retries of a known alert are never throttled; new alerts are limited
@@ -339,7 +340,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 		var err error
 		alert, isNew, err = repository.CreateSosAlert(c.Context(), tx, model.SosAlert{
 			GuardID: guard.ID, SiteID: site.ID, DeviceID: deviceID(c), FiredAt: at, GPSLat: b.GPSLat, GPSLng: b.GPSLng,
-			Flags: append(service.TimeFlags(at, service.Now()), service.GuardFlags(middleware.GetGuardAuth(c), at)...),
+			Flags: append(append(service.TimeFlags(at, service.Now()), service.GuardFlags(middleware.GetGuardAuth(c), at)...), revoked...),
 		}, nilIfEmpty(b.ID))
 		if err != nil {
 			return nil, err
