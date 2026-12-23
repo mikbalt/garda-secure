@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-23 | TAQ-156 (folds TAQ-136): install.sh is non-interactive (flags or GARDA_*, secrets from files), checks public DNS, gets Let's Encrypt before the stack starts, creates the owner's realm-admin account once; exit 0/1/2; private CA removed (dev-certs for localhost only) | D-198 | #291 |
 | 2026-12-23 | TAQ-160 (folds TAQ-150): "Cetak stiker QR" on the site card downloads an A4 PDF of the site's active checkpoints, grouped by route, each sticker with "Berlaku sampai <date>"; the per-route QR sheet shows the expiry too | D-193 | #289 |
 | 2026-12-23 | TAQ-161: Pengaturan has four buckets (Lokasi & Perangkat, Peringatan, Perusahaan, Sistem) with pages as tabs at /settings/<bucket>/<page>; old ?tab= links redirect for one release | D-192 | #288 |
 | 2026-12-23 | TAQ-159: Keycloak login uses the GARDA theme (placeholder wordmark until TAQ-50, "Masuk ke GARDA"), Indonesian only; `en` dropped from client realms | D-191 | #286 |
