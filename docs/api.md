@@ -268,6 +268,21 @@ such a template keeps the guard's shifts that start no later than 24 hours after
 (they become one-off shifts) and removes the later ones, which are not generated again until the
 guard is reactivated. Shifts not touched by an edit stay in the schedule.
 
+## Pair a tablet by QR — `admin, supervisor` (D-194, D-195, D-199)
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/pair-tokens` | `{scope: "site", site_id}` → 201 `{id, code (ABCDE-FGHJK), url (https://<host>/pair/<code>), expires_at}` (`Cache-Control: no-store`); the code is shown only here, the server keeps its SHA-256. Scan window 10 min. 400 `invalid_scope` (only `site`); 404 site not in the caller's realm |
+| GET | `/pair-tokens/:id` | issuer only (another user: 404) → `{id, state: open\|scanned\|approved\|denied\|cancelled\|expired\|approval_expired, expires_at, device_label?, approval_expires_at? (scan + 5 min), device? {kind: "tablet", id}}` |
+| POST | `/pair-tokens/:id/approve` | issuer only, "Setujui": within 5 min of the scan → the token view. 409 `pair_not_scanned`, 409 `pair_decided`, 410 `pair_approval_expired`, 410 `pair_code_expired` |
+| POST | `/pair-tokens/:id/deny` | issuer only, "Tolak": same rules as approve |
+| DELETE | `/pair-tokens/:id` | issuer only: cancels an unscanned token → 204 (no-op once dead); 409 `pair_code_used` once scanned |
+| POST | `/pair/redeem` | **no token** (own nginx location: 20/min per IP, burst 10, no access log). `{code, install_id (32 hex), client: "tablet", label (1-60 printable chars)}` → 202 `{state: "awaiting_approval"}` until Setujui (poll every 2 s with the same `install_id`); then 200 `{kind: "tablet", device_id, realm, client_id, token_endpoint, refresh_token (offline), site: {id, name}}` for 10 min after Setujui (each collect re-issues the credential and ends the previous sessions). 404 `pair_code_invalid`, 410 `pair_code_expired`, 409 `pair_code_used` (another install, or past the collect window), 403 `pair_denied`, 410 `pair_approval_expired`, 400 `invalid_body`, 503 `kc_unavailable`; 20 unknown codes per IP in 10 min → 429 for 10 min. The scan is audited as `pair_scanned` |
+
+Collecting creates the Keycloak user `device-<site-slug>-<4 chars>` (role `device`, attribute `pair_token_id`) and an
+**active** device on the token's site. Revoking the device (`PUT /devices/:id` `status: revoked`) disables that
+user and ends its sessions.
+
 ## Devices — `admin`
 
 | Method | Path | Body |
