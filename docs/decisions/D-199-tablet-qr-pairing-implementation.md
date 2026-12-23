@@ -44,7 +44,7 @@ amended_by: []
   - **Web.** "Pasang tablet" on Lokasi & Perangkat > Perangkat and in the onboarding wizard opens a modal: it
     issues one token, shows the QR, the code and the URL with countdowns, polls every 2 s, and shows the device
     label with Setujui / Tolak once scanned. Closing it cancels an unscanned token. The demo mock simulates a scan
-    after 4 s. The `DeviceAccounts` card is no longer rendered.
+    after 4 s.
   - **Tablet.** One pair screen replaces server setup and device login: "Pindai QR pemasangan" (camera) or
     "Ketik kode", then "Menunggu persetujuan di layar pemilik" with a 2 s poll. The server is the origin of the
     scanned URL (`https` only, no user info, query or fragment, path exactly `/pair/<code>`). A typed entry must be
@@ -53,14 +53,33 @@ amended_by: []
     secure storage. The enrollment answer is checked (kind, realm name, token endpoint under the trusted Keycloak
     URL for that realm) before its refresh token is adopted. 429, 5xx and network errors keep waiting; the poll
     rate exceeds the nginx zone, so some polls get 429 by design.
+  - **Removed, as D-195 requires.**
+    - *One APK:* the `SECUREPATROL_CA_PEM` asset (`assets/certs`), the tablet `TrustStore` (now `Https`, which
+      only checks the scheme), the ci-mobile step that bundled the CA, and the `private_ca` telemetry field (the
+      decoder ignores it from old apps). The tablet trusts the system CAs only.
+    - `POST /device/register`, the `pending` status (migration 031: pending rows become `revoked`, CHECK
+      `active|revoked`, default `active`), `POST /devices/:id/reset` (it only reset to pending), the
+      `device_pending` push event, and the pending list and approve buttons on the web.
+    - The four `/device-accounts` routes, `DeviceAccounts.tsx`, `accountUtil.ts`, and the `manageDeviceAccounts`
+      and `resetDevice` capabilities.
+    - The device-password alternative in the supervisor gate: the gate takes a supervisor PIN only. A tablet
+      without a supervisor PIN tells the guard to ask an admin to set one.
+    - On the tablet, `device_unregistered` (its device row was deleted) now shows the revoked screen; it no longer
+      registers again. Signing out of that screen asks for a supervisor only while a roster is still on the
+      tablet. Known limit: a revoked tablet's roster is wiped, so queued items it still holds can be discarded
+      only by reinstalling the app.
+  - **Orphan tablet users (D-195 Risks).** A weekly scheduler job, `orphan_device_users`, deletes `device-*`
+    Keycloak users with no `devices` row in each realm that has devices, pair tokens or sites. It skips users
+    younger than 24 h, so a collect still in flight keeps its user, and it skips realms the Keycloak admin client is
+    not configured for.
 - **Tests.** Every TLA+ invariant that touches this code has an integration test (`internal/integration/pairing_test.go`):
   scan after the window (NeverScannedLate), Setujui after 5 min (NeverApprovedLate), no credential before
   Setujui (NoCredentialWithoutApproval), a second install and a collect after the window (OneDeviceGetsTheCredential,
   replay), cancelled and denied tokens stay dead (TokenNeverReopens, DeadStaysDead), revoked device's Keycloak user
   disabled (RevokedStaysRevoked), another realm's site and another admin's token (wrong site). OneActivePhonePerGuard
   is phone-only.
-- **Follow-ups (not in this change).** Remove `POST /device/register`, the `pending` device status and its admin
-  approve path; remove `/device-accounts`, `DeviceAccounts.tsx` and the `manageDeviceAccounts` capability; drop the
-  device-password alternative in the supervisor gate; drop the `SECUREPATROL_CA_PEM` bundle (D-197); stop the
-  "reactivate" action on a revoked device (RevokedStaysRevoked); weekly job removing `device-*` Keycloak users
-  with no device row; named audit actions (`pair_issued`, `pair_approved`, ...) if the audit view needs them.
+  `TestPairingIsTheOnlyEnrollment` proves the removed routes answer 404 and that no row can be pending;
+  `TestOrphanTabletUsersAreDeleted` covers the weekly job.
+- **Follow-ups (not in this change; D-195 does not require them).** Stop the "reactivate" action on a revoked
+  device (RevokedStaysRevoked); named audit actions (`pair_issued`, `pair_approved`, ...) if the audit view needs
+  them.

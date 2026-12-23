@@ -27,7 +27,7 @@ see → first thing to check; **Escalate** says when to call for help ([SUPPORT.
 | Worker "unhealthy" (503 on `:9091/health`) | Dispatcher or scheduler stalled for > 60 s: check the worker log and Postgres reachability; restart the worker. Redis being down does **not** stop notifications. |
 | `ops_backup_failed` / `ops_backup_stale` / `BackupStale` / red "Overdue" on *System status* | `make logs` (worker) for the `pg_dump` error; MinIO disk space; `BACKUP_TIMEOUT` too short for the database size. Free space, retry from *Settings → Backups → Back up now*. **Escalate:** if two consecutive nights miss, open a GitHub Issue. |
 | Off-site backup alert | `docker compose logs backup-offsite`; is the disk mounted? Is `OFFSITE_BACKUP_REPO` reachable? `make offsite-backup`. **Escalate:** if the off-site disk itself is dead, swap to the spare disk and run `make offsite-backup`. |
-| Tablet "device_pending" | Approve it in *Settings → Devices*. **Escalate:** never. |
+| Tablet shows "Tablet ini dicabut" | It was revoked, or its device was deleted. Sign it out and pair it again with a new QR. **Escalate:** never. |
 | Tablet "guard_not_allowed" | Guard inactive or assigned to another site. A guard deactivated during a shift can still send SOS: see [*Deactivating a guard who is on shift*](releases.md#release--rollback). After a removal from the site, clock-ins, clock-outs and SOS still send; other queued records wait until the guard is placed there again (7 days at most). |
 | Tablet "pin_locked" | Five wrong PINs: wait 15 min, or set a new PIN for the guard in *Guards*. |
 | Many `guard_unverified` records | Tablets unlock offline or the guard token is rejected: check the tablet's connectivity; after changing `GUARD_TOKEN_SECRET` guards must unlock online once. |

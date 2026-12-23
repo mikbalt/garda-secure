@@ -1,14 +1,18 @@
 # Tablets (shared per site — D-001)
 
-1. In the site's realm create a user like `tablet-gudang-a-1`, set a strong password,
-   assign realm role **`device`** (nothing else).
-2. Install the app (APK from the CI release, signed with the release key), then log in once with that account; it registers itself and shows
-   "waiting for approval". The server address must be `https://`.
-3. Web app → *Settings → Devices*: approve the tablet and pick its site.
+1. Install the app (APK from the CI release, signed with the release key). One APK
+   fits every install: it trusts the system CAs only (D-195), and the server has a
+   Let's Encrypt certificate from the installer (D-197). The server address must be `https://`.
+2. Web app → *Pengaturan → Lokasi & Perangkat → Tablet* (or the setup wizard):
+   *Pasangkan tablet baru* shows a QR for the selected site.
+3. On the tablet: *Pindai QR pemasangan* (or *Ketik kode* with the address under the
+   QR). When the web shows "<model> baru saja memindai", tap **Setujui** within
+   5 minutes. The tablet is active at once; it has its own Keycloak user (role
+   `device`), and nobody types a password.
 4. Web app → *Guards*: make sure each guard is assigned to the site and has a PIN.
    The tablet syncs the roster and guards unlock it with their PIN (works offline).
-5. Lost/stolen tablet: *Settings → Devices → Revoke* (takes effect immediately), and
-   disable the Keycloak user. On its next contact the tablet deletes the guard list
+5. Lost/stolen tablet: *Settings → Devices → Cabut* (takes effect immediately; it also
+   disables the tablet's Keycloak user). On its next contact the tablet deletes the guard list
    (PIN hashes), routes and guard tokens; unsent records stay until they are sent or
    discarded. A tablet that has not synced its guard list for **7 days** refuses PIN
    unlocks by itself (SOS still works).

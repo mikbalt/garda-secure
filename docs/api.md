@@ -133,7 +133,7 @@ approval) reaches only those not limited by `sites`.
 
 Where this file says "the caller's realm" or "another realm's site" about sites, guards,
 tablets, the export log or the audit log, vendor staff are not limited to their own realm.
-`/users` and `/device-accounts` stay in the caller's realm for everyone.
+`/users` stays in the caller's realm for everyone.
 
 ## Identity
 
@@ -145,20 +145,19 @@ tablets, the export log or the audit log, vendor staff are not limited to their 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/device/register` | `{name}` → device (`status: pending`) until an admin approves |
 | GET | `/device/me` | `{device, site?, config?}` — config = site settings incl. `idle_lock_minutes` |
 | GET | `/device/roster` | active device: `{site_id, guards:[{id,name,employee_id,role,pin_hash}], generated_at}` — bcrypt PIN hashes for offline unlock; `pin_hash` is `null` for a guard without a PIN and for a deactivated guard on a shift (TAQ-66) |
 | GET | `/device/routes` | active routes of the site (offline cache): `[{id, site_id, name, active, created_at, checkpoints:[{id, name, qr_code, qr_signed, sla_minutes?, order_index, lat?, lng?}]}]` — signed checkpoints have `qr_code: null, qr_signed: true` (the tablet never learns valid payloads; it sends what it scans as `qr_payload`); legacy checkpoints `qr_code: "<text>", qr_signed: false` |
 | GET | `/device/shifts` | field: acting guard's shifts −1 day … +7 days |
 | GET | `/device/status` | field: `{server_time, config, guard, guard_verified (valid X-Guard-Token now), shift? (running or next), shift_attendance?, open_attendance?, session? (progress of the guard's running patrol; signed checkpoints have qr_code ""), patrols_due}` — call after unlock/restart. `patrols_due`: up to 5 scheduled patrols of the site not started yet, due within the next 24 h or overdue (up to 12 h): `[{route_id, route_name, due_at, grace_until, status: pending\|missed}]`, earliest first |
 | GET | `/device/sos` | active device: SOS alerts of the site (any tablet) that are neither acknowledged nor already attended on a tablet (`unverified_ack_at`, D-065), for supervisors on duty |
-| POST | `/device/telemetry` | active device, no guard header: health beacon `{app_version, app_build, platform, os_version, outbox_pending, outbox_failed, outbox_paused?, sos_pending, last_sync?, roster_synced_at?, clock_offset_ms, private_ca, pin_failures?, db_key_reset?, errors[] (≤ 10, each ≤ 500 chars), sent_at?}` → **204**; for one release (D-144) also the shapes the current app sends: `sos_pending` bool (to 0/1), `outbox_paused` the pause code `device_pending`/`device_revoked`/`device_inactive`/`device_unregistered` (to true; another string is 400 `invalid_body`), `pin_failures` `{guard_id: n}` (to the sum), `errors[]` objects `{at, src, error, stack?}` (to `error`); stored in the documented shape; the latest beacon is stored per device (shown in `GET /devices`). At most 1 per minute per device (429 `rate_limited` + `Retry-After`); 400 `too_many_errors`, `invalid_count`, `field_too_long` |
+| POST | `/device/telemetry` | active device, no guard header: health beacon `{app_version, app_build, platform, os_version, outbox_pending, outbox_failed, outbox_paused?, sos_pending, last_sync?, roster_synced_at?, clock_offset_ms, pin_failures?, db_key_reset?, errors[] (≤ 10, each ≤ 500 chars), sent_at?}` → **204**; for one release (D-144) also the shapes the current app sends: `sos_pending` bool (to 0/1), `outbox_paused` the pause code `device_pending`/`device_revoked`/`device_inactive`/`device_unregistered` (to true; another string is 400 `invalid_body`), `pin_failures` `{guard_id: n}` (to the sum), `errors[]` objects `{at, src, error, stack?}` (to `error`); stored in the documented shape; the latest beacon is stored per device (shown in `GET /devices`). At most 1 per minute per device (429 `rate_limited` + `Retry-After`); 400 `too_many_errors`, `invalid_count`, `field_too_long` |
 | POST | `/device/guard-sessions` | active device: `{guard_id, pin}` → 200 `{token, guard_id, expires_at}` (`Cache-Control: no-store`). 401 `{code: invalid_pin, attempts_left}`; 423 `{code: pin_locked, retry_after}` (seconds, also `Retry-After`) — 5 consecutive wrong PINs of a guard (counted on the server across tablets, reset on success or when an admin sets a PIN) lock the check for 15 min; the 5th wrong PIN already answers 423; 403 `guard_not_allowed` (unknown/inactive guard or other site); 409 `pin_not_set`; 400 `pin_required`; 429 `rate_limited` (`RATE_LIMIT_GUARD_SESSIONS_PER_MIN` per tablet, default 20). Every attempt is audited with the guard (`resource_type` `device.guard-sessions`, failures/locks with the lock state as `before`) |
 
-| PUT | `/device/push-token` | **pending or active** device, no guard header: `{token: "<FCM registration token>", platform: android\|ios}` → **204**. One token per device, the latest wins (a token registered by another device moves here). 400 `invalid_token` (1–4096 printable ASCII, no spaces), `invalid_platform`; 403 `device_unregistered`, `device_revoked`. The token is cleared when the device is revoked. See *Push notifications* |
+| PUT | `/device/push-token` | active device, no guard header: `{token: "<FCM registration token>", platform: android\|ios}` → **204**. One token per device, the latest wins (a token registered by another device moves here). 400 `invalid_token` (1–4096 printable ASCII, no spaces), `invalid_platform`; 403 `device_unregistered`, `device_revoked`. The token is cleared when the device is revoked. See *Push notifications* |
 | DELETE | `/device/push-token` | same roles → **204**; the tablet gets no more pushes |
 
-Denials: `403 {code: device_unregistered | device_pending | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid}`, `400 {code: guard_required}`.
+Denials: `403 {code: device_unregistered | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid}`, `400 {code: guard_required}`.
 
 ## Sites — `GET` web roles, writes `admin`
 
@@ -288,8 +287,7 @@ user and ends its sessions.
 | Method | Path | Body |
 |---|---|---|
 | GET | `/devices` | devices of the realm (site-scoped admins: their sites + unassigned; vendor admins: every realm, and unassigned tablets of other realms only when not limited by `sites`) incl. `health?` (the latest `/device/telemetry` beacon plus `received_at`), `health_at?` and `push_enabled` (the tablet registered an FCM token) |
-| PUT | `/devices/:id` | `{name?, site_id, status: pending\|active\|revoked}` — `active` requires `site_id`. The site must be in the tablet's own realm (409 `device_realm_mismatch`; revoking may repeat the tablet's current site, never name another realm's). A changed status or site sends the tablet an FCM `device_status` message; `revoked` then clears its push token |
-| POST | `/devices/:id/reset` | `admin`. Resets a device back to `pending`: clears `last_seen_at`, `online_since` and `push_token`. Realm-scoped. Idempotent (200 if already pending). 404 if not found or belongs to a different realm → `{device}` |
+| PUT | `/devices/:id` | `{name?, site_id, status: active\|revoked}` (a tablet is active from its pairing, D-195; 400 `invalid_status` otherwise) — `active` requires `site_id`. The site must be in the tablet's own realm (409 `device_realm_mismatch`; revoking may repeat the tablet's current site, never name another realm's). A changed status or site sends the tablet an FCM `device_status` message; `revoked` then clears its push token |
 
 ## Schedules — read `admin, supervisor, hr`; write `admin`
 
@@ -515,10 +513,6 @@ that client's sites only. Setting or changing it needs an unrestricted vendor ad
   `client_inactive`.
 
 A request that only disables an account is never refused by these rules.
-| GET | `/device-accounts` | tablet accounts (Keycloak users with only role `device`) → `[{id, username, name, enabled, created_at, device? (the registered tablet using this account, see /devices)}]` |
-| POST | `/device-accounts` | `{name}` → 201 `{account, password}` — username `device-<slug of name>`, random 24-character password shown **once** (enter it on the tablet); 409 `username_taken`, 400 `invalid_name` |
-| POST | `/device-accounts/:id/reset-password` | → `{account, password}` (shown once); the tablet's sessions end |
-| PUT | `/device-accounts/:id` | `{enabled}` → account; disabling ends its sessions (a tablet keeps working offline until it next talks to the server; revoke the device in `/devices` too) |
 
 Install-wide settings, operations alerts and backups — **`platform-admin`**
 (if `PLATFORM_ADMIN_REALMS` is set, only platform admins of those realms;
@@ -647,11 +641,9 @@ only for their sites; defaults in brackets, users override per event):
 | | `late_clock_in` | admin, supervisor, hr (off) | `/attendance` | normal |
 | | `attendance_review` | admin, supervisor (on) | `/attendance?tab=review` | normal |
 | Operations | `defect_opened` | admin, supervisor (on) | `/incidents?tab=defects` | normal |
-| | `device_pending` | admin (on) | `/settings/locations/devices` | normal |
 | | `device_unhealthy` | admin (on) | `/settings/locations/devices` | high |
 
-`attendance_review` (a clock-in landed in the review queue), `device_pending`
-(a new tablet registered; realm-wide, no site) and `device_unhealthy` (an
+`attendance_review` (a clock-in landed in the review queue) and `device_unhealthy` (an
 active tablet's beacon shows outbox items unsynced for > 1 h, a clock off by
 > 2 min, or no beacon for > 1 h although the tablet was active today in site
 time; at most once per tablet every 6 h) are **push only** — not rule events.
@@ -681,7 +673,7 @@ else 3600 s; `Urgency: high` for critical, else `normal`.
 | `sos` | the other active tablets of the site (not the one that raised it) | SOS id | 60 s |
 | `sos_ack` | the site's active tablets, once, at the first acknowledgement or unverified tablet response (D-065), whichever comes first | SOS id | 5 min |
 | `patrol_not_started` | the site's active tablets | expectation id | 15 min |
-| `device_status` | that tablet, when its status or site changes (approved, revoked, moved; also while pending) — re-read `/device/me` | device id | 24 h |
+| `device_status` | that tablet, when its status or site changes (revoked, moved) — re-read `/device/me` | device id | 24 h |
 | `sync` | the site's active tablets after roster (guards, PINs), routes, QR codes, patrol schedules, shifts/templates or site settings changed — debounced: changes are collected per 30-second window and sent at its end (title/body empty) | "" | 1 h |
 
 ## Patrol schedules (D-035)
