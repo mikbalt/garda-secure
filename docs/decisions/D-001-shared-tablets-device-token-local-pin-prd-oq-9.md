@@ -4,7 +4,7 @@ date: 2026-10-07
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-195]
 ---
 # D-001 — Shared tablets: device token + local PIN (PRD OQ-9)
 - **Date:** 2026-10-07 · **Status:** Accepted

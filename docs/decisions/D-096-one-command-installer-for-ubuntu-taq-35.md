@@ -4,7 +4,7 @@ date: 2026-12-08
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-197]
 ---
 # D-096 - One-command installer for Ubuntu (TAQ-35)
 - **Date:** 2026-12-08 · **Status:** Accepted
