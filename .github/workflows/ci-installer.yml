@@ -93,6 +93,8 @@ jobs:
           EOF
           tar xzf pebble.tgz --strip-components=3
           tar xzf challtestsrv.tgz --strip-components=3
+          # The release tarballs store both binaries as 0644.
+          chmod +x pebble pebble-challtestsrv
           raw=https://raw.githubusercontent.com/letsencrypt/pebble/$PEBBLE_VERSION/test/certs
           curl -fsSL -o minica.pem "$raw/pebble.minica.pem"
           curl -fsSL -o cert.pem "$raw/localhost/cert.pem"
@@ -110,6 +112,14 @@ jobs:
           PEBBLE_VA_NOSLEEP=1 PEBBLE_WFE_NONCEREJECT=0 \
             nohup ./pebble -config config.json -dnsserver 127.0.0.1:8053 > pebble.log 2>&1 &
           for _ in $(seq 50); do curl -fsS --cacert minica.pem -o root.pem https://localhost:15000/roots/0 2>/dev/null && break; sleep 0.2; done
+          if [ ! -s root.pem ]; then
+            echo "::error::Pebble did not serve https://localhost:15000/roots/0"
+            ps -o pid,stat,args -C pebble,pebble-challtestsrv || true
+            sudo ss -Htlnp '( sport = :14000 or sport = :15000 or sport = :8053 )' || true
+            for f in pebble.log challtestsrv.log; do echo "--- $f"; cat "$f"; done
+            curl -sS --cacert minica.pem https://localhost:15000/roots/0 || true
+            exit 1
+          fi
           openssl x509 -in root.pem -noout -subject
           printf 'ci-dummy-pat\n' > "$RUNNER_TEMP/ghcr-token"
           { echo "ACME_SERVER=https://localhost:14000/dir"
