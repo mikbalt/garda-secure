@@ -295,6 +295,7 @@ export const id: Dict = {
   'pat.needCheckpoint': 'Tambahkan minimal satu titik.',
   'pat.printQr': 'Cetak kode QR',
   'pat.qrSheet': 'Kode QR — {route}',
+  'pat.qrValidUntil': 'Berlaku sampai {date}',
   'pat.routeSaved': 'Rute tersimpan.',
   'pat.cpCount': '{n} titik',
   'pat.noSla': 'tanpa SLA',

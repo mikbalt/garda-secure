@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Building2, Clock, Globe2, MapPin, Pencil, Plus, Power, RotateCcw, Tablet } from 'lucide-react'
+import { Building2, Clock, Globe2, MapPin, Pencil, Plus, Power, QrCode, RotateCcw, Tablet } from 'lucide-react'
+import { downloadFile } from '../../api/client'
 import { devices as devicesApi } from '../../api/resources/devices'
 import { sites as sitesApi } from '../../api/resources/org'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorState } from '../../components/ui/States'
-import { useErrorToast, useToast } from '../../components/toast/context'
+import { useDownloadErrorToast, useErrorToast, useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useAuth } from '../../hooks/useAuth'
 import { useNewParam } from '../../hooks/useNewParam'
@@ -24,6 +25,29 @@ const DEFAULTS: Omit<SiteConfig, 'language' | 'scan_radius_m'> = {
   early_out_grace_minutes: 5,
   absent_after_minutes: 30,
   idle_lock_minutes: 5,
+}
+
+/** Downloads the site's QR sticker sheet (PDF, D-193). */
+function QrStickersButton({ site }: { site: Site }) {
+  const { t } = useI18n()
+  const onError = useDownloadErrorToast()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    setBusy(true)
+    try {
+      await downloadFile(`/sites/${site.id}/qr-stickers`, {}, `stiker-qr-${site.id.split('-')[0]}.pdf`)
+    } catch (err) {
+      await onError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button variant="ghost" size="sm" onClick={run} loading={busy} aria-label={`${t('adm.site.qrStickers')} — ${site.name}`}>
+      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+      {t('adm.site.qrStickers')}
+    </Button>
+  )
 }
 
 function SiteCard({
@@ -100,6 +124,7 @@ function SiteCard({
             {t('adm.site.makeCurrent')}
           </Button>
         )}
+        {!inactive && can('printQrStickers') && <QrStickersButton site={site} />}
         {can('manageSites') && (
           <Button variant="ghost" size="sm" onClick={onToggle} aria-label={`${inactive ? t('adm.site.activate') : t('adm.site.deactivate')} — ${site.name}`}>
             {inactive ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Power className="h-3.5 w-3.5" aria-hidden="true" />}

@@ -108,6 +108,8 @@ func (h *Handler) Register(api fiber.Router) {
 	sites.Get("/:id/chain/exports", web(rolesOps...), h.listExports)
 	// Signed monthly proof pack (TAQ-20): a PDF over the same chain, also for client users (D-143).
 	sites.Get("/:id/proof-pack", web(rolesOpsCli...), h.proofPack)
+	// QR sticker sheet (TAQ-160, D-193): issues fresh signed codes, so staff only.
+	sites.Get("/:id/qr-stickers", web(rolesOps...), h.qrStickers)
 	sites.Get("/:id/floorplans", web(rolesWeb...), h.listFloorplans)
 	sites.Post("/:id/floorplans", web(rolesAdmin...), h.uploadFloorplan)
 	sites.Delete("/:id/floorplans/:floorplanId", web(rolesAdmin...), h.deleteFloorplan)

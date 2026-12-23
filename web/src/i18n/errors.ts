@@ -143,6 +143,7 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_date: { en: 'The date is not valid.', id: 'Tanggal tidak valid.' },
   month_in_future: { en: 'That month has not started yet.', id: 'Bulan itu belum dimulai.' },
   invalid_lang: { en: 'The language is not valid.', id: 'Bahasa tidak valid.' },
+  no_active_checkpoints: { en: 'This location has no checkpoint on an active route yet. Add a route first.', id: 'Lokasi ini belum punya titik patroli di rute aktif. Buat rute dulu.' },
   proof_pack_not_kept: { en: 'No proof pack was kept for that month. Make a new one.', id: 'Tidak ada paket bukti yang disimpan untuk bulan itu. Buat yang baru.' },
   verify_busy: { en: 'Another check or export is running. Try again in a minute.', id: 'Pemeriksaan atau ekspor lain sedang berjalan. Coba lagi dalam semenit.' },
   verify_too_large: { en: 'The month holds too many records for one download here. Ask your administrator for the offline export.', id: 'Bulan ini berisi terlalu banyak catatan untuk satu unduhan di sini. Minta ekspor luring kepada administrator.' },

@@ -306,6 +306,7 @@ export const en = {
   'pat.needCheckpoint': 'Add at least one checkpoint.',
   'pat.printQr': 'Print QR codes',
   'pat.qrSheet': 'QR codes — {route}',
+  'pat.qrValidUntil': 'Valid until {date}',
   'pat.routeSaved': 'Route saved.',
   'pat.cpCount': '{n} checkpoints',
   'pat.noSla': 'no SLA',
