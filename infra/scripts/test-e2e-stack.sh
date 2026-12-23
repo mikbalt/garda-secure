@@ -142,6 +142,9 @@ phase_public() {
   curl -fsS --cacert "$CACERT" "$BASE/config.js" | grep -q "$REALM"
   curl -fsS --cacert "$CACERT" "$BASE/auth/realms/$REALM/.well-known/openid-configuration" \
     | jq -e --arg iss "$BASE/auth/realms/$REALM" '.issuer == $iss'
+  # The login page is the mounted GARDA theme, in Indonesian (D-191).
+  curl -fsS --cacert "$CACERT" "$BASE/auth/realms/$REALM/protocol/openid-connect/auth?client_id=securepatrol-web&response_type=code&scope=openid&redirect_uri=$BASE/&code_challenge_method=S256&code_challenge=$(printf '%043d' 0)" \
+    | grep -q 'Masuk ke GARDA'
   # Security headers on the app (INF-N4 / WEB-2)
   h=$(curl -fsS -o /dev/null -D - --cacert "$CACERT" "$BASE/")
   for name in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy; do

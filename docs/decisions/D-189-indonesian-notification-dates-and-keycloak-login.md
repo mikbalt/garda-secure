@@ -4,7 +4,7 @@ date: 2026-12-22
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-191]
 ---
 # D-189 - Notification dates in the site's language; Keycloak login in Indonesian by default
 - **Status.** accepted (2026-12-22, TAQ-147, TAQ-152, TAQ-153, TAQ-154). No migration, no API change.

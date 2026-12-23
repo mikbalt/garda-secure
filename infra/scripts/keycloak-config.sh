@@ -261,8 +261,8 @@ for r in $realms; do
     warn "  client securepatrol-web not found in $r"
   fi
   configure_mfa "$r"
-  kc update "realms/$r" -s internationalizationEnabled=true -s 'supportedLocales=["id","en"]' -s defaultLocale=id >/dev/null
-  info "  login pages: Indonesian (default), English"
+  kc update "realms/$r" -s internationalizationEnabled=true -s 'supportedLocales=["id"]' -s defaultLocale=id -s loginTheme=garda >/dev/null
+  info "  login pages: GARDA theme, Indonesian only"
   info "  OTP enforced for: $MFA_ROLES (via role $MFA_ROLE, flow $FLOW)"
   user_claim "$r" "$cid" sites "Allowed sites" "allowed sites" # F4
   user_claim "$r" "$cid" client_org "Client company" "client company" # TAQ-25

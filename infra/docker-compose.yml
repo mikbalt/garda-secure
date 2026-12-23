@@ -183,6 +183,7 @@ services:
       TZ: UTC
     volumes:
       - ./keycloak/realms:/opt/keycloak/data/import:ro
+      - ./keycloak/themes/garda:/opt/keycloak/themes/garda:ro # login theme (D-191)
     ports:
       - "127.0.0.1:8081:8080" # local dev / SSH tunnel; use https://<host>/auth otherwise
     depends_on:
