@@ -5,7 +5,10 @@ import { Printer, RefreshCw } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { Modal } from '../../components/ui/Modal'
 import { Notice } from '../../components/ui/States'
+import { useSite, useSiteTz } from '../../context/site'
 import { useI18n } from '../../i18n/context'
+import { qrExpiry } from '../../lib/qr'
+import { formatDay, localDateOf, siteZone } from '../../lib/time'
 import type { PatrolRoute } from '../../types'
 
 function QrImage({ value, size, alt }: { value: string; size: number; alt: string }) {
@@ -23,21 +26,26 @@ function QrImage({ value, size, alt }: { value: string; size: number; alt: strin
 }
 
 function Grid({ route, size }: { route: PatrolRoute; size: number }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const tz = siteZone(useSite().sites, route.site_id, useSiteTz())
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-      {route.checkpoints.map((cp) => (
-        <figure key={cp.id} className="flex break-inside-avoid flex-col items-center rounded-xl border border-gray-200 bg-surface p-3 text-center">
-          <QrImage value={cp.qr_code} size={size} alt={`${t('pat.qrCode')}: ${cp.name}`} />
-          <figcaption className="mt-2">
-            <div className="text-sm font-semibold text-gray-900">
-              {cp.order_index + 1}. {cp.name}
-            </div>
-            <div className="break-all font-mono text-[11px] text-gray-700">{cp.qr_code}</div>
-            <div className="text-xs text-gray-600">{route.name}</div>
-          </figcaption>
-        </figure>
-      ))}
+      {route.checkpoints.map((cp) => {
+        const exp = qrExpiry(cp.qr_code)
+        return (
+          <figure key={cp.id} className="flex break-inside-avoid flex-col items-center rounded-xl border border-gray-200 bg-surface p-3 text-center">
+            <QrImage value={cp.qr_code} size={size} alt={`${t('pat.qrCode')}: ${cp.name}`} />
+            <figcaption className="mt-2">
+              <div className="text-sm font-semibold text-gray-900">
+                {cp.order_index + 1}. {cp.name}
+              </div>
+              <div className="break-all font-mono text-[11px] text-gray-700">{cp.qr_code}</div>
+              {exp && <div className="text-xs font-semibold text-gray-900">{t('pat.qrValidUntil', { date: formatDay(localDateOf(exp, tz), lang, false) })}</div>}
+              <div className="text-xs text-gray-600">{route.name}</div>
+            </figcaption>
+          </figure>
+        )
+      })}
     </div>
   )
 }

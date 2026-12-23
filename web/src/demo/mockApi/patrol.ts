@@ -2,6 +2,7 @@
  * Demo API: patrol routes, schedules (D-038), live patrols and sessions.
  */
 import type { PatrolRoute } from '../../types'
+import { pdfBlob } from '../files'
 import { expectations, newId, planPositionError, scheduleError, signedQR } from '../patrolDemo'
 import { iso, uid, type DemoSchedule } from '../world'
 import { HttpError, bad, byId, dateRange, guardName, inRange, notFound, now, on, w, type Body } from './core'
@@ -9,6 +10,13 @@ import { progress, summary } from './domain'
 
 on('GET', '/patrol/routes', ({ query }) => w.routes.filter((r) => r.site_id === query.site_id && (query.active !== 'true' || r.active)))
 on('GET', '/patrol/routes/:id', ({ params }) => byId(w.routes, params.id))
+on('GET', '/sites/:id/qr-stickers', ({ params }) => {
+  const site = byId(w.sites, params.id)
+  const routes = w.routes.filter((r) => r.site_id === site.id && r.active && r.checkpoints.length > 0)
+  if (routes.length === 0) throw new HttpError(404, 'no_active_checkpoints', 'the site has no checkpoint on an active route')
+  const lines = ['Demo data: the real sticker sheet is made by the server (D-193).', '', ...routes.flatMap((r) => [`Rute: ${r.name}`, ...r.checkpoints.map((c) => `  ${c.name}`)])]
+  return Object.assign(pdfBlob(`Stiker QR - ${site.name}`, lines), { __file: `stiker-qr-${site.id.split('-')[0]}.pdf` })
+})
 
 const schedulesOf = (routeId: string) => (w.route_schedules ??= {})[routeId] ?? []
 

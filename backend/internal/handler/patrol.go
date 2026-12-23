@@ -6,8 +6,11 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/securepatrol/backend/internal/export"
+	"github.com/securepatrol/backend/internal/fieldauth"
 	"github.com/securepatrol/backend/internal/middleware"
 	"github.com/securepatrol/backend/internal/model"
+	"github.com/securepatrol/backend/internal/notification"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
 	"github.com/securepatrol/backend/internal/wire"
@@ -129,7 +132,49 @@ func (h *Handler) updateRoute(c *fiber.Ctx) error {
 	return c.JSON(out)
 }
 
-// ── Sessions (web) ───────────────────────────────────────────────────────────
+// GET /sites/:id/qr-stickers — the A4 QR sticker sheet of every checkpoint of
+// the site's active routes, grouped by route, each with the expiry its signed
+// payload carries (TAQ-160, TAQ-150, D-193). 404 no_active_checkpoints when
+// there is nothing to print.
+func (h *Handler) qrStickers(c *fiber.Ctx) error {
+	site, err := h.siteFor(c, c.Params("id"))
+	if err != nil {
+		return err
+	}
+	routes, err := repository.ListRoutes(c.Context(), h.DB, site.ID, true)
+	if err != nil {
+		return err
+	}
+	var groups []export.StickerGroup
+	for i := range routes {
+		service.DecorateQR(&routes[i], h.qr)
+		g := export.StickerGroup{Route: routes[i].Name}
+		for _, cp := range routes[i].Checkpoints {
+			s := export.Sticker{Name: cp.Name, Payload: cp.QRCode}
+			// The printed date is read back from the payload, so it is the one the server verifies.
+			if _, w, _, ok := fieldauth.ParseWindowedQR(cp.QRCode); ok {
+				s.Expiry = "Berlaku sampai " + notification.FormatDate(w.Expires, site)
+			}
+			g.Stickers = append(g.Stickers, s)
+		}
+		if len(g.Stickers) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	if len(groups) == 0 {
+		return service.NotFound("no_active_checkpoints", "the site has no checkpoint on an active route")
+	}
+	pdf, err := export.QRStickers(site.Name, groups, service.Now().In(site.Location()))
+	if err != nil {
+		return err
+	}
+	c.Set(fiber.HeaderContentType, "application/pdf")
+	c.Set(fiber.HeaderContentDisposition, `attachment; filename="stiker-qr-`+site.ID[:8]+`.pdf"`)
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.Send(pdf)
+}
+
+// ── Sessions (web)───────────────────────────────────────────────────────────
 
 // GET /patrol/live?site_id= — progress of every running patrol (FR-PAT-05):
 // per session the checkpoints (with floor plan positions, F3), their

@@ -54,6 +54,8 @@ export const CAPABILITIES = {
   editGuards: ADMIN,
   // patrol
   editRoutes: ADMIN,
+  /** QR sticker sheet of a site's active routes (GET /sites/:id/qr-stickers, D-193). */
+  printQrStickers: OPS,
   // incidents, SOS, defects, visitors
   manageIncidents: OPS,
   viewSos: OPS,

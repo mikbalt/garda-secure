@@ -130,6 +130,7 @@ export const adminId: Record<keyof typeof adminEn, string> = {
   'adm.site.new': 'Tambah lokasi',
   'adm.site.addAnother': 'Tambah lokasi lain',
   'adm.site.edit': 'Ubah',
+  'adm.site.qrStickers': 'Cetak stiker QR',
   'adm.site.inactive': 'Nonaktif',
   'adm.site.deactivate': 'Nonaktifkan',
   'adm.site.deactivateTitle': 'Nonaktifkan lokasi ini?',

@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-23 | TAQ-160 (folds TAQ-150): "Cetak stiker QR" on the site card downloads an A4 PDF of the site's active checkpoints, grouped by route, each sticker with "Berlaku sampai <date>"; the per-route QR sheet shows the expiry too | D-193 | #289 |
 | 2026-12-23 | TAQ-161: Pengaturan has four buckets (Lokasi & Perangkat, Peringatan, Perusahaan, Sistem) with pages as tabs at /settings/<bucket>/<page>; old ?tab= links redirect for one release | D-192 | #288 |
 | 2026-12-23 | TAQ-159: Keycloak login uses the GARDA theme (placeholder wordmark until TAQ-50, "Masuk ke GARDA"), Indonesian only; `en` dropped from client realms | D-191 | #286 |
 | 2026-12-22 | TAQ-144/149: "Gaji kotor", the payroll report, payroll rules and the monthly seal go (migration 029); "Rekap jam kerja" lists hours per shift and exports an Excel CSV | D-190 | #284 |

@@ -128,6 +128,7 @@ export const adminEn = {
   'adm.site.new': 'Add location',
   'adm.site.addAnother': 'Add another location',
   'adm.site.edit': 'Edit',
+  'adm.site.qrStickers': 'Print QR stickers',
   'adm.site.inactive': 'Inactive',
   'adm.site.deactivate': 'Deactivate',
   'adm.site.deactivateTitle': 'Deactivate this location?',

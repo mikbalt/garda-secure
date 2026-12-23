@@ -114,6 +114,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/sites/:id/chain/export", path: "/sites/{site}/chain/export?" + span, has: "{site}"},
 		{route: "GET /api/v1/sites/:id/chain/exports", path: "/sites/{site}/chain/exports", has: "{site}"},
 		{route: "GET /api/v1/sites/:id/proof-pack", path: "/sites/{site}/proof-pack?month=" + month, has: "-"},
+		{route: "GET /api/v1/sites/:id/qr-stickers", path: "/sites/{site}/qr-stickers", has: "-"},
 		{route: "GET /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans"},
 		{route: "GET /api/v1/guards", path: "/guards?site_id={site}"},
 		{route: "GET /api/v1/guards/:id", path: "/guards/{guard}"},
