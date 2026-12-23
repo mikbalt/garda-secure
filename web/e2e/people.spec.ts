@@ -78,7 +78,7 @@ test.describe('people & access (demo) @desktop', () => {
   })
 
   test('tablet account: password shown once with sign-in details', async ({ page, problems }) => {
-    await openAs(page, 'admin', '/settings?tab=devices')
+    await openAs(page, 'admin', '/settings/locations/devices')
     await page.getByRole('button', { name: 'Akun tablet baru' }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Akun tablet baru' })
     await dialog.getByLabel(/Nama tablet/).fill('Pos Gerbang Timur')
@@ -97,7 +97,7 @@ test.describe('people & access (demo) @desktop', () => {
   })
 
   test('tablet health: warning badge opens the details', async ({ page, problems }) => {
-    await openAs(page, 'admin', '/settings?tab=devices')
+    await openAs(page, 'admin', '/settings/locations/devices')
     await page.getByRole('button', { name: /Kesehatan tablet: 3 peringatan — Tablet Lobby Sudirman/ }).click()
     const drawer = page.getByRole('dialog', { name: 'Kesehatan tablet — Tablet Lobby Sudirman' })
     await expect(drawer.getByText('Jam tablet selisih lebih dari 2 menit')).toBeVisible()

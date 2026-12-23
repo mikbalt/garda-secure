@@ -57,7 +57,7 @@ test.describe('layout regressions @desktop', () => {
     // The "manage locations" link at the bottom of the panel is reachable too.
     await trigger.click()
     await panel.getByRole('link', { name: 'Kelola lokasi' }).click({ timeout: 5_000 })
-    await expect(page).toHaveURL(/\/settings\?tab=sites/)
+    await expect(page).toHaveURL(/\/settings\/locations\/sites/)
     expect(problems).toEqual([])
   })
 

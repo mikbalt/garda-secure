@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-192. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-193. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -203,3 +203,4 @@ The next free number is D-192. Numbers never used for a decision: D-139, D-176. 
 | [D-189](D-189-indonesian-notification-dates-and-keycloak-login.md) | Notification dates in the site's language; Keycloak login in Indonesian by default | Accepted | 2026-12-22 | amended by [D-191](D-191-indonesian-only-login.md) |
 | [D-190](D-190-payroll-stops-at-hours-the-payroll-report-becomes-a-timesheet-csv.md) | Payroll stops at hours: the payroll report becomes the "Rekap jam kerja" CSV | Accepted | 2026-12-22 | supersedes [D-133](D-133-payroll-rule-storage-per-client-rows-with-scope-precedence.md), [D-134](D-134-recap-seal-recap-runs-snapshot-payroll-close-chain-kind-taq.md), [D-135](D-135-payroll-overrides-an-admin-correction-re-seals-the-recap.md), [D-136](D-136-payroll-export-vendor-templates-gated-on-the-recap-s-totals.md), [D-137](D-137-payroll-export-templates-bundled-rows-are-read-only-clients.md), [D-147](D-147-payroll-rule-kinds-the-recap-never-applied-are-removed.md) |
 | [D-191](D-191-indonesian-only-login.md) | GARDA login theme, Indonesian only (amends D-189) | Accepted | 2026-12-23 | amends [D-189](D-189-indonesian-notification-dates-and-keycloak-login.md) |
+| [D-192](D-192-settings-ia.md) | Settings has four buckets with pages inside | Accepted | 2026-12-23 |  |

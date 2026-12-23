@@ -182,7 +182,7 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
 
       {!isLoading && !error && all.length === 0 ? (
         <EmptyState icon={History} title={t('adm.log.emptyTitle')} message={ops ? t('plat.opsLogEmpty') : t('adm.log.empty')}>
-          <Link to={ops ? '/settings?tab=ops' : '/settings?tab=rules'} className={buttonClass('secondary', 'md')}>
+          <Link to={ops ? '/settings/system/ops' : '/settings/alerts/rules'} className={buttonClass('secondary', 'md')}>
             {ops ? t('plat.toOpsRules') : t('adm.log.toRules')}
           </Link>
         </EmptyState>

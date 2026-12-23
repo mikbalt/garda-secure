@@ -121,7 +121,7 @@ describe('onboarding wizard', () => {
     mount()
     expect(await heading(/Atur peringatan/)).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByText(/Pengaturan selesai/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Atur peringatan' })).toHaveAttribute('href', '/settings?tab=rules&new=1')
+    expect(screen.getByRole('link', { name: 'Atur peringatan' })).toHaveAttribute('href', '/settings/alerts/rules?new=1')
     fireEvent.click(await heading(/Susun jadwal shift/))
     expect(screen.getByRole('link', { name: 'Buat jadwal' })).toHaveAttribute('href', '/schedules?tab=templates&new=1')
   })

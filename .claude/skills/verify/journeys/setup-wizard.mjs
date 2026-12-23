@@ -19,7 +19,7 @@ export default async function ({ page, expect, openAs, goto, shot, note, settle 
   await shot('wizard after opening /setup')
 
   for (const [step, cta, to] of [
-    ['Atur peringatan', 'Atur peringatan', '/settings?tab=rules&new=1'],
+    ['Atur peringatan', 'Atur peringatan', '/settings/alerts/rules?new=1'],
     ['Susun jadwal shift', 'Buat jadwal', '/schedules?tab=templates&new=1'],
   ]) {
     await page.getByRole('button', { name: new RegExp(step) }).click()

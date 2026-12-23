@@ -2,7 +2,7 @@
 // then sees that brand in the menu, and staff keep seeing GARDA.
 export default async function ({ page, expect, openAs, goto, shot, note, world, quiet }) {
   const menu = page.locator('.keep-light').first()
-  await openAs('admin', '/settings?tab=clients')
+  await openAs('admin', '/settings/company/clients')
   await page.getByRole('button', { name: 'Tambah klien' }).first().click()
   await page.getByRole('dialog').getByLabel(/Nama klien/).fill('PT Maju Bersama')
   await page.getByRole('dialog').getByRole('button', { name: 'Buat' }).click()

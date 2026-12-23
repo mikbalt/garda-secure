@@ -20,19 +20,19 @@ const PAGES: Record<DemoRole, string[]> = {
     '/reports?tab=incidents',
     '/reports/timesheet',
     '/settings',
-    '/settings?tab=rules',
-    '/settings?tab=platform',
+    '/settings/alerts/rules',
+    '/settings/system/platform',
     '/setup/wizard',
     '/flags',
     '/audit',
     '/users',
-    '/settings?tab=devices',
+    '/settings/locations/devices',
     '/notifications',
   ],
   supervisor: ['/', '/overview', '/attendance', '/flags', '/patrol', '/patrol?view=plan', '/incidents', '/incidents?tab=visitors', '/schedules', '/guards', '/reports', '/reports?tab=compliance', '/notifications'],
   hr: ['/', '/attendance', '/schedules', '/guards', '/reports', '/reports?tab=monthly', '/reports/timesheet', '/notifications'],
   'client-readonly': ['/', '/attendance', '/patrol', '/patrol?view=plan', '/incidents', '/reports', '/reports?tab=compliance', '/reports?tab=proofpack', '/notifications'],
-  'platform-admin': ['/settings?tab=channels', '/settings?tab=ops', '/settings?tab=opslog', '/settings?tab=backups', '/settings?tab=system', '/notifications'],
+  'platform-admin': ['/settings/alerts/channels', '/settings/system/ops', '/settings/system/opslog', '/settings/system/backups', '/settings/system/status', '/notifications'],
 }
 
 for (const [role, pages] of Object.entries(PAGES) as [DemoRole, string[]][]) {

@@ -631,8 +631,8 @@ only for their sites; defaults in brackets, users override per event):
 | | `late_clock_in` | admin, supervisor, hr (off) | `/attendance` | normal |
 | | `attendance_review` | admin, supervisor (on) | `/attendance?tab=review` | normal |
 | Operations | `defect_opened` | admin, supervisor (on) | `/incidents?tab=defects` | normal |
-| | `device_pending` | admin (on) | `/settings?tab=devices` | normal |
-| | `device_unhealthy` | admin (on) | `/settings?tab=devices` | high |
+| | `device_pending` | admin (on) | `/settings/locations/devices` | normal |
+| | `device_unhealthy` | admin (on) | `/settings/locations/devices` | high |
 
 `attendance_review` (a clock-in landed in the review queue), `device_pending`
 (a new tablet registered; realm-wide, no site) and `device_unhealthy` (an

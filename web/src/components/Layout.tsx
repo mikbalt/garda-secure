@@ -382,7 +382,7 @@ function SitePicker() {
           ))}
           {can('manageSites') && (
             <Link
-              to="/settings?tab=sites"
+              to="/settings/locations/sites"
               onClick={close}
               className="mt-1 flex items-center gap-2 border-t border-gray-100 px-3.5 pb-1 pt-2.5 text-sm font-medium text-primary-700 hover:text-primary-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
             >

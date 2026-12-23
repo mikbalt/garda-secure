@@ -219,7 +219,7 @@ function Today({ site }: { site: Site }) {
   }
   const pendingDevices = (devices.data ?? []).filter((d) => d.status === 'pending').length
   if (pendingDevices > 0) {
-    actions.push({ id: 'devices', tone: 'blue', icon: Tablet, title: t('today.act.device', { n: pendingDevices }), to: '/settings?tab=devices', cta: t('today.act.approve') })
+    actions.push({ id: 'devices', tone: 'blue', icon: Tablet, title: t('today.act.device', { n: pendingDevices }), to: '/settings/locations/devices', cta: t('today.act.approve') })
   }
 
   const weekly = (s?.weekly_attendance ?? []).map((d) => ({ ...d, label: formatDay(d.date, lang, false).replace(/ \d{4}$/, '') }))
