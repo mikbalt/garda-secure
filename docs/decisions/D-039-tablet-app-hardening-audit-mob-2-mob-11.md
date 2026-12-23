@@ -4,7 +4,7 @@ date: 2026-10-12
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: [D-058]
+amended_by: [D-058, D-195]
 ---
 # D-039 — Tablet app hardening (audit MOB-2..MOB-11)
 - **Date:** 2026-10-12 · **Status:** Accepted

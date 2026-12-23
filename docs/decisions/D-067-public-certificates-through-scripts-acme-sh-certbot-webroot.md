@@ -4,7 +4,7 @@ date: 2026-11-23
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-197]
 ---
 # D-067 — Public certificates through `scripts/acme.sh` (certbot webroot), kept next to the private CA
 

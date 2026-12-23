@@ -10,11 +10,11 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-194. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-198. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
-| [D-001](D-001-shared-tablets-device-token-local-pin-prd-oq-9.md) | Shared tablets: device token + local PIN (PRD OQ-9) | Accepted | 2026-10-07 |  |
+| [D-001](D-001-shared-tablets-device-token-local-pin-prd-oq-9.md) | Shared tablets: device token + local PIN (PRD OQ-9) | Accepted | 2026-10-07 | amended by [D-195](D-195-a-tablet-pairs-by-scanning-a-site-qr.md) |
 | [D-002](D-002-ui-languages-english-bahasa-indonesia-prd-oq-7.md) | UI languages: English + Bahasa Indonesia (PRD OQ-7) | Accepted | 2026-10-07 |  |
 | [D-003](D-003-recurring-shifts-templates-pre-generated-shifts-prd-oq-8.md) | Recurring shifts = templates + pre-generated shifts (PRD OQ-8) | Accepted | 2026-10-07 |  |
 | [D-004](D-004-attendance-model.md) | Attendance model | Accepted | 2026-10-07 |  |
@@ -52,9 +52,9 @@ The next free number is D-194. Numbers never used for a decision: D-139, D-176. 
 | [D-036](D-036-guard-sessions-implements-d-035-both.md) | Guard sessions (implements D-035 "both") | Accepted | 2026-10-12 |  |
 | [D-037](D-037-signed-checkpoint-qr-codes.md) | Signed checkpoint QR codes | Accepted | 2026-10-12 |  |
 | [D-038](D-038-patrol-schedules.md) | Patrol schedules | Accepted | 2026-10-12 |  |
-| [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md) | Tablet app hardening (audit MOB-2..MOB-11) | Accepted | 2026-10-12 | amended by [D-058](D-058-flutter-3-47-toolchain-supersedes-the-flutter-3-24-pins-of.md) |
+| [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md) | Tablet app hardening (audit MOB-2..MOB-11) | Accepted | 2026-10-12 | amended by [D-058](D-058-flutter-3-47-toolchain-supersedes-the-flutter-3-24-pins-of.md), [D-195](D-195-a-tablet-pairs-by-scanning-a-site-qr.md) |
 | [D-040](D-040-web-hardening-conventions-audit-web.md) | Web hardening conventions (audit WEB-*) | Accepted | 2026-10-12 |  |
-| [D-041](D-041-user-and-device-account-management-via-keycloak-admin-rest.md) | User and device-account management via Keycloak Admin REST (F1, NFR-09) | Accepted | 2026-10-12 | amended by [D-052](D-052-keycloak-26-supersedes-the-keycloak-24-parts-of-d-034-and.md) |
+| [D-041](D-041-user-and-device-account-management-via-keycloak-admin-rest.md) | User and device-account management via Keycloak Admin REST (F1, NFR-09) | Accepted | 2026-10-12 | amended by [D-052](D-052-keycloak-26-supersedes-the-keycloak-24-parts-of-d-034-and.md), [D-195](D-195-a-tablet-pairs-by-scanning-a-site-qr.md) |
 | [D-042](D-042-site-scoping-by-token-claim-sites-f4-implements-d-035.md) | Site scoping by token claim `sites` (F4, implements D-035) | Accepted | 2026-10-12 |  |
 | [D-043](D-043-effective-incident-values-f7-amends-d-009.md) | Effective incident values (F7, amends D-009) | Accepted | 2026-10-12 | amends [D-009](D-009-incidents-are-immutable-corrections-are-amendments.md) |
 | [D-044](D-044-route-snapshots-f9.md) | Route snapshots (F9) | Accepted | 2026-10-12 |  |
@@ -80,7 +80,7 @@ The next free number is D-194. Numbers never used for a decision: D-139, D-176. 
 | [D-064](D-064-an-sos-delivery-gives-up-in-one-transaction-with-its-ops.md) | An SOS delivery gives up in one transaction with its ops alert (closes finding F1 of D-063) | Accepted | 2026-11-21 |  |
 | [D-065](D-065-a-tablet-sos-acknowledgement-counts-only-with-a-verified.md) | A tablet SOS acknowledgement counts only with a verified PIN; without one it is noted and the alert stays open | Accepted | 2026-11-22 |  |
 | [D-066](D-066-client-readonly-keeps-receiving-signed-checkpoint-qr-codes.md) | client-readonly keeps receiving signed checkpoint QR codes | Accepted | 2026-11-22 |  |
-| [D-067](D-067-public-certificates-through-scripts-acme-sh-certbot-webroot.md) | Public certificates through `scripts/acme.sh` (certbot webroot), kept next to the private CA | Accepted | 2026-11-23 |  |
+| [D-067](D-067-public-certificates-through-scripts-acme-sh-certbot-webroot.md) | Public certificates through `scripts/acme.sh` (certbot webroot), kept next to the private CA | Accepted | 2026-11-23 | amended by [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) |
 | [D-068](D-068-a-platform-admin-only-user-has-no-sites-the-web-does-not.md) | A platform-admin-only user has no sites: the web does not ask for `/sites` | Accepted | 2026-11-23 |  |
 | [D-069](D-069-per-site-hash-chain-over-attendance-scan-and-incident.md) | Per-site hash chain over attendance, scan and incident records (TAQ-17) | Accepted | 2026-11-26 |  |
 | [D-070](D-070-fraud-signal-dashboard-review-marks-live-in-their-own-table.md) | Fraud-signal dashboard: review marks live in their own table | Accepted | 2026-11-26 |  |
@@ -109,7 +109,7 @@ The next free number is D-194. Numbers never used for a decision: D-139, D-176. 
 | [D-093](D-093-web-app-on-react-19-taq-40.md) | Web app on React 19 (TAQ-40) | Accepted | 2026-12-08 |  |
 | [D-094](D-094-one-access-scope-for-web-callers-every-route-classified-taq.md) | One access scope for web callers; every route classified (TAQ-25, design PR 1) | Accepted | 2026-12-08 |  |
 | [D-095](D-095-web-build-on-vite-8-taq-40.md) | Web build on Vite 8 (TAQ-40) | Accepted | 2026-12-08 |  |
-| [D-096](D-096-one-command-installer-for-ubuntu-taq-35.md) | One-command installer for Ubuntu (TAQ-35) | Accepted | 2026-12-08 |  |
+| [D-096](D-096-one-command-installer-for-ubuntu-taq-35.md) | One-command installer for Ubuntu (TAQ-35) | Accepted | 2026-12-08 | amended by [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) |
 | [D-097](D-097-client-companies-schema-vendor-realm-grouping-of-sites-taq.md) | Client companies: schema, VENDOR_REALM, grouping of sites (TAQ-25, design PR 2) | Accepted | 2026-12-08 | amended by [D-145](D-145-realm-in-the-alert-subject-grafana-operator-only-tenancy.md) |
 | [D-098](D-098-client-companies-access-enforcement-taq-25-design-pr-3.md) | Client companies: access enforcement (TAQ-25, design PR 3) | Accepted | 2026-12-08 |  |
 | [D-099](D-099-operator-status-view-and-restore-drill-taq-37-part-1.md) | Operator status view and restore drill (TAQ-37, part 1) | Accepted | 2026-12-08 |  |
@@ -138,7 +138,7 @@ The next free number is D-194. Numbers never used for a decision: D-139, D-176. 
 | [D-122](D-122-tablet-night-desk-layout-on-lock-pin-home-and-patrol-running.md) | Tablet: Night Desk layout on lock/PIN, home and patrol running | Accepted | 2026-12-10 |  |
 | [D-123](D-123-live-smtp-and-whatsapp-delivery-smoke-in-ci-gated-on-secrets.md) | Live SMTP and WhatsApp delivery smoke in CI, gated on secrets (TAQ-7) | Superseded | 2026-12-11 | superseded by [D-164](D-164-live-alert-smoke-is-a-local-pre-release-script-not-ci-supersedes-d-123.md) |
 | [D-124](D-124-go-toolchain-bumped-to-1-26-12-golang-org-x-net-to-v0-64-0.md) | Go toolchain bumped to 1.26.12, golang.org/x/net to v0.64.0 (stdlib CVE sweep) | Accepted | 2026-12-11 |  |
-| [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md) | Public cert path: private CA only, no public/ACME cert in the shipped product ([TAQ-67](https://linear.app/taqyudin/issue/TAQ-67)) | Accepted | 2026-12-11 |  |
+| [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md) | Public cert path: private CA only, no public/ACME cert in the shipped product ([TAQ-67](https://linear.app/taqyudin/issue/TAQ-67)) | Superseded | 2026-12-11 | superseded by [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) |
 | [D-126](D-126-licence-enforcement-model-trust-based-license-only-taq-68.md) | Licence enforcement model: trust-based, LICENSE only ([TAQ-68](https://linear.app/taqyudin/issue/TAQ-68)) | Accepted | 2026-12-11 |  |
 | [D-127](D-127-support-scope-standard-tier-business-hours-wib-product-bugs.md) | Support scope: Standard tier, business-hours WIB, product bugs only ([TAQ-69](https://linear.app/taqyudin/issue/TAQ-69)) | Accepted | 2026-12-11 |  |
 | [D-128](D-128-nginx-upstreams-are-a-closed-allowlist-ci-grep-enforces-it.md) | nginx upstreams are a closed allowlist; CI grep enforces it structurally ([TAQ-10](https://linear.app/taqyudin/issue/TAQ-10)) | Accepted | 2026-12-11 |  |
@@ -205,3 +205,7 @@ The next free number is D-194. Numbers never used for a decision: D-139, D-176. 
 | [D-191](D-191-indonesian-only-login.md) | GARDA login theme, Indonesian only (amends D-189) | Accepted | 2026-12-23 | amends [D-189](D-189-indonesian-notification-dates-and-keycloak-login.md) |
 | [D-192](D-192-settings-ia.md) | Settings has four buckets with pages inside | Accepted | 2026-12-23 |  |
 | [D-193](D-193-qr-sticker-sheet-is-a-server-side-go-pdf.md) | The QR sticker sheet is a server-side Go PDF (fpdf + boombuler/barcode) | Accepted | 2026-12-23 |  |
+| [D-194](D-194-one-pair-token-for-tablets-and-guard-phones.md) | One pair token for tablets and guard phones: opaque one-shot code, issuer approval, bespoke redeem endpoint | Accepted | 2026-12-23 |  |
+| [D-195](D-195-a-tablet-pairs-by-scanning-a-site-qr.md) | A tablet pairs by scanning a site QR and the issuer's Setujui; tablet accounts with passwords go | Accepted | 2026-12-23 | amends [D-001](D-001-shared-tablets-device-token-local-pin-prd-oq-9.md), [D-039](D-039-tablet-app-hardening-audit-mob-2-mob-11.md), [D-041](D-041-user-and-device-account-management-via-keycloak-admin-rest.md) |
+| [D-196](D-196-a-guard-phone-pairs-as-a-pwa-with-a-guard-qr.md) | A guard's own phone pairs as a PWA with a guard QR; a server-side session cookie, the guard PIN at open, patrol and SOS only | Accepted | 2026-12-23 |  |
+| [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) | The vendor installer: non-interactive, seeds the owner account, requires a public DNS name and Let's Encrypt | Accepted | 2026-12-23 | supersedes [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md); amends [D-067](D-067-public-certificates-through-scripts-acme-sh-certbot-webroot.md), [D-096](D-096-one-command-installer-for-ubuntu-taq-35.md) |
