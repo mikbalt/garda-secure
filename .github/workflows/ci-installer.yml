@@ -260,7 +260,13 @@ jobs:
             test -z "$bad"
           }
           for _ in $(seq 120); do healthy && break; sleep 5; done
-          healthy || { sudo docker compose ps -a; exit 1; }
+          if ! healthy; then
+            echo "::error::the stack did not come back after the Docker daemon restart"
+            sudo docker compose ps -a
+            sudo docker compose logs api --tail=50
+            sudo docker compose logs redis --tail=50
+            exit 1
+          fi
 
       - name: Refusals (exit 2) — IP, DNS mismatch, lost .env over existing data, subnet clash, busy port
         run: |
