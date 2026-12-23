@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-190. Numbers never used for a decision: D-139, D-176, D-179. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-190. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -190,6 +190,7 @@ The next free number is D-190. Numbers never used for a decision: D-139, D-176, 
 | [D-175](D-175-realm-wide-lists-use-each-rows-own-site-time-zone.md) | Realm-wide lists use each row's own site time zone | Accepted | 2026-12-22 |  |
 | [D-177](D-177-api-md-names-the-shift-has-attendance-code.md) | docs/api.md names the shift_has_attendance code | Accepted | 2026-12-22 |  |
 | [D-178](D-178-demo-sites-seed-a-scan-radius.md) | Demo sites seed a scan radius | Accepted | 2026-12-22 |  |
+| [D-179](D-179-tests-build-garda-verify-with-the-host-executable-suffix.md) | Tests build garda-verify with the host's executable suffix | Accepted | 2026-12-22 |  |
 | [D-180](D-180-the-dashboard-backs-off-its-live-poll-while-the-socket-is-up.md) | The dashboard backs off its live patrol poll while the socket is up | Accepted | 2026-12-22 |  |
 | [D-181](D-181-the-demo-mock-mirrors-the-deactivation-cascade.md) | The demo mock mirrors the deactivation cascade | Accepted | 2026-12-22 |  |
 | [D-182](D-182-one-push-refresh-table-alert-before-refresh-isolated-refreshes.md) | One push refresh table; alert before refresh; isolated refreshes | Accepted | 2026-12-22 |  |

@@ -526,10 +526,7 @@ func TestProofPackPrintedCommandRuns(t *testing.T) {
 	signAt(t, s, site.site, nextMonthStart().Add(time.Hour))
 
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "garda-verify")
-	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
-		t.Fatalf("build garda-verify: %v\n%s", err, out)
-	}
+	bin := buildVerifier(t, dir)
 	_, _, pdf := e.raw("GET", packURL(site.site, thisMonth(), "&lang=en"), admin, nil)
 	cmd := exec.Command("pdftotext", "-", "-")
 	cmd.Stdin = bytes.NewReader(pdf)
