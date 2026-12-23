@@ -28,7 +28,7 @@ amended_by: []
     fpdf; it is now a direct dependency. No headless browser.
   - The existing per-route print sheet also shows "Berlaku sampai <date>" under each code (read from the SP2
     payload in the browser), so neither print path hides the expiry.
-  - Web: "Cetak stiker QR" on each active site card in Pengaturan > Lokasi (capability `printQrStickers`, admin
+  - Web: "Cetak stiker QR" on each active site card in Pengaturan > Lokasi & Perangkat > Lokasi (`/settings/locations/sites`, capability `printQrStickers`, admin
     and supervisor). An empty site answers 404 `no_active_checkpoints`, shown as a toast.
 - **Rejected.** Server-side HTML to PDF (needs Chromium on the server). Browser-only rendering with the web's
   `qrcode` package (no PDF library in the web app, and it would bypass a backend authorization test). A client

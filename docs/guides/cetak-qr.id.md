@@ -4,7 +4,7 @@ Satu file PDF berisi stiker QR untuk semua titik patroli di satu lokasi. Gunting
 
 ## Cara mencetak
 
-1. Buka **Pengaturan > Lokasi**.
+1. Buka **Pengaturan > Lokasi & Perangkat > Lokasi**.
 2. Di kartu lokasi yang mau dicetak, klik **Cetak stiker QR**.
 3. File `stiker-qr-....pdf` terunduh. Buka, lalu cetak di kertas **A4** dengan ukuran **100% / ukuran asli**
    (jangan pilih "sesuaikan dengan halaman", supaya QR tidak mengecil).
