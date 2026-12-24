@@ -21,6 +21,7 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-24 | TAQ-162 cleanup: a revoked tablet is no longer re-activated (409 `device_revoked`, "Re-activate" button gone); it pairs again by QR as a new device. Pairing audit rows are named `pair_issue`, `pair_redeem`, `pair_approve`, `pair_reject`, `pair_revoke` | D-202 | #295 |
 | 2026-12-23 | TAQ-163: the guard phone works offline: patrol records and SOS queue in an IndexedDB outbox and replay in order (SOS first) with client ids; the PIN is checked offline against the guard's own bcrypt hash (records flagged `guard_unverified`); a `/jaga/` service worker keeps the shell, routes and roster; install prompt; WASM QR fallback; damaged-QR photo | D-201 | #294 |
 | 2026-12-23 | TAQ-158: a guard QR ("Pasang HP satpam") pairs the guard's own phone as a PWA (`jaga.html`) after Setujui; the phone gets a session cookie, opens with the guard's PIN and may patrol and send SOS only; a new pairing replaces the guard's old phone (migration 032) | D-200 | #293 |
 | 2026-12-23 | TAQ-157: a tablet pairs by scanning a site QR from "Pasang tablet"; the issuer taps Setujui within 5 min and the tablet gets an offline token (migration 030, `POST /pair/redeem`); registration, the pending status, tablet accounts and the bundled private CA are gone (migration 031, D-195) | D-199 | #290 |

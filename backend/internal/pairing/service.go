@@ -36,7 +36,7 @@ var (
 type RedeemResult interface{ isRedeemResult() }
 
 // AwaitingApproval: the device waits for Setujui. FirstScan is true for the
-// scan that bound the token (audited as pair_scanned).
+// scan that bound the token (audited as pair_redeem).
 type AwaitingApproval struct {
 	FirstScan bool
 	Token     Token

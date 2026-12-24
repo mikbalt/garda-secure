@@ -54,6 +54,15 @@ func SetAuditGuard(c *fiber.Ctx, guardID string) {
 	c.Locals(localsAuditGuard, guardID)
 }
 
+// localsAuditAction holds a named action (SetAuditAction).
+const localsAuditAction = "audit.action"
+
+// SetAuditAction names the request's action (e.g. pair_approve) instead of
+// "METHOD route".
+func SetAuditAction(c *fiber.Ctx, action string) {
+	c.Locals(localsAuditAction, action)
+}
+
 // SetAuditBefore records the state of the resource before a change. v is
 // marshalled immediately, so later mutation of v does not matter. The
 // response body becomes the "after" state when the request succeeds.
@@ -91,6 +100,9 @@ func Audit(pool *pgxpool.Pool) fiber.Handler {
 		a.Method = ptr(strings.Clone(c.Method()))
 		a.Route = ptr(strings.Clone(c.Route().Path))
 		a.Action = *a.Method + " " + *a.Route
+		if name, isStr := c.Locals(localsAuditAction).(string); isStr {
+			a.Action = name
+		}
 		a.ResourceType = ptr(resourceType(*a.Route))
 		if p != nil {
 			a.Realm, a.Actor = ptr(strings.Clone(p.Realm)), ptr(strings.Clone(p.Actor()))

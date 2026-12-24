@@ -52,6 +52,7 @@ func (h *Handler) pairOrigin(c *fiber.Ctx) string {
 
 // POST /pair-tokens {scope:"site", site_id} or {scope:"guard", site_id, guard_id}
 func (h *Handler) issuePairToken(c *fiber.Ctx) error {
+	middleware.SetAuditAction(c, "pair_issue")
 	var b struct {
 		Scope   string `json:"scope"`
 		SiteID  string `json:"site_id"`
@@ -121,6 +122,7 @@ func (h *Handler) getPairToken(c *fiber.Ctx) error {
 }
 
 func (h *Handler) approvePairToken(c *fiber.Ctx) error {
+	middleware.SetAuditAction(c, "pair_approve")
 	if err := h.pairing().Approve(c.Context(), issuer(c), c.Params("id")); err != nil {
 		return err
 	}
@@ -128,6 +130,7 @@ func (h *Handler) approvePairToken(c *fiber.Ctx) error {
 }
 
 func (h *Handler) denyPairToken(c *fiber.Ctx) error {
+	middleware.SetAuditAction(c, "pair_reject")
 	if err := h.pairing().Deny(c.Context(), issuer(c), c.Params("id")); err != nil {
 		return err
 	}
@@ -220,7 +223,7 @@ func (h *Handler) redeemPair(c *fiber.Ctx) error {
 	return errors.New("redeem: unknown result")
 }
 
-// auditScan records pair_scanned (the redeem route has no audit middleware).
+// auditScan records pair_redeem (the redeem route has no audit middleware).
 func (h *Handler) auditScan(c *fiber.Ctx, t pairing.Token) {
 	scope := fiber.Map{"scope": "site", "site_id": t.SiteID, "device_label": t.Label}
 	if t.GuardID != nil {
@@ -230,7 +233,7 @@ func (h *Handler) auditScan(c *fiber.Ctx, t pairing.Token) {
 	str := func(s string) *string { return &s }
 	a := model.AuditLog{
 		UserID: t.Realm + "/pair-redeem", Realm: str(t.Realm), Actor: str("pair-redeem"), Roles: []string{},
-		Action: "pair_scanned", Method: str(fiber.MethodPost), Route: str("/api/v1/pair/redeem"),
+		Action: "pair_redeem", Method: str(fiber.MethodPost), Route: str("/api/v1/pair/redeem"),
 		ResourceType: str("pair_tokens"), ResourceID: str(t.ID), After: after,
 		IP: middleware.ClientIP(c), UserAgent: c.Get(fiber.HeaderUserAgent), StatusCode: fiber.StatusAccepted,
 	}
@@ -241,7 +244,7 @@ func (h *Handler) auditScan(c *fiber.Ctx, t pairing.Token) {
 		a.RequestID = &rid
 	}
 	if err := repository.InsertAudit(c.Context(), h.DB, a); err != nil {
-		h.Log.Error().Err(err).Str("pair_token_id", t.ID).Msg("pair_scanned audit write failed")
+		h.Log.Error().Err(err).Str("pair_token_id", t.ID).Msg("pair_redeem audit write failed")
 	}
 }
 
