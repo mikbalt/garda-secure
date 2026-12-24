@@ -323,7 +323,7 @@ func (h *Handler) createSos(c *fiber.Ctx) error {
 	}
 	revoked, _ := phoneGrace(c, b.FiredAt, true) // an SOS is never refused (D-196)
 	guard := middleware.GetGuard(c)
-	src, _ := middleware.FieldSource(c) // the tablet or the guard phone
+	src, _ := middleware.GetFieldActor(c).Source() // the tablet or the guard phone
 	// Retries of a known alert are never throttled; new alerts are limited
 	// per tablet or phone (RATE_LIMIT_SOS_PER_MIN) against flooding.
 	if b.ID == nil || *b.ID == "" || !h.sosExists(c, *b.ID) {

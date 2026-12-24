@@ -130,7 +130,7 @@ func (h *Handler) readerAccess(ctx context.Context, p *middleware.Principal, a *
 // request when it cannot be read: access never defaults to the whole realm.
 func (h *Handler) resolveAccess() fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		if p := middleware.GetPrincipal(c); p != nil && middleware.GetPhone(c) == nil {
+		if p := middleware.GetPrincipal(c); p != nil && !middleware.GetFieldActor(c).IsPhone() {
 			a, err := h.accessOf(c.Context(), p)
 			if err != nil {
 				return err
