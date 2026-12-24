@@ -52,7 +52,7 @@ services:
       - securepatrol
 
   redis:
-    image: redis:8.6.10-alpine
+    image: redis:8.12.2-alpine
     restart: always
     <<: *hardening
     logging: *logging
