@@ -81,7 +81,7 @@ func (h *Handler) phoneAuth(c *fiber.Ctx) error {
 		setPhoneCookie(c, secret)
 	}
 	c.Locals("principal", &middleware.Principal{Subject: "phone:" + s.ID, Realm: s.Realm, Roles: []string{}})
-	middleware.SetPhone(c, ph)
+	middleware.SetFieldActor(c, &middleware.FieldActor{Phone: ph})
 	return c.Next()
 }
 
@@ -107,8 +107,8 @@ func sendPhoneRevoked(c *fiber.Ctx, reason string) error {
 // device_revoked_later; an SOS always passes (always). It returns nil for a
 // tablet or an active phone.
 func phoneGrace(c *fiber.Ctx, at *time.Time, always bool) ([]string, error) {
-	p := middleware.GetPhone(c)
-	if p == nil || p.RevokedAt == nil {
+	p := middleware.GetFieldActor(c).RevokedPhone()
+	if p == nil {
 		return nil, nil
 	}
 	if always || at != nil && at.Before(*p.RevokedAt) {
@@ -121,8 +121,8 @@ func phoneGrace(c *fiber.Ctx, at *time.Time, always bool) ([]string, error) {
 // grace rule accepted names it: the damaged-QR photo goes after its scan
 // (D-196). It returns nil for a tablet or an active phone.
 func (h *Handler) phoneGracePhoto(c *fiber.Ctx, key string) error {
-	p := middleware.GetPhone(c)
-	if p == nil || p.RevokedAt == nil {
+	p := middleware.GetFieldActor(c).RevokedPhone()
+	if p == nil {
 		return nil
 	}
 	named, err := repository.ScanNamesPhoto(c.Context(), h.DB, p.GuardID, key)

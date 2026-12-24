@@ -10,7 +10,7 @@ The front matter of each file is the status of record:
 
 Append-only: to change a decision, add a new file and link both ways (the older file gets `superseded_by` or
 `amended_by`; a superseded one also gets status Superseded). Don't rewrite an older decision's text.
-The next free number is D-203. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
+The next free number is D-204. Numbers never used for a decision: D-139, D-176. After any change run `go run ./cmd/decisions` in backend/.
 
 | ID | Title | Status | Date | Links |
 |---|---|---|---|---|
@@ -211,6 +211,7 @@ The next free number is D-203. Numbers never used for a decision: D-139, D-176. 
 | [D-197](D-197-the-vendor-installer-is-non-interactive-and-gets-lets-encrypt.md) | The vendor installer: non-interactive, seeds the owner account, requires a public DNS name and Let's Encrypt | Accepted | 2026-12-23 | supersedes [D-125](D-125-public-cert-path-private-ca-only-no-public-acme-cert-in-the.md); amends [D-067](D-067-public-certificates-through-scripts-acme-sh-certbot-webroot.md), [D-096](D-096-one-command-installer-for-ubuntu-taq-35.md) |
 | [D-198](D-198-installer-implementation-dns-check-acme-check-owner-account.md) | The vendor installer as built: public DNS check, Let's Encrypt before the stack, owner account, no private CA | Accepted | 2026-12-23 | supersedes [D-129](D-129-leaf-rotation-keeps-a-single-slot-prev-for-one-step.md); amends [D-130](D-130-leaf-rotation-on-box-systemd-timer-daily-tick-4-h.md) |
 | [D-199](D-199-tablet-qr-pairing-implementation.md) | Tablet QR pairing as built: pair-token core, redeem route, web modal, tablet pair screen | Accepted | 2026-12-23 | amended by [D-202](D-202-revoked-tablet-pairs-again-and-named-pair-audit-actions.md) |
-| [D-200](D-200-guard-phone-qr-pairing-implementation.md) | Guard phone QR pairing as built: guard-scoped pair token, phone session cookie, PIN gate, patrol and SOS only | Accepted | 2026-12-23 | amended by [D-201](D-201-guard-phone-offline-first-implementation.md) |
+| [D-200](D-200-guard-phone-qr-pairing-implementation.md) | Guard phone QR pairing as built: guard-scoped pair token, phone session cookie, PIN gate, patrol and SOS only | Accepted | 2026-12-23 | amended by [D-201](D-201-guard-phone-offline-first-implementation.md), [D-203](D-203-one-field-actor-for-tablet-and-phone.md) |
 | [D-201](D-201-guard-phone-offline-first-implementation.md) | Guard phone offline-first as built: outbox, offline PIN, service worker, install prompt, WASM QR, damaged-QR photo | Accepted | 2026-12-23 | amends [D-196](D-196-a-guard-phone-pairs-as-a-pwa-with-a-guard-qr.md), [D-200](D-200-guard-phone-qr-pairing-implementation.md) |
 | [D-202](D-202-revoked-tablet-pairs-again-and-named-pair-audit-actions.md) | A revoked tablet pairs again by QR; pairing steps have named audit actions | Accepted | 2026-12-24 | amends [D-194](D-194-one-pair-token-for-tablets-and-guard-phones.md), [D-199](D-199-tablet-qr-pairing-implementation.md) |
+| [D-203](D-203-one-field-actor-for-tablet-and-phone.md) | One FieldActor for the tablet and the guard phone | Accepted | 2026-12-24 | amends [D-200](D-200-guard-phone-qr-pairing-implementation.md) |

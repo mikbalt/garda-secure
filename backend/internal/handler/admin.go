@@ -559,9 +559,9 @@ func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if p := middleware.GetPhone(c); p != nil {
+	if own := middleware.GetFieldActor(c).OwnGuard(); own != "" {
 		// A phone learns only its own guard's PIN hash (D-196).
-		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != p.GuardID })
+		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != own })
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"site_id": site.ID, "guards": roster, "generated_at": time.Now().UTC()})

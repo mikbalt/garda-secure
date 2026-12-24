@@ -48,12 +48,13 @@ func (h *Handler) createGuardSession(c *fiber.Ctx) error {
 	if len(b.Pin) > maxPinLength {
 		return service.TooLong("pin", maxPinLength)
 	}
-	src, site := middleware.FieldSource(c)
+	a := middleware.GetFieldActor(c)
+	src, site := a.Source()
 	if ok, retry := h.limiter.Allow(c.Context(), "guardpin:"+src, h.Cfg.RateLimitGuardSessions); !ok {
 		return middleware.TooManyRequests(c, retry)
 	}
 	gid, err := uuid.Parse(b.GuardID)
-	if p := middleware.GetPhone(c); err != nil || p != nil && gid.String() != p.GuardID {
+	if own := a.OwnGuard(); err != nil || own != "" && gid.String() != own {
 		return service.Forbidden("guard_not_allowed", "guard is not allowed on this device")
 	}
 	middleware.SetAuditGuard(c, gid.String())

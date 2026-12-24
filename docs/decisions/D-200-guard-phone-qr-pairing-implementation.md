@@ -4,7 +4,7 @@ date: 2026-12-23
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: [D-201]
+amended_by: [D-201, D-203]
 ---
 # D-200 - Guard phone QR pairing as built: guard-scoped pair token, phone session cookie, PIN gate, patrol and SOS only
 - **Status.** Accepted (2026-12-23, TAQ-158). Records how D-194 and D-196 were built for the guard's own phone, on

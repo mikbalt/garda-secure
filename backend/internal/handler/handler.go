@@ -426,8 +426,8 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 	if err != nil {
 		return nil, err
 	}
-	if middleware.GetDevice(c) != nil || middleware.GetPhone(c) != nil {
-		if _, own := middleware.FieldSource(c); own != site.ID {
+	if a := middleware.GetFieldActor(c); a != nil {
+		if _, own := a.Source(); own != site.ID {
 			return nil, service.Forbidden("other_site", "device is not assigned to this site")
 		}
 		return site, nil
@@ -440,7 +440,7 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 
 // deviceSite returns the site of the calling tablet or guard phone.
 func (h *Handler) deviceSite(c *fiber.Ctx) (*model.Site, error) {
-	_, site := middleware.FieldSource(c)
+	_, site := middleware.GetFieldActor(c).Source()
 	if site == "" {
 		return nil, service.Forbidden("device_inactive", "device has no site")
 	}
