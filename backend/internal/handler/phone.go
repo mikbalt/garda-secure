@@ -170,6 +170,7 @@ func (h *Handler) revokeGuardPhone(c *fiber.Ctx) error {
 		return err
 	}
 	middleware.SetAuditBefore(c, p)
+	middleware.SetAuditAction(c, "pair_revoke")
 	if err := pairing.RevokePhone(c.Context(), h.DB, p.ID, "supervisor", service.Now()); err != nil {
 		return err
 	}

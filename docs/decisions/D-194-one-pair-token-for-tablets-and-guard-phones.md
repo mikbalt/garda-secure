@@ -4,7 +4,7 @@ date: 2026-12-23
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-202]
 ---
 # D-194 - One pair token for tablets and guard phones: opaque one-shot code, issuer approval, bespoke redeem endpoint
 - **Status.** Accepted (2026-12-23, TAQ-157 and TAQ-158; owner answers relayed by the CEO the same day). The tablet

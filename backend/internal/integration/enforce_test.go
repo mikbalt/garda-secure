@@ -338,9 +338,12 @@ func TestInactiveClient(t *testing.T) {
 
 	// A deactivated site still takes a tablet and a shift while its client is
 	// active; the client cannot close over them (their SOS would reach it).
-	e.expect(e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "active", "site_id": fs.site}), 200, "tablet back")
+	// A revoked tablet comes back only by pairing again (D-202).
+	e.wantCode(e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "active", "site_id": fs.site}), 409,
+		"device_revoked", "re-activate")
+	back := e.tabletOn(realmV, "back-"+w.run, "Pos back", fs.site)
 	e.wantCode(e.do("PATCH", deactivate, w.admin, "", nil), 409, "client_has_active_devices", "with an active tablet")
-	e.expect(e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "revoked", "site_id": fs.site}), 200, "revoke")
+	e.expect(e.do("PUT", "/api/v1/devices/"+back, w.admin, "", map[string]any{"status": "revoked", "site_id": fs.site}), 200, "revoke")
 	late := e.expect(e.do("POST", "/api/v1/shifts", w.admin, "", map[string]any{"site_id": fs.site, "guard_id": fs.guard,
 		"start_time": rfc(time.Now().Add(24 * time.Hour)), "end_time": rfc(time.Now().Add(32 * time.Hour))}), 201, "late shift").str("id")
 	e.wantCode(e.do("PATCH", deactivate, w.admin, "", nil), 409, "client_has_future_shifts", "with a future shift")
@@ -359,8 +362,9 @@ func TestInactiveClient(t *testing.T) {
 	refused("reactivate a site", e.do("PATCH", "/api/v1/sites/"+w.a1+"/activate", w.admin, "", nil))
 	refused("new site", e.do("POST", "/api/v1/sites", w.admin, "", map[string]any{"name": "n " + w.run, "client_org_id": w.a}))
 	refused("group a site under it", e.setClient(w.admin, w.free, w.a))
-	refused("tablet active", e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "active", "site_id": fs.site}))
-	e.expect(e.do("PUT", "/api/v1/devices/"+device, w.admin, "", map[string]any{"status": "revoked", "site_id": fs.site}), 200, "revoking stays possible")
+	moving := e.tabletOn(realmV, "move-"+w.run, "Pos move", w.free)
+	refused("move a tablet in", e.do("PUT", "/api/v1/devices/"+moving, w.admin, "", map[string]any{"status": "active", "site_id": fs.site}))
+	e.expect(e.do("PUT", "/api/v1/devices/"+back, w.admin, "", map[string]any{"status": "revoked", "site_id": fs.site}), 200, "revoking stays possible")
 	body := map[string]any{"site_id": fs.site, "guard_id": fs.guard, "start_time": future, "end_time": end}
 	refused("new shift", e.do("POST", "/api/v1/shifts", w.admin, "", body))
 	refused("move a shift", e.do("PUT", "/api/v1/shifts/"+shift, w.admin, "", body))

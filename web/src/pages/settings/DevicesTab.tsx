@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, BellOff, BellRing, Clock, MapPin, Pencil, RotateCcw, Tablet } from 'lucide-react'
+import { Ban, BellOff, BellRing, Clock, MapPin, Pencil, Tablet } from 'lucide-react'
 import { devices } from '../../api/resources/devices'
 import { TableSkeleton } from '../../components/LoadingSkeleton'
 import { Badge, Dot } from '../../components/ui/Badge'
@@ -26,19 +26,18 @@ function otherRealm(device: Device, site: { keycloak_realm?: string }): boolean 
   return !!device.keycloak_realm && !!site.keycloak_realm && site.keycloak_realm !== device.keycloak_realm
 }
 
-/** Rename / move an active tablet, or re-activate a revoked one. */
+/** Rename / move an active tablet. A revoked one pairs again by QR (D-202). */
 function DeviceModal({ device, onClose }: { device: Device; onClose: () => void }) {
   const { t, lang } = useI18n()
   const { sites, siteId: currentSite } = useSite()
   const qc = useQueryClient()
   const toast = useToast()
-  const reactivate = device.status !== 'active'
   const [name, setName] = useState(device.name)
   const [siteId, setSiteId] = useState(device.site_id ?? currentSite)
   const save = useMutation({
     mutationFn: () => devices.update(device.id, { name: name.trim() || device.name, site_id: siteId, status: 'active' }),
     onSuccess: () => {
-      toast.success(reactivate ? t('dev.approved') : t('common.saved'))
+      toast.success(t('common.saved'))
       qc.invalidateQueries({ queryKey: devices.key })
       onClose()
     },
@@ -47,14 +46,14 @@ function DeviceModal({ device, onClose }: { device: Device; onClose: () => void 
     <Modal
       open
       onClose={onClose}
-      title={reactivate ? t('adm.dev.reactivateTitle', { name: device.name }) : t('adm.dev.editTitle', { name: device.name })}
+      title={t('adm.dev.editTitle', { name: device.name })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             {t('common.cancel')}
           </Button>
           <Button onClick={() => save.mutate()} loading={save.isPending} disabled={!siteId}>
-            {reactivate ? t('adm.dev.reactivate') : t('common.save')}
+            {t('common.save')}
           </Button>
         </>
       }
@@ -222,10 +221,6 @@ export function DevicesTab() {
                         <p className="text-xs text-gray-500">{d.last_seen_at ? t('adm.dev.lastSeen', { when: relativeTime(d.last_seen_at, lang, now) }) : t('adm.dev.neverSeen')}</p>
                       </div>
                     </div>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(d)} aria-label={`${t('adm.dev.reactivate')} — ${d.name}`}>
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('adm.dev.reactivate')}
-                    </Button>
                   </li>
                 ))}
               </ul>
