@@ -1,0 +1,29 @@
+name: Mutation gate label
+
+# mutation-gate-advisory through 2027-01-05, mutation-gate-required after, with no
+# manual toggle; same date as the Advisory window step in ci-text.yml (D-176).
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    name: Advisory or required
+    # Dependabot PRs get a read-only token.
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        # Adding a label through the REST API creates it when the repo lacks it.
+        run: |
+          if [[ "$(date -u +%F)" > 2027-01-05 ]]; then add=mutation-gate-required old=mutation-gate-advisory
+          else add=mutation-gate-advisory old=mutation-gate-required; fi
+          gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$add" > /dev/null
+          gh api -X DELETE "repos/$REPO/issues/$PR/labels/$old" > /dev/null 2>&1 || true # 404 when absent
