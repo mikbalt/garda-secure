@@ -8,6 +8,7 @@ import { HttpError, bad, byId, now, on, requireRoles, w } from './core'
 on('GET', '/devices', () => w.devices.map((d, i) => ({ ...d, ...demoHealth(d, i), push_enabled: d.status === 'active' && i % 2 === 0 })))
 on('PUT', '/devices/:id', ({ params, body }) => {
   const d = byId(w.devices, params.id)
+  if (body.status === 'active' && d.status === 'revoked') throw new HttpError(409, 'device_revoked', 'a revoked tablet pairs again by QR')
   if (body.status === 'active' && !body.site_id) throw bad('site_required', 'assign a site before activating the device')
   return Object.assign(d, body, { updated_at: iso(now()), approved_at: d.approved_at ?? (body.status === 'active' ? iso(now()) : undefined) })
 })

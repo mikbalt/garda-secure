@@ -107,8 +107,8 @@ func TestPairTabletByQR(t *testing.T) {
 	if w := p.expect(p.redeem(strings.ToLower(code), installA), 202, "scan"); w.str("state") != "awaiting_approval" {
 		t.Fatalf("scan = %s", w.raw)
 	}
-	if n := p.count(`SELECT count(*) FROM audit_log WHERE action = 'pair_scanned' AND resource_id = $1`, id); n != 1 {
-		t.Fatalf("pair_scanned audit rows = %d", n)
+	if n := p.count(`SELECT count(*) FROM audit_log WHERE action = 'pair_redeem' AND resource_id = $1`, id); n != 1 {
+		t.Fatalf("pair_redeem audit rows = %d", n)
 	}
 	st := p.expect(p.do("GET", "/api/v1/pair-tokens/"+id, p.admin, "", nil), 200, "status").obj()
 	if st["state"] != "scanned" || st["device_label"] != "Samsung SM-T220" {
@@ -188,6 +188,65 @@ func TestPairTabletByQR(t *testing.T) {
 		t.Fatal("revoking the tablet left its Keycloak user enabled")
 	}
 	p.expect(p.do("GET", "/api/v1/device/roster", tablet, "", nil), 403, "revoked tablet")
+}
+
+// pair issues a site QR, scans it from install, approves it and collects the
+// tablet's credential; it returns the token and the device.
+func (p *pairEnv) pair(install string) (token, device string) {
+	p.t.Helper()
+	token, code := p.issue()
+	p.expect(p.redeem(code, install), 202, "scan")
+	p.expect(p.do("POST", "/api/v1/pair-tokens/"+token+"/approve", p.admin, "", nil), 200, "Setujui")
+	return token, p.expect(p.redeem(code, install), 200, "collect").str("device_id")
+}
+
+// RevokedStaysRevoked (D-202): a revoked tablet is never re-activated; the
+// same tablet pairs again by QR and comes back as a new device.
+func TestRevokedTabletPairsAgainByQR(t *testing.T) {
+	p := newPairEnv(t)
+	_, old := p.pair(installA)
+	p.expect(p.do("PUT", "/api/v1/devices/"+old, p.admin, "", map[string]any{"status": "revoked", "site_id": p.site}), 200, "Cabut")
+	p.wantCode(p.do("PUT", "/api/v1/devices/"+old, p.admin, "", map[string]any{"status": "active", "site_id": p.site}), 409,
+		"device_revoked", "re-activate")
+	if p.count(`SELECT count(*) FROM devices WHERE id = $1 AND status = 'revoked'`, old) != 1 {
+		t.Fatal("the revoked tablet came back")
+	}
+
+	token, device := p.pair(installA)
+	u := p.kc.ByAttribute(realm4, "pair_token_id", token)
+	if device == old || u == nil || !u.Enabled ||
+		p.count(`SELECT count(*) FROM devices WHERE id = $1 AND site_id = $2 AND status = 'active'`, device, p.site) != 1 {
+		t.Fatalf("re-pair: device %s (old %s), keycloak user %+v", device, old, u)
+	}
+	tablet := p.token(realm4, u.ID, "securepatrol-tablet", "device")
+	p.expect(p.do("GET", "/api/v1/device/roster", tablet, "", nil), 200, "re-paired tablet")
+}
+
+// D-202: every pairing step has its own audit action.
+func TestPairAuditActions(t *testing.T) {
+	p := newPairEnv(t)
+	action := func(name, resource string) {
+		t.Helper()
+		if n := p.count(`SELECT count(*) FROM audit_log WHERE action = $1 AND resource_id = $2`, name, resource); n != 1 {
+			t.Errorf("%s audit rows for %s = %d", name, resource, n)
+		}
+	}
+	token, device := p.pair(installA)
+	action("pair_issue", token)
+	action("pair_redeem", token)
+	action("pair_approve", token)
+
+	denied, code := p.issue()
+	p.expect(p.redeem(code, installB), 202, "scan")
+	p.expect(p.do("POST", "/api/v1/pair-tokens/"+denied+"/deny", p.admin, "", nil), 200, "Tolak")
+	action("pair_reject", denied)
+
+	p.expect(p.do("PUT", "/api/v1/devices/"+device, p.admin, "", map[string]any{"name": "Pos 1", "site_id": p.site, "status": "active"}), 200, "rename")
+	if n := p.count(`SELECT count(*) FROM audit_log WHERE action = 'pair_revoke' AND resource_id = $1`, device); n != 0 {
+		t.Fatalf("a rename is audited as pair_revoke (%d rows)", n)
+	}
+	p.expect(p.do("PUT", "/api/v1/devices/"+device, p.admin, "", map[string]any{"status": "revoked", "site_id": p.site}), 200, "Cabut")
+	action("pair_revoke", device)
 }
 
 // NeverScannedLate, NeverApprovedLate, DeadStaysDead and TokenNeverReopens.

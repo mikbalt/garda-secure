@@ -389,7 +389,6 @@ export const id: Dict = {
   'dev.revoke': 'Cabut',
   'dev.reassign': 'Ganti lokasi',
   'dev.confirmRevoke': 'Cabut tablet ini? Tablet tidak dapat mengirim data sampai disetujui lagi.',
-  'dev.approved': 'Tablet disetujui.',
   'dev.revoked': 'Tablet dicabut.',
   'dev.empty': 'Belum ada tablet yang terdaftar.',
   'rule.event': 'Peristiwa',

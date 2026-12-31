@@ -403,7 +403,6 @@ export const en = {
   'dev.revoke': 'Revoke',
   'dev.reassign': 'Change site',
   'dev.confirmRevoke': 'Revoke this tablet? It can no longer sync until approved again.',
-  'dev.approved': 'Tablet approved.',
   'dev.revoked': 'Tablet revoked.',
   'dev.empty': 'No tablets registered yet.',
   'rule.event': 'Event',

@@ -4,7 +4,7 @@ date: 2026-12-23
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: []
+amended_by: [D-202]
 ---
 # D-199 - Tablet QR pairing as built: pair-token core, redeem route, web modal, tablet pair screen
 - **Status.** Accepted (2026-12-23, TAQ-157). Records how D-194 and D-195 were built for the tablet; nothing for

@@ -468,10 +468,13 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 	if err := service.CheckLengths(service.S("name", b.Name, service.MaxShortText)); err != nil {
 		return err
 	}
-	switch b.Status {
-	case "active", "revoked": // a tablet is active from its pairing (D-195)
-	default:
+	switch {
+	case b.Status != "active" && b.Status != "revoked": // a tablet is active from its pairing (D-195)
 		return service.BadRequest("invalid_status", "status must be active or revoked")
+	case b.Status == "active" && d.Status == "revoked": // it pairs again by QR (D-202)
+		return service.Conflict("device_revoked", "a revoked tablet cannot be re-activated; pair it again by QR")
+	case b.Status == "revoked" && d.Status != "revoked":
+		middleware.SetAuditAction(c, "pair_revoke")
 	}
 	b.SiteID = nilIfEmpty(b.SiteID)
 	if b.SiteID != nil {
@@ -556,9 +559,9 @@ func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if p := middleware.GetPhone(c); p != nil {
+	if own := middleware.GetFieldActor(c).OwnGuard(); own != "" {
 		// A phone learns only its own guard's PIN hash (D-196).
-		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != p.GuardID })
+		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != own })
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"site_id": site.ID, "guards": roster, "generated_at": time.Now().UTC()})

@@ -71,7 +71,7 @@ func (h *Handler) uploadMedia(c *fiber.Ctx) error {
 		return service.BadRequest("invalid_kind", "kind must be one of %s", strings.Join(service.MediaKinds, ", "))
 	}
 	// A guard's phone takes the damaged-QR photo only (D-196).
-	if middleware.GetPhone(c) != nil && kind != "checkpoint" {
+	if middleware.GetFieldActor(c).IsPhone() && kind != "checkpoint" {
 		return (&middleware.Denial{Status: fiber.StatusForbidden, Msg: "not available on a guard phone", Code: "phone_not_allowed"}).Send(c)
 	}
 	// A guard removed from this site only completes a queued clock-in.

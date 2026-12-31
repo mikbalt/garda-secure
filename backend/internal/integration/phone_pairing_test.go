@@ -319,6 +319,9 @@ func TestSupervisorRevokesPhone(t *testing.T) {
 
 	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, sup, "", nil), 204, "Lepas HP")
 	p.expect(p.do("DELETE", "/api/v1/guard-phones/"+id, sup, "", nil), 204, "revoking again is a no-op")
+	if n := p.count(`SELECT count(*) FROM audit_log WHERE action = 'pair_revoke' AND resource_id = $1`, id); n != 2 {
+		t.Fatalf("pair_revoke audit rows = %d", n) // D-202
+	}
 	r := p.phone("GET", "/api/v1/device/routes", cookie, "", nil)
 	if r.status != 401 || r.str("code") != "phone_revoked" || r.str("reason") != "supervisor" {
 		t.Fatalf("revoked phone: %d %s", r.status, r.raw)
