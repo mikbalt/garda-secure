@@ -86,3 +86,30 @@ jobs:
             git add doc-refs-fixture.md
             if python3 infra/scripts/check-doc-refs.py; then echo "guard accepted fixture $n" >&2; exit 1; fi
           done
+
+  # Here, not in ci-backend.yml: it has to see every PR (D-176, docs/mutation-gate.md).
+  mutation-gate:
+    name: Mutation gate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the merge commit's parents, so the script can read the PR head
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      # Advisory through 2027-01-05, required after; same date as mutation-gate-label.yml.
+      - name: Advisory window
+        id: window
+        run: |
+          if [[ "$(date -u +%F)" > 2027-01-05 ]]; then echo advisory=false; else echo advisory=true; fi >> "$GITHUB_OUTPUT"
+      - name: Mutation gate
+        continue-on-error: ${{ steps.window.outputs.advisory == 'true' }}
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: bash .github/scripts/mutation-gate.sh
