@@ -116,6 +116,25 @@ func (h *Handler) reportMonthlyRecap(c *fiber.Ctx) error {
 	return h.sendExport(c, format, "monthly-recap-"+month, t)
 }
 
+// GET /reports/attendance/timesheet?site_id=&from=&to= (D-190): every shift
+// starting in the period with its clock-in, clock-out and hours. The web app
+// turns it into the "Rekap jam kerja" CSV, in the site's time zone.
+func (h *Handler) reportTimesheet(c *fiber.Ctx) error {
+	site, err := h.siteFor(c, c.Query("site_id"))
+	if err != nil {
+		return err
+	}
+	from, to, err := service.DateRange(c.Query("from"), c.Query("to"), site.Location(), 62)
+	if err != nil {
+		return err
+	}
+	rows, err := repository.DailyAttendance(c.Context(), h.DB, site.ID, from, to)
+	if err != nil {
+		return err
+	}
+	return c.JSON(fiber.Map{"site_id": site.ID, "timezone": site.Location().String(), "rows": rows})
+}
+
 // hidesEmployeeIDs: employee ID numbers are for staff only, so every client
 // user is served without them (TAQ-25, owner choice B).
 func hidesEmployeeIDs(c *fiber.Ctx) bool {

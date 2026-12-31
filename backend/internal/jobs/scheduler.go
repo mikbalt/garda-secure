@@ -105,6 +105,7 @@ func (s *Scheduler) jobs() []job {
 		{"retention", time.Hour, 50 * time.Minute, s.Retention},
 		{"sos_escalation", 30 * time.Second, 2 * time.Minute, s.EscalateSOS},
 		{"device_health", 5 * time.Minute, 4 * time.Minute, s.CheckDeviceHealth},
+		{"orphan_device_users", 7 * 24 * time.Hour, 10 * time.Minute, s.DeleteOrphanDeviceUsers},
 	}
 }
 
@@ -328,7 +329,7 @@ func (s *Scheduler) flagAbsentSite(ctx context.Context, site *model.Site) error 
 				Type: notification.EventAbsent, Site: site, DedupeKey: "absent:" + f.RecordID, RefID: f.RecordID,
 				Params: map[string]string{
 					"guard": f.GuardName,
-					"shift": f.StartTime.In(site.Location()).Format("02 Jan 15:04"),
+					"shift": notification.FormatDateTime(f.StartTime, site),
 				},
 			})
 			if err != nil {

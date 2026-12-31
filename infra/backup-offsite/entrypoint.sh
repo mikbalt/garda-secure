@@ -25,7 +25,7 @@ case "${1:-cron}" in
     echo "backup-offsite: schedule '$schedule' (TZ=${TZ:-UTC}), repository ${RESTIC_REPOSITORY:-unset}"
     exec crond -f -l 6 -c /etc/crontabs
     ;;
-  run) exec /usr/local/bin/offsite.sh backup ;;
+  run) export OFFSITE_INIT=1; exec /usr/local/bin/offsite.sh backup ;;   # by hand: may create the repository (D-168)
   check) exec /usr/local/bin/offsite.sh check "${2:-}" ;;
   snapshots) exec restic snapshots ;;
   restore)

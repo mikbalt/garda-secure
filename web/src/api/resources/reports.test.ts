@@ -1,32 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
 import { testResource } from '../../test/resourceCases'
-import type { PayrollLine } from '../../types'
 
 vi.mock('../../keycloak', () => ({ login: vi.fn(), freshToken: async () => 'token' }))
 
 const { default: apiClient } = await import('../client')
-const { exportAudit, payrollReport, reportPaths, reports, scorecard, shareFile } = await import('./reports')
+const { exportAudit, reportPaths, reports, scorecard, shareFile, timesheet } = await import('./reports')
 
 const incidentParams = { site_id: 's1', from: '2026-12-01', to: '2026-12-07', type: 'theft', severity: '', status: 'open' }
-const line: PayrollLine = { guard_id: 'g1', site_id: 's1', base_hours: 8, overtime_hours: 1, night_hours: 0, holiday_hours: 0, allowance_rupiah: 0, gross_rupiah: 100 }
 const targets = { patrol_completion_pct: 95, schedule_compliance_pct: null, attendance_pct: 90, on_time_pct: null, sos_response_minutes: 5 }
 
 describe('reports keys', () => {
   it.each([
     [['report-scorecard'], scorecard.key],
-    [['report-payroll'], payrollReport.key],
-    [['report-payroll', 's1'], payrollReport.site('s1')],
+    [['report-timesheet'], timesheet.key],
     [['export-audit'], exportAudit.key],
     [['share-file'], shareFile.key],
     [['share-file', '/x', { month: '2026-10' }, 'recap.csv'], shareFile.of(['/x', { month: '2026-10' }, 'recap.csv'])],
   ])('%j', (want, key) => expect(key).toStrictEqual(want))
-
-  it('payroll export file: one request for download and share', () =>
-    expect(payrollReport.exportFile('s1', '2026-11', { id: 't1', format: 'xlsx' })).toStrictEqual([
-      '/reports/payroll/export',
-      { site_id: 's1', period: '2026-11', template_id: 't1' },
-      'payroll-2026-11.xlsx',
-    ]))
 
   it('download paths', () =>
     expect(reportPaths).toStrictEqual({
@@ -108,19 +98,12 @@ describe('reports requests', () => {
       body: targets,
     },
     {
-      name: 'payrollReport.month',
-      query: () => payrollReport.month('s1', '2026-11'),
-      key: ['report-payroll', 's1', '2026-11'],
+      name: 'timesheet.range',
+      query: () => timesheet.range('s1', '2026-11-01', '2026-11-30'),
+      key: ['report-timesheet', 's1', '2026-11-01', '2026-11-30'],
       method: 'GET',
-      url: '/reports/payroll/monthly',
-      params: { site_id: 's1', period: '2026-11' },
-    },
-    {
-      name: 'payrollReport.override',
-      call: () => payrollReport.override({ recap_run_id: 'run-1', reason: 'typo', after_lines: [line] }),
-      method: 'POST',
-      url: '/reports/payroll/override',
-      body: { recap_run_id: 'run-1', reason: 'typo', after_lines: [line] },
+      url: '/reports/attendance/timesheet',
+      params: { site_id: 's1', from: '2026-11-01', to: '2026-11-30' },
     },
     {
       name: 'exportAudit.page',

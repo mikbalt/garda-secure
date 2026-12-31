@@ -9,6 +9,7 @@ Staff and clients read reports for a site and download them: patrol-schedule com
 - `reports-export-xlsx` downloads the open report as an Excel file.
 - `reports-monthly` shows the monthly recap in guard-days with a site total.
 - `reports-incidents` summarises incidents.
+- `reports-timesheet` ("Rekap jam kerja", `/reports/timesheet`, staff only) lists every shift of a period with its hours and downloads the Excel CSV (D-190). Journey: `journeys/timesheet-export.mjs`.
 
 ## How to get to it (user POV)
 

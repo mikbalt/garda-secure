@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
-import '../api/tls.dart';
 import '../database/local_db.dart';
 import '../../shared/models/wire.g.dart';
 import 'clock.dart';
@@ -18,6 +17,9 @@ class AppInfo {
   static String version = 'unknown';
   static String build = '';
 
+  /// Manufacturer and model, e.g. "Samsung SM-T220" (pairing label, D-195).
+  static String model = 'Tablet';
+
   static const _channel = MethodChannel('securepatrol/app');
 
   static Future<void> load() async {
@@ -25,6 +27,7 @@ class AppInfo {
       final m = await _channel.invokeMapMethod<String, Object?>('version');
       version = (m?['name'] as String?) ?? version;
       build = (m?['code'] as String?) ?? build;
+      model = (m?['model'] as String?) ?? model;
     } catch (_) {
       // iOS / tests: no channel.
     }
@@ -135,7 +138,6 @@ class HealthBeacon {
       lastSync: s.lastSync,
       rosterSyncedAt: s.rosterSyncedAt,
       clockOffsetMs: AppClock.offset.inMilliseconds,
-      privateCa: TrustStore.hasPrivateCa,
       // The total only: guard ids stay on the device.
       pinFailures: s.pinFailures.isEmpty ? null : s.pinFailures.values.fold<int>(0, (a, b) => a + b),
       dbKeyReset: s.dbKeyReset ? true : null,

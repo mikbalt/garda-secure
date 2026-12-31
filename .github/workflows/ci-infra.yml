@@ -53,37 +53,17 @@ jobs:
         run: sh scripts/test-restore-drill.sh
       - name: client rollback check tests (stubbed docker)
         run: sh scripts/test-client-rollback-check.sh
-      - name: certs-renew-if-due tests (TAQ-10 PR 3, D-130)
-        run: sh scripts/test-certs-renew-if-due.sh
-      - name: make env / certs / preflight
+      - name: make env / dev-certs / preflight
         run: |
           make env SERVER_HOST="$CI_HOST"
-          make certs
+          make dev-certs
           openssl x509 -in nginx/certs/cert.pem -noout -checkhost "$CI_HOST" | grep -q 'does match'
           openssl verify -CAfile nginx/certs/ca.pem nginx/certs/cert.pem
           make preflight
-      - name: previous-leaf rollback slot (TAQ-10 PR 2, D-129)
-        # Rotate once, confirm the rotated-out leaf landed in prev/, roll back,
-        # confirm the live leaf is the first one again. Proves certs.sh keeps a
-        # single-slot backup and certs-restore-previous swaps it in.
+      - name: dev-certs refuses a name Let's Encrypt could issue for (D-197)
         run: |
-          first=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
-          make certs-renew
-          second=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
-          [ "$first" != "$second" ] || { echo "serial did not change after certs-renew" >&2; exit 1; }
-          [ -f nginx/certs/prev/cert.pem.prev ] && [ -f nginx/certs/prev/key.pem.prev ] \
-            || { echo "nginx/certs/prev/ is missing files after renew" >&2; exit 1; }
-          prev=$(openssl x509 -in nginx/certs/prev/cert.pem.prev -noout -serial)
-          [ "$prev" = "$first" ] || { echo "prev/cert.pem.prev holds $prev, expected the first leaf $first" >&2; exit 1; }
-          mode=$(stat -c %a nginx/certs/prev)
-          [ "$mode" = 700 ] || { echo "nginx/certs/prev is mode $mode, expected 700" >&2; exit 1; }
-          kmode=$(stat -c %a nginx/certs/prev/key.pem.prev)
-          [ "$kmode" = 600 ] || { echo "prev/key.pem.prev is mode $kmode, expected 600" >&2; exit 1; }
-          sh scripts/certs-restore-previous.sh
-          restored=$(openssl x509 -in nginx/certs/cert.pem -noout -serial)
-          [ "$restored" = "$first" ] || { echo "after rollback cert.pem is $restored, expected $first" >&2; exit 1; }
-          [ ! -e nginx/certs/prev/cert.pem.prev ] || { echo "prev/ slot not consumed after rollback" >&2; exit 1; }
-          openssl verify -CAfile nginx/certs/ca.pem nginx/certs/cert.pem
+          if sh scripts/dev-certs.sh patrol.example.co.id > dev-certs.out 2>&1; then cat dev-certs.out; exit 1; fi
+          grep -q 'install.sh' dev-certs.out
       - name: preflight checks VENDOR_REALM like the API does
         run: |
           expect_fail() {
@@ -194,6 +174,7 @@ jobs:
               and ([.scopeMappings[] | select(.client == "securepatrol-tablet") | .roles[]] == ["device"])
               and ([.scopeMappings[] | select(.client == "securepatrol-web") | .roles[]] | sort
                    == (["platform-admin", "admin", "supervisor", "hr", "client-readonly"] | sort))
+              and .internationalizationEnabled and .defaultLocale == "id" and .supportedLocales == ["id"] and .loginTheme == "garda"
             ' "$f" >/dev/null
           done
       - name: Keycloak image is a pinned 26.x
@@ -239,6 +220,7 @@ jobs:
           # (admin allow-list + photos location) before `nginx -t`.
           docker run --rm \
             -e ADMIN_ALLOW_CIDRS="10.0.0.0/8 192.168.0.0/16 127.0.0.1/32" \
+            -e SP_DOCKER_SUBNET=172.28.0.0/24 \
             -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
             -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
             -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
@@ -247,11 +229,29 @@ jobs:
             -v /tmp/certs:/etc/nginx/certs:ro \
             nginx:1.30-alpine nginx -t
           # An invalid allow-list entry must stop the container.
-          if docker run --rm -e ADMIN_ALLOW_CIDRS="10.0.0.0/8; deny none" \
+          if docker run --rm -e ADMIN_ALLOW_CIDRS="10.0.0.0/8; deny none" -e SP_DOCKER_SUBNET=172.28.0.0/24 \
                -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
                nginx:1.30-alpine nginx -t; then
             echo "invalid ADMIN_ALLOW_CIDRS was accepted" >&2; exit 1
           fi
+          # TAQ-124: the stack's own subnet is denied on line 1, before an operator allow that overlaps it.
+          conf=$(docker run --rm --entrypoint sh \
+            -e ADMIN_ALLOW_CIDRS="172.16.0.0/12 127.0.0.1/32" -e SP_DOCKER_SUBNET=172.28.0.0/24 \
+            -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+            nginx:1.30-alpine -c 'sh /docker-entrypoint.d/40-securepatrol.sh >/dev/null && cat /etc/nginx/generated/admin-allow.conf')
+          printf '%s\n' "$conf"
+          if [ "$(printf '%s\n' "$conf" | head -n 1)" != "deny 172.28.0.0/24;" ]; then
+            echo "line 1 of admin-allow.conf is not 'deny 172.28.0.0/24;'" >&2; exit 1
+          fi
+          printf '%s\n' "$conf" | grep -qx 'allow 172.16.0.0/12;'
+          # An empty or invalid SP_DOCKER_SUBNET must stop the container.
+          for subnet in "" "172.28.0.0/24; allow all"; do
+            if docker run --rm -e ADMIN_ALLOW_CIDRS="127.0.0.1/32" -e SP_DOCKER_SUBNET="$subnet" \
+                 -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+                 nginx:1.30-alpine nginx -t; then
+              echo "SP_DOCKER_SUBNET='$subnet' was accepted" >&2; exit 1
+            fi
+          done
           docker run --rm \
             -v "$PWD/../web/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
             -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/snippets/web-security-headers.conf:ro" \
@@ -259,6 +259,49 @@ jobs:
           docker run --rm \
             -v "$PWD/nginx/nginx-infra-only.conf:/etc/nginx/nginx.conf:ro" \
             nginx:1.30-alpine nginx -t
+
+  nginx-admin-deny-live:
+    name: Nginx denies the stack subnet on admin paths (live)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: a peer on the stack network gets 403 even when ADMIN_ALLOW_CIDRS overlaps it (TAQ-124)
+        # The client is a peer container on the bridge, so its source is its own 172.28.0.x
+        # address (same /24 as the gateway 172.28.0.1): this does not depend on userland-proxy.
+        run: |
+          mkdir -p /tmp/certs
+          openssl req -x509 -nodes -days 1 -newkey rsa:2048 -subj "/CN=ci" \
+            -keyout /tmp/certs/key.pem -out /tmp/certs/cert.pem
+          docker network create --subnet 172.28.0.0/24 sp
+          docker run -d --name nginx --network sp \
+            -e ADMIN_ALLOW_CIDRS="10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1/32" \
+            -e SP_DOCKER_SUBNET=172.28.0.0/24 \
+            -e MINIO_BUCKET_PHOTOS=securepatrol-photos \
+            -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/../web/nginx-security-headers.conf:/etc/nginx/web-security-headers.conf:ro" \
+            -v "$PWD/nginx/docker-entrypoint.d/40-securepatrol.sh:/docker-entrypoint.d/40-securepatrol.sh:ro" \
+            -v /tmp/certs:/etc/nginx/certs:ro \
+            nginx:1.30-alpine
+          for _ in $(seq 30); do
+            docker exec nginx curl -fs -o /dev/null http://127.0.0.1/nginx-health && break
+            sleep 1
+          done
+          docker logs nginx
+          fail=0
+          for path in /auth/admin/ /auth/realms/master/; do
+            # Control: localhost inside the nginx container is allowed.
+            code=$(docker exec nginx curl -sk -o /dev/null -w '%{http_code}' "https://127.0.0.1$path")
+            echo "127.0.0.1 $path -> $code"
+            [ "$code" != 403 ] || { echo "control request from 127.0.0.1 was denied" >&2; fail=1; }
+            code=$(docker run --rm --network sp --entrypoint curl nginx:1.30-alpine \
+              -sk -o /dev/null -w '%{http_code}' "https://nginx$path")
+            echo "peer 172.28.0.x $path -> $code"
+            [ "$code" = 403 ] || { echo "peer on the stack subnet got $code, want 403" >&2; fail=1; }
+          done
+          exit "$fail"
 
   validate-monitoring:
     name: Validate Prometheus / Alertmanager / Blackbox / Grafana

@@ -12,10 +12,6 @@ function apiError(status: number, data: unknown, headers: Record<string, string>
 const DOCUMENTED = [
   'targets_need_all_sites',
   'target_out_of_range',
-  'export_totals_mismatch',
-  'bundled_template_readonly',
-  'template_columns_invalid',
-  'template_in_use',
   'id_conflict',
   'range_required',
   'range_too_long',
@@ -46,7 +42,6 @@ const DOCUMENTED = [
   'not_clocked_in',
   'clock_out_window_closed',
   'device_unregistered',
-  'device_pending',
   'device_revoked',
   'guard_unknown',
   'guard_not_allowed',
@@ -70,7 +65,15 @@ const DOCUMENTED = [
   'roles_required',
   'invalid_site',
   'password_policy',
-  'invalid_name',
+  // pair a tablet by QR (D-194, D-195)
+  'invalid_scope',
+  'pair_code_invalid',
+  'pair_code_expired',
+  'pair_code_used',
+  'pair_denied',
+  'pair_approval_expired',
+  'pair_not_scanned',
+  'pair_decided',
 ]
 
 describe('error code catalogue', () => {

@@ -4,11 +4,13 @@ Flutter 3.50 app for the **shared post tablet** at a site (`docs/decisions/` D-0
 
 ## How it works
 
-1. **Server setup** (first launch): server address + organisation code (Keycloak realm).
-   Build-time defaults: `--dart-define=SP_SERVER=https://patrol.example.co.id --dart-define=SP_REALM=securepatrol-client1`.
-2. **Device sign-in**: the tablet's Keycloak account (realm role `device`, client
-   `securepatrol-tablet`, password grant + offline token). It registers itself and
-   waits until an admin approves it on the web (*Settings → Tablets*).
+1. **Pairing** (first launch, D-195): *Pindai QR pemasangan* scans the site QR the
+   owner shows on the web (*Pasangkan tablet baru*), or *Ketik kode* takes the address
+   under it. The tablet waits on *Menunggu persetujuan di layar pemilik* until the owner
+   taps *Setujui*, then gets an offline token for its own Keycloak user (realm role
+   `device`) and is active at once. The server is the origin of the scanned URL.
+2. **No passwords on the tablet**: there is no tablet account to type in; reinstalling
+   means pairing again.
 3. **Lock screen**: guards pick their name and enter their PIN. It is checked locally
    against the bcrypt hash synced from `/device/roster` (works offline) and, when
    online, by the server (`POST /device/guard-sessions`, D-035) — the server decides
@@ -29,7 +31,7 @@ Flutter 3.50 app for the **shared post tablet** at a site (`docs/decisions/` D-0
    `Retry-After`; replays answered "already done" → success; `media_exists` →
    uploaded; device-level 403 → whole queue paused; `guard_token_invalid` → resent
    without the token; anything else → parked and shown (translated) as
-   "needs attention". Removing an item needs a supervisor PIN or the device password.
+   "needs attention". Removing an item needs a supervisor PIN.
 6. **Signed checkpoint QR**: `SP1:<checkpoint uuid>:<sig>` is matched to the route
    locally and the raw text sent as `qr_payload` (the server verifies); legacy codes
    match exactly.
@@ -68,7 +70,7 @@ flutter test screenshots/ --update-goldens   # writes screenshots/out/*.png (git
 ## Push notifications (Firebase Cloud Messaging)
 
 Push is **optional**. A build without the values below runs exactly as before: no
-Firebase, SOS polled every 15 s (30 s on the lock screen), pending tablets every 10 s.
+Firebase, SOS polled every 15 s (30 s on the lock screen), a tablet still reading its device record every 10 s.
 
 **Build with push** — four `--dart-define`s (CI: repository secrets of the same names,
 used by the release job when all four are set):
@@ -108,7 +110,7 @@ status refreshed + notification (channel *Patroli*; tap → home), `device_statu
 device re-read (approval/revocation/move at once), `sync` → roster and routes; unknown
 types are ignored. In the background a handler shows the notification and leaves a
 refresh flag the app applies when it comes back. The notification permission
-(Android 13+) is asked right after the device registers (again after approval if
+(Android 13+) is asked right after the device pairs (again once it is active if
 still undecided) — never on the lock screen; *About this tablet* shows the status
 (*Active / Not configured / Permission denied / Token not sent yet*) with *Ask for
 permission again*. While push is **active** (configured + permission + token
@@ -126,14 +128,11 @@ before. The health beacon reports `push` (`active` / `unconfigured` / `denied` /
   testable; the trade-off is that non-sensitive columns (kind, status, times) stay
   readable. No Android backup / device transfer (`allowBackup=false`,
   `data_extraction_rules.xml`), `FLAG_SECURE` on the activity.
-- **TLS** — Dart's `HttpClient` ignores Android's network security config and
-  user CAs. A private CA is **bundled at build time**:
-  `cp infra/nginx/certs/securepatrol-ca.crt mobile/assets/certs/securepatrol-ca.crt`
-  (git-ignored; see `assets/certs/README.txt`). `http://` servers are refused unless
-  debug build or `--dart-define=SP_ALLOW_HTTP=true`. The Android config trusts system
+- **TLS** — Dart's `HttpClient` trusts the system CAs only, and every install has a
+  Let's Encrypt certificate, so one APK fits every customer (D-195); no CA is bundled.
+  `http://` servers are refused unless debug build or `--dart-define=SP_ALLOW_HTTP=true`. The Android config trusts system
   CAs only (user CAs in debug builds).
-- **Protected actions** — sign-out, server change and outbox discard need a supervisor
-  PIN or the device account password; sign-out/server change are refused while items
+- **Protected actions** — sign-out and outbox discard need a supervisor PIN (D-195); sign-out/server change are refused while items
   are queued.
 - **Revoked device** — roster, routes, guard state and tokens are deleted at once;
   unsent items stay.

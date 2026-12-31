@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run by the official nginx entrypoint before nginx starts (and before
 # `nginx -t` in CI). Generates the environment-specific includes:
-#   /etc/nginx/generated/admin-allow.conf     from ADMIN_ALLOW_CIDRS
+#   /etc/nginx/generated/admin-allow.conf     from SP_DOCKER_SUBNET + ADMIN_ALLOW_CIDRS
 #   /etc/nginx/generated/photos-location.conf from MINIO_BUCKET_PHOTOS
 # Values are validated, so .env cannot inject nginx directives.
 set -eu
@@ -9,9 +9,15 @@ set -eu
 dir=/etc/nginx/generated
 mkdir -p "$dir"
 
-cidrs="${ADMIN_ALLOW_CIDRS:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1/32}"
+cidrs="${ADMIN_ALLOW_CIDRS:-10.0.0.0/8 192.168.0.0/16 127.0.0.1/32}"
+subnet="${SP_DOCKER_SUBNET:-}"
+case "$subnet" in
+  *[!0-9a-fA-F:./]*|'') echo "40-securepatrol: invalid SP_DOCKER_SUBNET: $subnet" >&2; exit 1 ;;
+esac
 tmp="$dir/admin-allow.conf.tmp"
-: > "$tmp"
+# First match wins: docker-proxy makes outside traffic come from the bridge gateway
+# (e.g. 172.28.0.1), so the stack subnet is denied before any allow that overlaps it.
+echo "deny $subnet;" > "$tmp"
 for c in $cidrs; do
   case "$c" in
     *[!0-9a-fA-F:./]*|'') echo "40-securepatrol: invalid entry in ADMIN_ALLOW_CIDRS: $c" >&2; exit 1 ;;

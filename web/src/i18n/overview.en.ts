@@ -6,6 +6,5 @@ export const overviewEn = {
   'ov.absent': 'Absent guards',
   'ov.shifts': 'Shifts today',
   'ov.guards': 'Active guards',
-  'ov.sealed': 'Payroll sealed',
   'ov.empty': 'There is no active location you can see.',
 }

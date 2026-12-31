@@ -32,7 +32,7 @@ on('GET', '/dashboard/summary', ({ query }) => {
     incidents_by_severity: bySev,
   }
 })
-// Vendor overview (D-142): the demo seals no payroll month and records no SLA breach.
+// Vendor overview (D-142): the demo records no SLA breach.
 on('GET', '/dashboard/sites', () => {
   requireRoles('admin', 'supervisor')
   return visibleSites(w.sites).filter((s) => s.active !== false).map((s) => {
@@ -47,7 +47,6 @@ on('GET', '/dashboard/sites', () => {
       active_patrols: w.sessions.filter((x) => x.site_id === s.id && x.status === 'in_progress').length,
       sla_breaches: 0,
       active_guards: w.guards.filter((g) => g.status === 'active' && guardSites(g).includes(s.id)).length,
-      last_sealed_month: null,
     }
   })
 })

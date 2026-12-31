@@ -426,11 +426,11 @@ func (h *Handler) SyncTablets() fiber.Handler {
 }
 
 // fmtTime renders an optional timestamp in a site's zone ("-" when unset).
-func fmtTime(t *time.Time, loc *time.Location) string {
+func fmtTime(t *time.Time, site *model.Site) string {
 	if t == nil {
 		return "-"
 	}
-	return t.In(loc).Format("02 Jan 15:04")
+	return notification.FormatDateTime(*t, site)
 }
 
 // reviewReason summarises why a clock-in needs review: its flags, else the
@@ -448,7 +448,6 @@ func reviewReason(rec *model.AttendanceRecord) string {
 // deviceStatusText is the tablet-facing name of a device status.
 func deviceStatusText(status, lang string) string {
 	names := map[string][2]string{
-		"pending": {"menunggu persetujuan", "waiting for approval"},
 		"active":  {"aktif", "active"},
 		"revoked": {"dicabut", "revoked"},
 	}

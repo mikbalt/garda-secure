@@ -4,9 +4,22 @@
  * server cannot hold are saved in this one.
  */
 import { readStored, writeStored } from './storage'
+import type { Key } from '../i18n/context'
 import type { Device, Guard, PatrolRoute, SessionSummary, Site } from '../types'
 
-export type StepKey = 'client' | 'site' | 'route' | 'guard' | 'tablet' | 'qr' | 'patrol'
+export type StepKey = 'client' | 'site' | 'route' | 'guard' | 'tablet' | 'qr' | 'patrol' | 'notif' | 'schedule'
+
+export const STEP_TITLE: Record<StepKey, Key> = {
+  client: 'onb.client.title',
+  site: 'onb.site.title',
+  route: 'onb.route.title',
+  guard: 'onb.guard.title',
+  tablet: 'onb.tablet.title',
+  qr: 'onb.qr.title',
+  patrol: 'onb.patrol.title',
+  notif: 'setup.step.notif.title',
+  schedule: 'setup.step.schedule.title',
+}
 
 export interface OnboardingInput {
   /** The caller may group a new location under a client company. */
@@ -21,6 +34,9 @@ export interface OnboardingInput {
   sessions: SessionSummary[]
   /** Routes whose QR sheet was sent to print in this browser. */
   printed: string[]
+  /** Alert rules and shift patterns of the location. */
+  rules: number
+  templates: number
 }
 
 /** Routes a tablet can patrol. */
@@ -29,14 +45,18 @@ export const usableRoutes = (routes: PatrolRoute[]) => routes.filter((r) => r.ac
 export function onboardingSteps(i: OnboardingInput): { key: StepKey; done: boolean }[] {
   const routes = new Set(usableRoutes(i.routes).map((r) => r.id))
   const scanned = i.sessions.filter((s) => routes.has(s.route_id) && s.scanned_count > 0)
+  const guards = i.guards.filter((g) => g.status === 'active')
   const steps: { key: StepKey; done: boolean }[] = [
     { key: 'client', done: i.clientDecided || !!i.site },
     { key: 'site', done: !!i.site },
     { key: 'route', done: routes.size > 0 },
-    { key: 'guard', done: i.guards.some((g) => g.status === 'active' && g.has_pin) },
+    // Every active guard needs a PIN to open the tablet, as the former checklist required.
+    { key: 'guard', done: guards.length > 0 && guards.every((g) => g.has_pin) },
     { key: 'tablet', done: i.devices.some((d) => d.status === 'active' && d.site_id === i.site?.id) },
     { key: 'qr', done: scanned.length > 0 || i.printed.some((id) => routes.has(id)) },
     { key: 'patrol', done: scanned.some((s) => s.status === 'completed') },
+    { key: 'notif', done: i.rules > 0 },
+    { key: 'schedule', done: i.templates > 0 },
   ]
   return i.clients ? steps : steps.slice(1)
 }

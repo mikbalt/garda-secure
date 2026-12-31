@@ -23,7 +23,7 @@ phase_setup() {
   sh scripts/gen-env.sh localhost
   mkdir -p "$RUNNER_TEMP/offsite"
   sed -i "s|^OFFSITE_BACKUP_REPO=.*|OFFSITE_BACKUP_REPO=$RUNNER_TEMP/offsite|" .env
-  make certs
+  make dev-certs
   make preflight
 }
 
@@ -142,6 +142,9 @@ phase_public() {
   curl -fsS --cacert "$CACERT" "$BASE/config.js" | grep -q "$REALM"
   curl -fsS --cacert "$CACERT" "$BASE/auth/realms/$REALM/.well-known/openid-configuration" \
     | jq -e --arg iss "$BASE/auth/realms/$REALM" '.issuer == $iss'
+  # The login page is the mounted GARDA theme, in Indonesian (D-191).
+  curl -fsS --cacert "$CACERT" "$BASE/auth/realms/$REALM/protocol/openid-connect/auth?client_id=securepatrol-web&response_type=code&scope=openid&redirect_uri=$BASE/&code_challenge_method=S256&code_challenge=$(printf '%043d' 0)" \
+    | grep -q 'Masuk ke GARDA'
   # Security headers on the app (INF-N4 / WEB-2)
   h=$(curl -fsS -o /dev/null -D - --cacert "$CACERT" "$BASE/")
   for name in Content-Security-Policy Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy; do
@@ -164,21 +167,20 @@ phase_token() {
   echo "::add-mask::$token"
   curl -fsS --cacert "$CACERT" -H "Authorization: Bearer $token" "$BASE/api/v1/me" \
     | jq -e '.roles | index("device")'
-  code=$(curl -sS -o /tmp/register.json -w '%{http_code}' --cacert "$CACERT" \
-    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-    -d '{"name":"ci-tablet"}' "$BASE/api/v1/device/register")
-  cat /tmp/register.json
-  case "$code" in 200|201) ;; *) echo "register returned $code" >&2; exit 1 ;; esac
+  # A device account that never paired has no device (D-195: pairing is the only way in).
+  code=$(curl -sS -o /tmp/device-me.json -w '%{http_code}' --cacert "$CACERT" \
+    -H "Authorization: Bearer $token" "$BASE/api/v1/device/me")
+  cat /tmp/device-me.json
+  [ "$code" = 404 ] || { echo "device/me returned $code" >&2; exit 1; }
+  jq -e '.code == "device_unregistered"' /tmp/device-me.json
   # No token -> 401
   test "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CACERT" "$BASE/api/v1/me")" = 401
 }
 
-phase_payroll() {
+phase_timesheet() {
+  # A site without a client company, as on a default install (TAQ-149).
   site=$(sql "
-    with c as (insert into client_orgs (id, name) values (gen_random_uuid(), 'ci payroll') returning id),
-    s as (insert into sites (name, keycloak_realm, client_org_id) select 'ci payroll', '$REALM', id from c returning id),
-    r as (insert into payroll_rules (id, client_id, rule_kind, params, valid_from, created_by)
-          select gen_random_uuid(), id, 'shift_allowance', '{\"amount_rupiah\":25000,\"applies_to\":\"every_shift\"}', '2026-01-01', 'ci' from c),
+    with s as (insert into sites (name, keycloak_realm) values ('ci timesheet', '$REALM') returning id),
     g as (insert into guards (name, role, site_id, employee_id) select n, 'guard', s.id, n from s, (values ('0017'), ('0018')) v(n) returning id, site_id),
     h as (insert into shifts (guard_id, site_id, start_time, end_time)
           select id, site_id, '2026-02-02 01:00Z', '2026-02-02 09:00Z' from g returning id, guard_id, site_id, start_time, end_time),
@@ -188,51 +190,25 @@ phase_payroll() {
 
   # An admin logs in with OTP in the browser; CI takes the token by password grant, allowed for this step only.
   pw="Ci$(openssl rand -hex 12)A1"; echo "::add-mask::$pw"
-  kc create users -r "$REALM" -s username=payroll-ci -s enabled=true -s firstName=CI -s lastName=Payroll \
-    -s email=payroll-ci@example.invalid -s emailVerified=true
+  kc create users -r "$REALM" -s username=timesheet-ci -s enabled=true -s firstName=CI -s lastName=Timesheet \
+    -s email=timesheet-ci@example.invalid -s emailVerified=true
   printf '%s\n' "$pw" | docker compose exec -T keycloak sh -c \
-    'read -r pw; /opt/keycloak/bin/kcadm.sh set-password --config /tmp/ci.config -r "$1" --username payroll-ci --new-password "$pw"' sh "$REALM"
-  kc add-roles -r "$REALM" --uusername payroll-ci --rolename admin
+    'read -r pw; /opt/keycloak/bin/kcadm.sh set-password --config /tmp/ci.config -r "$1" --username timesheet-ci --new-password "$pw"' sh "$REALM"
+  kc add-roles -r "$REALM" --uusername timesheet-ci --rolename admin
   web=$(kc get clients -r "$REALM" -q clientId=securepatrol-web --fields id | jq -r '.[0].id')
   kc update "clients/$web" -r "$REALM" -s directAccessGrantsEnabled=true
-  token=$(curl -fsS --cacert "$CACERT" -d grant_type=password -d client_id=securepatrol-web -d username=payroll-ci \
+  token=$(curl -fsS --cacert "$CACERT" -d grant_type=password -d client_id=securepatrol-web -d username=timesheet-ci \
     --data-urlencode "password=$pw" -d scope=openid \
     "$BASE/auth/realms/$REALM/protocol/openid-connect/token" | jq -er .access_token)
   echo "::add-mask::$token"
   kc update "clients/$web" -r "$REALM" -s directAccessGrantsEnabled=false
 
   get() { _gp=$1; shift; curl -fsS --cacert "$CACERT" -H "Authorization: Bearer $token" "$BASE/api/v1/$_gp" "$@"; }
-  total=$(get "reports/payroll/monthly?site_id=$site&period=2026-02" | jq -er .totals.gross_rupiah)
-  [ "$total" = 50000 ]
-  get "payroll/export-templates?site_id=$site" | jq -r '.[] | "\(.id) \(.format)"' > /tmp/templates
-  cat /tmp/templates
-  while read -r id format; do
-    get "reports/payroll/export?site_id=$site&period=2026-02&template_id=$id" -o "/tmp/payroll.$format"
-  done < /tmp/templates
-  cat /tmp/payroll.csv
-  [ "$(tr -d '\r' < /tmp/payroll.csv | awk -F';' 'NR > 1 { n += $NF } END { print n }')" = "$total" ]
-  python3 - /tmp/payroll.xlsx "$total" <<'PY'
-import re, sys, zipfile
-sheet = zipfile.ZipFile(sys.argv[1]).read("xl/worksheets/sheet1.xml").decode()
-*guards, total = [int(v) for v in re.findall(r'<c r="H\d+"[^>]*><v>(\d+)</v>', sheet)]  # H = Gross Pay
-assert len(guards) == 2 and sum(guards) == total == int(sys.argv[2]), (guards, total)
-PY
-  [ "$(sql "select count(*) from export_audit where site_id = '$site' and kind = 'payroll'")" = 2 ]
-
-  # A client's own template (D-137): clone Gadjian, rename a column, export with it.
-  api() { _am=$1 _ap=$2; shift 2; curl -sS --cacert "$CACERT" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-    -o /tmp/answer.json -w '%{http_code}' -X "$_am" "$BASE/api/v1/payroll/export-templates$_ap" "$@"; }
-  client=$(sql "select client_org_id from sites where id = '$site'")
-  bundled=$(awk '$2 == "csv" { print $1 }' /tmp/templates)
-  get "payroll/export-templates/$bundled" | jq --arg client "$client" \
-    '{client_id: $client, name: "ci clone", format, column_mapping: (.column_mapping | map(if .our_field == "guard_name" then .their_column = "Nama Petugas" else . end))}' > /tmp/clone.json
-  code=$(api POST "" -d @/tmp/clone.json); cat /tmp/answer.json; [ "$code" = 201 ]
-  clone=$(jq -er .id /tmp/answer.json)
-  get "reports/payroll/export?site_id=$site&period=2026-02&template_id=$clone" | tee /tmp/clone.csv
-  head -1 /tmp/clone.csv | grep -q 'NIK;Nama Petugas;Jam Kerja'
-  [ "$(tr -d '\r' < /tmp/clone.csv | awk -F';' 'NR > 1 { n += $NF } END { print n }')" = "$total" ]
-  [ "$(api PUT "/$bundled" -d @/tmp/clone.json)" = 403 ]
-  [ "$(api DELETE "/$clone")" = 409 ]
+  # "Rekap jam kerja" (D-190): both shifts with their 8 hours, through nginx; the payroll report is gone.
+  get "reports/attendance/timesheet?site_id=$site&from=2026-02-01&to=2026-02-28" | tee /tmp/timesheet.json |
+    jq -e '.rows | length == 2 and all(.hours_worked == 8)'
+  [ "$(curl -s -o /dev/null -w '%{http_code}' --cacert "$CACERT" -H "Authorization: Bearer $token" \
+    "$BASE/api/v1/reports/payroll/monthly?site_id=$site&period=2026-02")" = 404 ]
 }
 
 phase_internal() {
@@ -321,6 +297,41 @@ phase_mirror() {
   docker compose exec -T backup-offsite test ! -e "$dump"
 }
 
+# TAQ-121: an unattended run (cron calls offsite.sh directly) never runs `restic init`: not on an
+# empty /repo (off-site disk not mounted) and not on a wrong password. A shim records each restic subcommand.
+# TAQ-128: a .env replaced by `sed -i` (deploy.sh does that) reaches the next bundle. Contents are never printed.
+phase_offsite_guards() {
+  failed=""
+  # shellcheck disable=SC2016 # expanded inside the container
+  guard() { # name, docker compose run options...
+    _name=$1; shift
+    _out=$(docker compose run --rm --no-deps -T "$@" --entrypoint sh backup-offsite -c '
+      mkdir -p /tmp/shim /tmp/unmounted
+      printf "#!/bin/sh\necho \"\$1\" >> /tmp/calls\nexec /usr/local/bin/restic \"\$@\"\n" > /tmp/shim/restic
+      chmod 755 /tmp/shim/restic
+      rc=0; PATH=/tmp/shim:$PATH /usr/local/bin/offsite.sh backup > /tmp/log 2>&1 || rc=$?
+      tail -n 5 /tmp/log
+      echo "exit=$rc"
+      if grep -qx init /tmp/calls; then echo "init=ran"; fi
+      if [ -e /tmp/unmounted/config ]; then echo "repo=created"; fi')
+    echo "$_out"
+    if echo "$_out" | grep -qx 'exit=0'; then failed="$failed TAQ-121($_name: run reported success)"; fi
+    if echo "$_out" | grep -qxE 'init=ran|repo=created'; then failed="$failed TAQ-121($_name: restic init ran)"; fi
+  }
+  guard unmounted-disk -e RESTIC_REPOSITORY=/tmp/unmounted
+  guard wrong-password -e RESTIC_PASSWORD=ci-wrong-password
+
+  marker="ci-marker-$(openssl rand -hex 8)"
+  sed -i "1i # $marker" .env
+  docker compose exec -T backup-offsite /usr/local/bin/entrypoint.sh run
+  copy="$RUNNER_TEMP/bundle.env"
+  (umask 077 && docker compose exec -T backup-offsite restic dump latest /cache/staging/config/infra.env > "$copy")
+  grep -qx "# $marker" "$copy" || failed="$failed TAQ-128(the bundle carries a stale .env)"
+  rm -f "$copy"
+
+  [ -z "$failed" ] || die "off-site guards failed:$failed"
+}
+
 phase_status_inputs() {
   docker compose exec -T api cat /status/offsite/securepatrol_offsite.prom | grep -qx 'sp_offsite_backup_last_result 1'
   docker compose exec -T api printenv APP_VERSION | grep -qx dev
@@ -349,6 +360,15 @@ phase_restic_readonly() {
   docker run --rm -e RESTIC_PASSWORD -v "$RUNNER_TEMP/offsite:/repo:ro" -v "$RUNNER_TEMP/dr:/restore" \
     restic/restic:0.19.1 -r /repo --no-lock restore latest --target /restore
   sudo test -f "$RUNNER_TEMP/dr/cache/staging/config/infra.env"
+  # TAQ-130: the restored tree is byte-identical to the staging tree the latest snapshot was taken from.
+  # shellcheck disable=SC2016 # expanded by the inner shell
+  manifest='cd "$1" && find . -type f -exec sha256sum {} + | LC_ALL=C sort -k 2'
+  docker compose exec -T backup-offsite sh -c "$manifest" sh /cache/staging > "$RUNNER_TEMP/live.manifest"
+  # shellcheck disable=SC2024 # only the read needs root; the runner writes the manifest
+  sudo sh -c "$manifest" sh "$RUNNER_TEMP/dr/cache/staging" > "$RUNNER_TEMP/restored.manifest"
+  [ -s "$RUNNER_TEMP/live.manifest" ] || die "empty staging manifest"
+  diff "$RUNNER_TEMP/live.manifest" "$RUNNER_TEMP/restored.manifest" || die "restic restore differs from the snapshot source"
+  wc -l < "$RUNNER_TEMP/restored.manifest"
 }
 
 phase_signer_key_restore() {
@@ -388,7 +408,7 @@ phase_rehearsal() {
 }
 
 case $1 in
-  setup|offsite-image|gpl-report|signer-chain|keycloak-ports|seed|device-user|public|token|payroll|internal|metrics|backups|mirror|status-inputs|restore-drill|restic-readonly|signer-key-restore|keycloak-rollback|rehearsal)
+  setup|offsite-image|gpl-report|signer-chain|keycloak-ports|seed|device-user|public|token|timesheet|internal|metrics|backups|mirror|offsite-guards|status-inputs|restore-drill|restic-readonly|signer-key-restore|keycloak-rollback|rehearsal)
     "phase_$(echo "$1" | tr - _)" ;;
   *) die "unknown phase: $1" ;;
 esac

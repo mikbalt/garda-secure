@@ -20,9 +20,8 @@ const Guards = lazy(() => import('./pages/Guards'))
 const Patrol = lazy(() => import('./pages/Patrol'))
 const Incidents = lazy(() => import('./pages/Incidents'))
 const Reports = lazy(() => import('./pages/Reports'))
-const MonthlyPayrollReport = lazy(() => import('./pages/reports/payroll/MonthlyPayrollReport'))
+const TimesheetReport = lazy(() => import('./pages/reports/timesheet/TimesheetReport'))
 const Settings = lazy(() => import('./pages/Settings'))
-const Setup = lazy(() => import('./pages/Setup'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Flags = lazy(() => import('./pages/Flags'))
 const Audit = lazy(() => import('./pages/Audit'))
@@ -55,6 +54,35 @@ function Home() {
 
 const page = (cap: Capability, el: ReactNode) => <ProtectedRoute cap={cap}>{el}</ProtectedRoute>
 
+/** The page tree, apart from the providers so a test can mount it in a MemoryRouter. */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="/overview" element={page('viewOverview', <Overview />)} />
+        <Route path="/attendance" element={page('viewAttendance', <Attendance />)} />
+        <Route path="/schedules" element={page('viewSchedules', <Schedules />)} />
+        <Route path="/guards" element={page('viewGuards', <Guards />)} />
+        <Route path="/patrol" element={page('viewPatrol', <Patrol />)} />
+        <Route path="/incidents" element={page('viewIncidents', <Incidents />)} />
+        <Route path="/reports" element={page('viewReports', <Reports />)} />
+        <Route path="/reports/timesheet" element={page('readTimesheet', <TimesheetReport />)} />
+        {/* The setup checklist was merged into the wizard: old links land there. */}
+        <Route path="/setup" element={<Navigate to="/setup/wizard" replace />} />
+        <Route path="/setup/wizard" element={page('viewSetup', <Onboarding />)} />
+        {/* Buckets and their pages (D-192); bare /settings and old ?tab= links redirect inside. */}
+        <Route path="/settings/:bucket?/:page?" element={page('viewSettings', <Settings />)} />
+        <Route path="/flags" element={page('reviewFlags', <Flags />)} />
+        <Route path="/audit" element={page('viewAudit', <Audit />)} />
+        <Route path="/users" element={page('manageUsers', <Users />)} />
+        <Route path="/notifications" element={page('viewNotifications', <Notifications />)} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -64,27 +92,7 @@ export function App() {
             {/* Shell-level boundary; each route has its own inside the Layout. */}
             <ErrorBoundary>
               <Suspense fallback={<TableSkeleton />}>
-                <Routes>
-                  <Route element={<Layout />}>
-                    <Route index element={<Home />} />
-                    <Route path="/overview" element={page('viewOverview', <Overview />)} />
-                    <Route path="/attendance" element={page('viewAttendance', <Attendance />)} />
-                    <Route path="/schedules" element={page('viewSchedules', <Schedules />)} />
-                    <Route path="/guards" element={page('viewGuards', <Guards />)} />
-                    <Route path="/patrol" element={page('viewPatrol', <Patrol />)} />
-                    <Route path="/incidents" element={page('viewIncidents', <Incidents />)} />
-                    <Route path="/reports" element={page('viewReports', <Reports />)} />
-                    <Route path="/reports/payroll" element={page('readPayrollReport', <MonthlyPayrollReport />)} />
-                    <Route path="/setup" element={page('viewSetup', <Setup />)} />
-                    <Route path="/setup/wizard" element={page('viewSetup', <Onboarding />)} />
-                    <Route path="/settings" element={page('viewSettings', <Settings />)} />
-                    <Route path="/flags" element={page('reviewFlags', <Flags />)} />
-                    <Route path="/audit" element={page('viewAudit', <Audit />)} />
-                    <Route path="/users" element={page('manageUsers', <Users />)} />
-                    <Route path="/notifications" element={page('viewNotifications', <Notifications />)} />
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Route>
-                </Routes>
+                <AppRoutes />
               </Suspense>
             </ErrorBoundary>
           </BrowserRouter>

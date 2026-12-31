@@ -18,7 +18,7 @@ export function RulesTab() {
       <>
         <SectionHeader title={t('adm.set.rules')} description={t('adm.rule.introNoSite')} />
         <EmptyState icon={Building2} title={t('adm.rule.noSiteTitle')} message={t('adm.rule.noSite')}>
-          <Link to="/settings?tab=sites&new=1" className={buttonClass('primary', 'md')}>
+          <Link to="/settings/locations/sites?new=1" className={buttonClass('primary', 'md')}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             {t('adm.site.new')}
           </Link>

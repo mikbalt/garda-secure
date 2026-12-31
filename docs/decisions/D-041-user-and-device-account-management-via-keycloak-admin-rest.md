@@ -4,7 +4,7 @@ date: 2026-10-12
 supersedes: []
 superseded_by: []
 amends: []
-amended_by: [D-052]
+amended_by: [D-052, D-195]
 ---
 # D-041 — User and device-account management via Keycloak Admin REST (F1, NFR-09)
 - **Date:** 2026-10-12 · **Status:** Accepted

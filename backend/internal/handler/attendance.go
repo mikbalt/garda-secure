@@ -192,7 +192,7 @@ func (h *Handler) clockIn(c *fiber.Ctx) error {
 					Type: notification.EventAttendanceReview, Site: site, DedupeKey: "attendance_review:" + rec.ID,
 					RefID: rec.ID, RequestID: requestID(c),
 					Params: map[string]string{
-						"guard": guard.Name, "time": fmtTime(rec.ClockInAt, site.Location()),
+						"guard": guard.Name, "time": fmtTime(rec.ClockInAt, site),
 						"reason": reviewReason(rec),
 					},
 				})
@@ -217,7 +217,7 @@ func (h *Handler) clockIn(c *fiber.Ctx) error {
 				Params: map[string]string{
 					"guard":   guard.Name,
 					"minutes": strconv.Itoa(rec.LateMinutes),
-					"shift":   shift.StartTime.In(site.Location()).Format("02 Jan 15:04"),
+					"shift":   notification.FormatDateTime(shift.StartTime, site),
 				},
 			})
 			staged.IDs = append(staged.IDs, s.IDs...)

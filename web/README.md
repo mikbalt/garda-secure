@@ -65,8 +65,8 @@ unknown paths redirect to `/`.
 | `/guards` | Guards of the site and their PINs |
 | `/patrol` | Live rounds, past patrols and checkpoint routes |
 | `/incidents` | Incidents, SOS alerts, defects and the visitor log |
-| `/reports`, `/reports/payroll` | Downloadable reports; monthly payroll |
-| `/setup`, `/setup/wizard` | Setup guide; guided setup from an empty install |
+| `/reports`, `/reports/timesheet` | Downloadable reports; "Rekap jam kerja" (hours per shift as an Excel CSV) |
+| `/setup/wizard` | Guided setup from an empty install (`/setup` redirects here) |
 | `/settings` | Sites, tablets, alert rules; operator settings |
 | `/flags` | Fraud signals to review |
 | `/audit` | Audit log |

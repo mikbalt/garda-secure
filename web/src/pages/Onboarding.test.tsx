@@ -33,7 +33,7 @@ beforeEach(() => {
   sitesError = null
   setSiteId.mockReset()
   put.mockReset()
-  data = { '/clients': [], '/patrol/routes': [], '/guards': [], '/devices': [], '/patrol/sessions': [], '/device-accounts': [] }
+  data = { '/clients': [], '/patrol/routes': [], '/guards': [], '/devices': [], '/patrol/sessions': [], '/device-accounts': [], '/shift-templates': [], '/notifications/rules': [] }
   get.mockReset().mockImplementation((url: string) => {
     const v = data[url]
     return v instanceof Error ? Promise.reject(v) : Promise.resolve(v)
@@ -66,6 +66,18 @@ describe('onboarding wizard', () => {
     expect(screen.queryByRole('button', { name: /Perusahaan klien/ })).toBeNull()
   })
 
+  // TAQ-145: opening the form re-asked /clients, the reload put the page back to its skeleton,
+  // which closed the form, which re-asked on reopening: hundreds of requests a second.
+  it('opens the location form once when client companies are not enabled', async () => {
+    data['/clients'] = apiError('clients_disabled')
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Buat lokasi' }))
+    expect(await screen.findByLabelText(/Nama lokasi/)).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(screen.getByLabelText(/Nama lokasi/)).toBeInTheDocument()
+    expect(get.mock.calls.filter(([url]) => url === '/clients')).toHaveLength(1)
+  })
+
   it('creates the first location under the new client company', async () => {
     post.mockImplementation((url: string, body: { name: string }) =>
       Promise.resolve({ data: url === '/clients' ? { id: 'c1', name: body.name, active: true } : { id: 's1', ...body } }),
@@ -87,14 +99,31 @@ describe('onboarding wizard', () => {
     expect(await heading(/Satpam dan PIN/)).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('says the setup is complete once the test patrol arrived', async () => {
+  it('says the setup is complete once the test patrol arrived and alerts and shifts are set', async () => {
     sites = [{ id: 's1', name: 'Gudang', timezone: 'Asia/Jakarta' } as Site]
     data['/patrol/routes'] = [{ id: 'r1', name: 'Keliling', active: true, checkpoints: [{ id: 'k1' }] }]
     data['/guards'] = [{ id: 'g1', name: 'Budi', status: 'active', has_pin: true }]
     data['/devices'] = [{ id: 'd1', name: 'Pos 1', status: 'active', site_id: 's1' }]
     data['/patrol/sessions'] = [{ session_id: 'p1', route_id: 'r1', route_name: 'Keliling', guard_name: 'Budi', status: 'completed', scanned_count: 1, total_checkpoints: 1 }]
+    data['/notifications/rules'] = [{ id: 'n1' }]
+    data['/shift-templates'] = [{ id: 't1' }]
     mount()
     expect(await screen.findByText(/Pengaturan selesai/)).toBeInTheDocument()
+  })
+
+  // The steps of the former setup checklist that the wizard lacked (TAQ-36 follow-up).
+  it('ends with the alert and shift schedule steps, each opening its form', async () => {
+    sites = [gudang]
+    data['/patrol/routes'] = [{ id: 'r1', name: 'Keliling', active: true, checkpoints: [{ id: 'k1' }] }]
+    data['/guards'] = [{ id: 'g1', name: 'Budi', status: 'active', has_pin: true }]
+    data['/devices'] = [{ id: 'd1', name: 'Pos 1', status: 'active', site_id: 's1' }]
+    data['/patrol/sessions'] = [{ session_id: 'p1', route_id: 'r1', route_name: 'Keliling', guard_name: 'Budi', status: 'completed', scanned_count: 1, total_checkpoints: 1 }]
+    mount()
+    expect(await heading(/Atur peringatan/)).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByText(/Pengaturan selesai/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Atur peringatan' })).toHaveAttribute('href', '/settings/alerts/rules?new=1')
+    fireEvent.click(await heading(/Susun jadwal shift/))
+    expect(screen.getByRole('link', { name: 'Buat jadwal' })).toHaveAttribute('href', '/schedules?tab=templates&new=1')
   })
 
   it('says why there is no client step, and where that is documented', async () => {

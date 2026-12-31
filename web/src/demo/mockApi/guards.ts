@@ -11,6 +11,12 @@ function closeRoster(g: DemoWorld['guards'][0]) {
   w.templates.filter((t) => t.guard_id === g.id && left(t.site_id)).forEach((t) => (t.active = false))
   w.shifts = w.shifts.filter((s) => !(s.guard_id === g.id && left(s.site_id) && Date.parse(s.start_time) > Date.now() && !w.attendance.some((a) => a.shift_id === s.id)))
 }
+/** Like repository.CloseRosterOnDeactivation (D-170): shifts within 24 hours keep the SOS of a running shift (D-110). */
+function closeRosterOnDeactivation(g: DemoWorld['guards'][0]) {
+  const bound = Date.now() + 86_400_000
+  w.templates.filter((t) => t.guard_id === g.id).forEach((t) => (t.active = false))
+  w.shifts = w.shifts.filter((s) => !(s.guard_id === g.id && Date.parse(s.start_time) > bound && !w.attendance.some((a) => a.shift_id === s.id)))
+}
 /** Applies a change of locations; refused while the guard is on a shift at one being left. */
 function changeSites(g: DemoWorld['guards'][0], change: () => void) {
   const before = { ...g, site_ids: [...(g.site_ids ?? [])] }
@@ -39,6 +45,7 @@ on('POST', '/guards', ({ body }) => {
 })
 on('PUT', '/guards/:id', ({ params, body }) => {
   const g = byId(w.guards, params.id)
+  const wasActive = g.status === 'active'
   changeSites(g, () => {
     // Moving the home site drops it as such; it stays only if site_ids lists it.
     const home = g.site_id
@@ -46,6 +53,7 @@ on('PUT', '/guards/:id', ({ params, body }) => {
     Object.assign(g, body, { updated_at: iso(now()) })
     g.site_ids = (g.site_ids ?? []).filter((id) => id !== g.site_id)
   })
+  if (wasActive && g.status !== 'active') closeRosterOnDeactivation(g)
   return guardView(g)
 })
 on('PUT', '/guards/:id/sites', ({ params, body }) => {

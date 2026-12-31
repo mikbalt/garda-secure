@@ -11,7 +11,7 @@ import { Table, type Column } from '../components/ui/Table'
 import { useSite } from '../context/site'
 import { useI18n, translateMaybe } from '../i18n/context'
 import { diffJson, showValue } from '../lib/diff'
-import { addDays, formatDateTime, todayIn } from '../lib/time'
+import { addDays, formatDateTime, siteZone, todayIn } from '../lib/time'
 import type { AuditRow } from '../types'
 
 const PAGE_SIZE = audit.pageSize
@@ -43,6 +43,13 @@ function statusTone(code: number): Tone {
 }
 
 type Filters = AuditFilter
+
+/** The site an audit row is about, when it names one: audit rows carry no site (D-092). */
+function auditSiteId(r: AuditRow): string | undefined {
+  if (r.resource_type === 'sites') return r.resource_id
+  const id = (r.after as { site_id?: unknown } | null | undefined)?.site_id ?? (r.summary as { site_id?: unknown } | null | undefined)?.site_id
+  return typeof id === 'string' ? id : undefined
+}
 
 function Json({ value, label }: { value: unknown; label: string }) {
   return (
@@ -168,8 +175,9 @@ function AuditDrawer({ row, tz, onClose }: { row: AuditRow; tz: string; onClose:
 /** Audit log of the realm (admin, NFR-05 / F12): who changed what, with before/after. */
 export default function Audit() {
   const { t, lang } = useI18n()
-  const { site } = useSite()
+  const { site, sites } = useSite()
   const tz = site?.timezone ?? 'Asia/Jakarta'
+  const zoneOf = (r: AuditRow) => siteZone(sites, auditSiteId(r), tz)
   const today = todayIn(tz)
   const initial: Filters = { from: addDays(today, -6), to: today, actor: '', resource: '' }
   const [draft, setDraft] = useState<Filters>(initial)
@@ -195,7 +203,7 @@ export default function Audit() {
     {
       key: 'when',
       header: t('aud.when'),
-      cell: (r) => <span className="whitespace-nowrap tabular-nums text-gray-800">{formatDateTime(r.created_at, tz, lang)}</span>,
+      cell: (r) => <span className="whitespace-nowrap tabular-nums text-gray-800">{formatDateTime(r.created_at, zoneOf(r), lang)}</span>,
     },
     {
       key: 'actor',
@@ -305,7 +313,7 @@ export default function Audit() {
           </Button>
         </nav>
       )}
-      {open && <AuditDrawer row={open} tz={tz} onClose={() => setOpen(null)} />}
+      {open && <AuditDrawer row={open} tz={zoneOf(open)} onClose={() => setOpen(null)} />}
     </div>
   )
 }

@@ -46,6 +46,6 @@ chmod 600 "$out"
 
 info "wrote $out (mode 600) for SERVER_HOST=$host"
 echo "    Next: review it (SMTP, ALERT_*, OFFSITE_BACKUP_REPO, realms), then"
-echo "    make certs && make up"
+echo "    a server: sudo sh install.sh (Let's Encrypt); localhost: make dev-certs && make up"
 echo "    Store a copy of the secrets in your password manager: without"
 echo "    SETTINGS_ENCRYPTION_KEY and OFFSITE_RESTIC_PASSWORD backups are useless."

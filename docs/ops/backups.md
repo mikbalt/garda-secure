@@ -6,7 +6,7 @@ replacement hardware within four hours, given the off-site disk and the secrets)
 | Layer | What | Where | Kept | Alert |
 |---|---|---|---|---|
 | Daily dump (worker, `BACKUP_HOUR` in `BACKUP_TZ`, also *Settings → Backups → Back up now*) | app DB + Keycloak DB (`pg_dump -Fc`) | MinIO bucket `MINIO_BUCKET_BACKUPS` (versioned): `postgres/securepatrol-<UTC time>.dump`, `keycloak/keycloak-<UTC time>.dump` | `BACKUP_RETENTION_DAYS` (35 d), old versions +7 d | `BackupStale` > 26 h; ops alerts `ops_backup_failed`, `ops_backup_stale` |
-| Off-site (`backup-offsite`, `OFFSITE_SCHEDULE`, default 03:30) | backups bucket, **photos** bucket, config bundle (`.env`, `nginx/certs` incl. CA key, realm files) | restic repo on `OFFSITE_BACKUP_REPO` (encrypted with `OFFSITE_RESTIC_PASSWORD`) | 30 daily + 12 monthly; `restic check` monthly | `OffsiteBackupStale`, `OffsiteBackupFailed`, `OffsiteCheckFailed` |
+| Off-site (`backup-offsite`, `OFFSITE_SCHEDULE`, default 03:30) | backups bucket, **photos** bucket, config bundle (`.env`, `nginx/certs` incl. CA key, realm files) | restic repo on `OFFSITE_BACKUP_REPO` (encrypted with `OFFSITE_RESTIC_PASSWORD`) | 30 daily + 12 monthly; `restic check` monthly | `OffsiteBackupStale`, `OffsiteBackupFailed`, `OffsiteCheckFailed`, `OffsiteMetricMissing` |
 | Pre-deploy (`scripts/deploy.sh`, `make backup-db`) | app DB + Keycloak DB | `infra/backups/<time>-<label>/` | newest 10 | — |
 
 Daily dump details:
@@ -38,8 +38,11 @@ Off-site and secrets:
   staging keeps what it had. Read `docker compose logs backup-offsite` and fix the cause. Licences and the source notice of what the
   image contains: `docker compose exec backup-offsite cat /usr/share/licenses/NOTICE`.
 * A disk or share mounted on that path while the stack runs (or late at boot) is
-  seen by the job without a restart. It then starts a new repository there; copies
-  taken before are still under the mount point on the system disk.
+  seen by the job without a restart. The scheduled job never creates a repository
+  (D-168): on a new or empty disk, or with the disk not mounted, it fails and
+  `OffsiteBackupFailed` fires. Mount the disk, then run `make offsite-backup` once by
+  hand; that run creates the repository. A wrong `OFFSITE_RESTIC_PASSWORD` also fails
+  the run and leaves the repository alone.
 
 **Encryption at rest (INF-B6):** put `/var/lib/docker` (database, photos, dumps) and
 the backup disk on LUKS-encrypted volumes (`cryptsetup luksFormat`, unlock at boot
@@ -129,8 +132,8 @@ copy on purpose).
    install -m 600 /tmp/sp-restore/cache/staging/config/infra.env .env
    mkdir -p nginx/certs && cp -a /tmp/sp-restore/cache/staging/config/certs/. nginx/certs/
    ```
-   If the server gets a new address, change `SERVER_HOST` and run `make certs`
-   (devices must then trust the new CA).
+   If the server gets a new address, change `SERVER_HOST` and get its Let's Encrypt
+   certificate ([Certificates](certificates.md)).
 4. **Databases:** `docker compose up -d postgres`, wait until healthy, then
    ```bash
    B=/tmp/sp-restore/cache/staging/$(grep ^MINIO_BUCKET_BACKUPS= .env | cut -d= -f2)

@@ -1,7 +1,6 @@
 /** System status of the installation, for the platform operator (TAQ-37). */
 export const systemEn = {
   'sys.title': 'System status',
-  'sys.desc': 'Version, updates and backups',
   'sys.intro': 'For the whole installation. This page only shows; updates and restores are done on the server.',
   'sys.version': 'Running version',
   'sys.versionUnreleased': 'This server runs a build without a release number, for example one built by the installer.',

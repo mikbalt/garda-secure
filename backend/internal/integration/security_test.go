@@ -25,9 +25,9 @@ func (e *env) newFieldSite(realm, admin, name string) fieldSite {
 	f.site = e.expect(e.do("POST", "/api/v1/sites", admin, "", map[string]any{"name": name}), 201, "site "+name).str("id")
 	f.guard = e.expect(e.do("POST", "/api/v1/guards", admin, "", map[string]any{"name": name + " G1", "site_id": f.site}), 201, "guard").str("id")
 	f.guard2 = e.expect(e.do("POST", "/api/v1/guards", admin, "", map[string]any{"name": name + " G2", "site_id": f.site}), 201, "guard 2").str("id")
-	f.tablet = e.token(realm, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-	dev := e.expect(e.do("POST", "/api/v1/device/register", f.tablet, "", map[string]any{"name": name}), 200, "register").str("id")
-	e.expect(e.do("PUT", "/api/v1/devices/"+dev, admin, "", map[string]any{"status": "active", "site_id": f.site}), 200, "approve")
+	sub := "tablet-" + uuid.NewString()
+	f.tablet = e.token(realm, sub, "securepatrol-tablet", "device")
+	e.tabletOn(realm, sub, name, f.site)
 	// Both guards unlock online (server-verified PIN, D-035).
 	e.setPinAndLogin(admin, f.tablet, f.guard, "4826")
 	e.setPinAndLogin(admin, f.tablet, f.guard2, "5937")
@@ -234,4 +234,39 @@ func TestSecurityLimitsAndAudit(t *testing.T) {
 			t.Fatalf("%s: want the append-only trigger error, got %v", q, err)
 		}
 	}
+}
+
+// TAQ-126: an SOS is a safety path, so neither the per-IP auth-failure
+// limiter nor the per-principal write limiter may refuse it.
+func TestSosSkipsGenericLimiters(t *testing.T) {
+	e := newEnv(t, func(c *config.Config) {
+		c.TrustedProxies = []string{"0.0.0.0"} // app.Test connections come from 0.0.0.0
+		c.RateLimitAuthFailures = 3
+		c.RateLimitUserWrites = 1000
+		c.RateLimitDeviceWrites = 5 // field-site setup spends 3 of them
+		c.RateLimitSOS = 1000
+	})
+	admin := e.web(realm3, "sos-rl-admin", "admin")
+	a := e.newFieldSite(realm3, admin, "SOS RL")
+
+	// Auth failures from one IP trip its limiter; an SOS from that IP still lands.
+	ip := map[string]string{"X-Real-IP": "198.51.100.66"}
+	for i := 0; i < 3; i++ {
+		e.expect(e.doH("GET", "/api/v1/sites", "garbage", "", nil, ip), 401, "bad token")
+	}
+	e.expect(e.doH("GET", "/api/v1/sites", admin, "", nil, ip), 429, "throttled IP")
+	e.expect(e.doH("POST", "/api/v1/sos", a.tablet, a.guard, map[string]any{}, ip), 201, "SOS from a throttled IP")
+	e.expect(e.doH("POST", "/api/v1/sos", "garbage", a.guard, map[string]any{}, ip), 401, "SOS still needs a valid token")
+
+	// The tablet exhausts its write budget; its SOS still lands.
+	for i := 0; ; i++ {
+		r := e.do("POST", "/api/v1/incidents", a.tablet, a.guard, map[string]any{"type": "x", "description": "d"})
+		if r.status == 429 {
+			break
+		}
+		if i == 10 {
+			t.Fatalf("write limiter never tripped: %d %s", r.status, r.raw)
+		}
+	}
+	e.expect(e.do("POST", "/api/v1/sos", a.tablet, a.guard, map[string]any{}), 201, "SOS from a tablet out of write budget")
 }

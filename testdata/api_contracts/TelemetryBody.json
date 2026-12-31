@@ -10,7 +10,6 @@
   "last_sync": "2026-01-02T03:04:05.123Z",
   "roster_synced_at": "2026-01-02T03:04:05.123Z",
   "clock_offset_ms": -1200,
-  "private_ca": true,
   "pin_failures": 3,
   "db_key_reset": true,
   "errors": [

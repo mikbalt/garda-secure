@@ -217,6 +217,22 @@ func CloseRoster(ctx context.Context, db DBTX, guardID string, after time.Time) 
 	return nil
 }
 
+// CloseRosterOnDeactivation deactivates a deactivated guard's templates and removes
+// their shifts without attendance that start more than afterDeactivation after
+// the deactivation; the earlier ones still carry their SOS (D-110).
+func CloseRosterOnDeactivation(ctx context.Context, db DBTX, guardID string) error {
+	if _, err := db.Exec(ctx, `UPDATE shift_templates SET active = false, updated_at = now()
+		WHERE guard_id = $1 AND active`, guardID); err != nil {
+		return fmt.Errorf("CloseRosterOnDeactivation templates: %w", err)
+	}
+	if _, err := db.Exec(ctx, `DELETE FROM shifts s USING guards g
+		WHERE s.guard_id = $1 AND g.id = s.guard_id AND s.start_time > g.deactivated_at + `+afterDeactivation+`
+		AND NOT EXISTS (SELECT 1 FROM attendance_records a WHERE a.shift_id = s.id)`, guardID); err != nil {
+		return fmt.Errorf("CloseRosterOnDeactivation shifts: %w", err)
+	}
+	return nil
+}
+
 // DeleteFutureTemplateShifts removes a template's shifts that start after
 // `after` and have no attendance yet, so the template can be regenerated.
 // Shifts that still carry a deactivated guard's SOS (see onShift) are detached

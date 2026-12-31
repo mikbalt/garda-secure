@@ -14,6 +14,7 @@ import { usersEn } from './users.en'
 import { patrol2En } from './patrol2.en'
 import { pushEn } from './push.en'
 import { onboardEn } from './onboard.en'
+import { jagaEn } from './jaga.en'
 
 /** English dictionary. Keys are the source of truth for the `Key` type. */
 export const en = {
@@ -114,7 +115,7 @@ export const en = {
   'nav.patrol': 'Patrol',
   'nav.incidents': 'Incidents',
   'nav.reports': 'Reports',
-  'nav.payroll': 'Payroll Report',
+  'nav.timesheet': 'Work-hours recap',
   'nav.settings': 'Settings',
   'nav.openMenu': 'Open menu',
   'nav.closeMenu': 'Close menu',
@@ -306,6 +307,7 @@ export const en = {
   'pat.needCheckpoint': 'Add at least one checkpoint.',
   'pat.printQr': 'Print QR codes',
   'pat.qrSheet': 'QR codes — {route}',
+  'pat.qrValidUntil': 'Valid until {date}',
   'pat.routeSaved': 'Route saved.',
   'pat.cpCount': '{n} checkpoints',
   'pat.noSla': 'no SLA',
@@ -364,49 +366,12 @@ export const en = {
   'rep.generatedAt': 'Generated {time}',
   'rep.rangeTooLong': 'Date range is limited to {n} days.',
 
-  // payroll recap and override (TAQ-33 PR 3, D-135)
-  'payroll.report.title': 'Monthly payroll recap',
-  'payroll.report.subtitle': 'Hours and allowances per guard for one month at {site}, worked out with the payroll rules of the client.',
-  'payroll.report.baseHours': 'Base hours',
-  'payroll.report.overtimeHours': 'Overtime hours',
-  'payroll.report.nightHours': 'Night hours',
-  'payroll.report.holidayHours': 'Holiday hours',
-  'payroll.report.allowance': 'Allowance (Rp)',
-  'payroll.report.gross': 'Gross (Rp)',
-  'payroll.report.total': 'Total ({n} guards)',
-  'payroll.report.emptyTitle': 'No shifts in this month',
-  'payroll.report.empty': 'This location had no scheduled shifts in the month. Choose another month.',
-  'payroll.report.overridden': 'An admin corrected this month. It stays as corrected: later changes to attendance or payroll rules do not change it.',
-  'payroll.report.open': 'This month has not ended, so the figures still change. An admin can correct it once it has ended.',
-  'payroll.override.action': 'Override',
-  'payroll.override.title': 'Correct the payroll of {month}',
-  'payroll.override.intro': 'Change the figures that are wrong. Gross is not recalculated from the allowance, so set both. The figures before and after are kept with your name and reason.',
-  'payroll.override.reasonHint': 'Say why the figures change, for example an allowance agreed with the client.',
-  'payroll.override.save': 'Save correction',
-  'payroll.override.saved': 'Payroll corrected.',
-  // payroll vendor file (TAQ-33 PR 4, D-136)
-  'payroll.export.template': 'Export format',
-  'payroll.export.action': 'Export',
-  // a client's own vendor file layouts (TAQ-33 PR 5, D-137)
-  'payroll.templates.title': 'Export templates',
-  'payroll.templates.intro': 'Which columns the payroll export of {site} writes, and what they are called. Templates you add are used by every location of the same client.',
-  'payroll.templates.errors.bundled_readonly': 'Bundled templates cannot be changed. Clone one to make your own.',
-  'payroll.templates.noClient': 'This location has no client company yet, so it has the bundled templates only. Assign a client in the Client companies tab first.',
-  'payroll.templates.add': 'Add template',
-  'payroll.templates.clone': 'Clone',
-  'payroll.templates.copyName': 'Copy of {name}',
-  'payroll.templates.bundled': 'Bundled',
-  'payroll.templates.format': 'File format',
-  'payroll.templates.columns': 'Columns',
-  'payroll.templates.employeeId': 'Employee ID',
-  'payroll.templates.editTitle': 'Edit {name}',
-  'payroll.templates.columnsHint': 'Type the column name your payroll system expects. Leave a field empty to keep it out of the file.',
-  'payroll.templates.preview': 'Column order in the file',
-  'payroll.templates.previewEmpty': 'No columns yet.',
-  'payroll.templates.saved': 'Template saved.',
-  'payroll.templates.deleteTitle': 'Delete this template?',
-  'payroll.templates.deleteBody': '"{name}" will no longer be offered for the payroll export.',
-  'payroll.templates.deleted': 'Template deleted.',
+  // "Rekap jam kerja": hours per shift and their CSV (D-190)
+  'ts.subtitle': 'Clock-in, clock-out and hours of every shift at {site}. The CSV opens in Excel.',
+  'ts.download': 'Download CSV',
+  'ts.emptyTitle': 'No shifts in this period',
+  'ts.empty': 'This location has no scheduled shifts in the chosen dates. Pick other dates.',
+  'ts.badRangeTitle': 'Check the dates',
 
   // settings
   'set.title': 'Settings',
@@ -427,18 +392,17 @@ export const en = {
   'site.earlyOutGrace': 'Early-out grace (min)',
   'site.absentAfter': 'Absent after (min)',
   'site.idleLock': 'Tablet idle lock (min)',
+  'site.scanRadius': 'Scan radius (m)',
   'site.notifLanguage': 'Notification language',
   'site.created': 'Site saved.',
   'site.operational': 'Operational settings',
   'dev.title': 'Tablets',
   'dev.hint': 'Tablets register themselves and stay pending until approved and assigned to a site.',
   'dev.lastSeen': 'Last seen',
-  'dev.approve': 'Approve',
   'dev.approveTitle': 'Approve tablet — {name}',
   'dev.revoke': 'Revoke',
   'dev.reassign': 'Change site',
   'dev.confirmRevoke': 'Revoke this tablet? It can no longer sync until approved again.',
-  'dev.approved': 'Tablet approved.',
   'dev.revoked': 'Tablet revoked.',
   'dev.empty': 'No tablets registered yet.',
   'rule.event': 'Event',
@@ -509,6 +473,7 @@ export const en = {
   ...patrol2En,
   ...pushEn,
   ...onboardEn,
+  ...jagaEn,
 } as const
 
 export type Key = keyof typeof en

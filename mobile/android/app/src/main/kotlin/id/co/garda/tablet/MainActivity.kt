@@ -32,7 +32,9 @@ class MainActivity : FlutterActivity() {
                         @Suppress("DEPRECATION")
                         info.versionCode.toLong()
                     }
-                    result.success(mapOf("name" to (info.versionName ?: ""), "code" to code.toString()))
+                    // model labels the tablet on the issuer's screen when it pairs (D-195).
+                    val model = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
+                    result.success(mapOf("name" to (info.versionName ?: ""), "code" to code.toString(), "model" to model))
                 } catch (e: Exception) {
                     result.error("unavailable", e.message, null)
                 }

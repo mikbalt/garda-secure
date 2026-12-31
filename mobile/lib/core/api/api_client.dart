@@ -14,7 +14,7 @@ class ApiException implements Exception {
   /// HTTP status, or null for network failures.
   final int? status;
 
-  /// Backend machine code, e.g. `device_pending`, `no_shift`.
+  /// Backend machine code, e.g. `device_revoked`, `no_shift`.
   final String? code;
   final String message;
 
@@ -67,7 +67,7 @@ class ApiException implements Exception {
 class ApiClient {
   ApiClient(this._auth, this._config, {Dio? dio})
       : _dio = dio ??
-            TrustStore.dio(BaseOptions(
+            Dio(BaseOptions(
               connectTimeout: const Duration(seconds: 12),
               receiveTimeout: const Duration(seconds: 25),
               sendTimeout: const Duration(seconds: 60),
@@ -93,7 +93,7 @@ class ApiClient {
   Future<dynamic> send(String method, String path, {Object? body, Map<String, dynamic>? query, String? guardId, String? guardToken, Duration? timeout}) async {
     Future<Response<dynamic>> go() async {
       final url = '${config.apiBase}$path';
-      TrustStore.checkUrl(url);
+      Https.checkUrl(url);
       final sent = DateTime.now();
       try {
         final res = await _dio.request<dynamic>(

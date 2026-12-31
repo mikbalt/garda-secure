@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,9 +15,9 @@ import (
 	"github.com/securepatrol/backend/internal/middleware"
 	"github.com/securepatrol/backend/internal/model"
 	"github.com/securepatrol/backend/internal/notification"
+	"github.com/securepatrol/backend/internal/pairing"
 	"github.com/securepatrol/backend/internal/repository"
 	"github.com/securepatrol/backend/internal/service"
-	"github.com/securepatrol/backend/internal/wire"
 )
 
 // ── /me ──────────────────────────────────────────────────────────────────────
@@ -362,6 +363,15 @@ func (h *Handler) updateGuard(c *fiber.Ctx) error {
 		if _, err := repository.UpdateGuard(ctx, tx, *g); err != nil {
 			return err
 		}
+		if before.Status == "active" && g.Status != "active" {
+			if err := repository.CloseRosterOnDeactivation(ctx, tx, g.ID); err != nil {
+				return err
+			}
+			// A deactivated guard's phone stops working with the same commit (D-196).
+			if err := pairing.RevokeGuardPhones(ctx, tx, g.ID, "guard_deactivated", service.Now()); err != nil {
+				return err
+			}
+		}
 		if err := repository.DropHomePlacement(ctx, tx, g.ID); err != nil {
 			return err
 		}
@@ -458,10 +468,13 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 	if err := service.CheckLengths(service.S("name", b.Name, service.MaxShortText)); err != nil {
 		return err
 	}
-	switch b.Status {
-	case "pending", "active", "revoked":
-	default:
-		return service.BadRequest("invalid_status", "status must be pending, active or revoked")
+	switch {
+	case b.Status != "active" && b.Status != "revoked": // a tablet is active from its pairing (D-195)
+		return service.BadRequest("invalid_status", "status must be active or revoked")
+	case b.Status == "active" && d.Status == "revoked": // it pairs again by QR (D-202)
+		return service.Conflict("device_revoked", "a revoked tablet cannot be re-activated; pair it again by QR")
+	case b.Status == "revoked" && d.Status != "revoked":
+		middleware.SetAuditAction(c, "pair_revoke")
 	}
 	b.SiteID = nilIfEmpty(b.SiteID)
 	if b.SiteID != nil {
@@ -509,57 +522,13 @@ func (h *Handler) updateDevice(c *fiber.Ctx) error {
 		return err
 	}
 	h.Notifier.Wake(ctx, staged)
-	return c.JSON(out)
-}
-
-// resetDevice sets a device back to pending so it can be re-paired.
-// Status, last_seen_at and push_token are cleared. Idempotent.
-func (h *Handler) resetDevice(c *fiber.Ctx) error {
-	d, err := repository.GetDevice(c.Context(), h.DB, c.Params("id"))
-	if err != nil {
-		return err
-	}
-	if !scopeOf(c).AllowsDevice(d) {
-		return repository.ErrNotFound
-	}
-	middleware.SetAuditBefore(c, d)
-	out, err := repository.ResetDevice(c.Context(), h.DB, d.ID)
-	if err != nil {
-		return err
+	if out.Status == "revoked" && d.Status != "revoked" {
+		h.disableDeviceUser(ctx, out)
 	}
 	return c.JSON(out)
 }
 
 // ── Tablet bootstrap ─────────────────────────────────────────────────────────
-
-func (h *Handler) registerDevice(c *fiber.Ctx) error {
-	var b wire.RegisterDeviceBody
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	b.Name = strings.TrimSpace(b.Name)
-	if b.Name == "" || len(b.Name) > 100 {
-		return service.BadRequest("invalid_name", "name is required (max 100 characters)")
-	}
-	p := middleware.GetPrincipal(c)
-	var d *model.Device
-	err := h.writeWithEvents(c, func(tx pgx.Tx) ([]notification.Event, error) {
-		var created bool
-		var err error
-		if d, created, err = repository.RegisterDeviceNew(c.Context(), tx, p.Realm, p.Subject, b.Name); err != nil || !created {
-			return nil, err
-		}
-		// A new tablet waits for approval: tell the realm's admins (push).
-		return []notification.Event{{
-			Type: notification.EventDevicePending, Realm: p.Realm, RefID: d.ID,
-			DedupeKey: "device_pending:" + d.ID, Params: map[string]string{"device": d.Name},
-		}}, nil
-	})
-	if err != nil {
-		return err
-	}
-	return c.JSON(d)
-}
 
 func (h *Handler) deviceMe(c *fiber.Ctx) error {
 	d := middleware.GetDevice(c)
@@ -589,6 +558,10 @@ func (h *Handler) deviceRoster(c *fiber.Ctx) error {
 		time.Duration(site.Config().ClockWindowMinutes)*time.Minute)
 	if err != nil {
 		return err
+	}
+	if own := middleware.GetFieldActor(c).OwnGuard(); own != "" {
+		// A phone learns only its own guard's PIN hash (D-196).
+		roster = slices.DeleteFunc(roster, func(g model.RosterGuard) bool { return g.ID != own })
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"site_id": site.ID, "guards": roster, "generated_at": time.Now().UTC()})

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -26,10 +28,54 @@ var (
 	ErrInvalidRecipient = errors.New("invalid recipient")
 )
 
+// FailureReason maps a channel error to a short machine reason:
+// not_configured, invalid_recipient, destination_not_allowed, timeout,
+// connection_failed, tls_failed, auth_failed, rejected or failed. It is what
+// the dashboard shows (translated); the raw error stays in the server log.
+func FailureReason(err error) string {
+	var (
+		netErr  net.Error
+		opErr   *net.OpError
+		dnsErr  *net.DNSError
+		tpErr   *textproto.Error
+		stErr   *StatusError
+		certErr *tls.CertificateVerificationError
+		hostErr x509.HostnameError
+		authErr x509.UnknownAuthorityError
+		recErr  tls.RecordHeaderError
+	)
+	switch {
+	case errors.Is(err, ErrNotConfigured):
+		return "not_configured"
+	case errors.Is(err, ErrInvalidRecipient):
+		return "invalid_recipient"
+	case errors.Is(err, netguard.ErrBlocked):
+		return "destination_not_allowed"
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &netErr) && netErr.Timeout():
+		return "timeout"
+	case errors.As(err, &certErr), errors.As(err, &hostErr), errors.As(err, &authErr), errors.As(err, &recErr):
+		return "tls_failed"
+	case errors.As(err, &tpErr):
+		if tpErr.Code == 530 || tpErr.Code == 534 || tpErr.Code == 535 {
+			return "auth_failed"
+		}
+		return "rejected"
+	case errors.As(err, &stErr):
+		if stErr.Status == http.StatusUnauthorized || stErr.Status == http.StatusForbidden {
+			return "auth_failed"
+		}
+		return "rejected"
+	case errors.As(err, &dnsErr), errors.As(err, &opErr):
+		return "connection_failed"
+	}
+	return "failed"
+}
+
 // StatusError is a non-2xx answer of an HTTP channel API.
 type StatusError struct {
 	Status int
-	Detail string // response excerpt, for the delivery log only
+	Code   int    // provider error code (WhatsApp Cloud: error.code), 0 when absent
+	Detail string // response excerpt, for the server log only
 }
 
 func (e *StatusError) Error() string {
@@ -250,7 +296,13 @@ func (w whatsAppChannel) Send(ctx context.Context, cfg settings.Channels, to, su
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
 		detail, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
-		return &StatusError{Status: resp.StatusCode, Detail: strings.TrimSpace(string(detail))}
+		var e struct {
+			Error struct {
+				Code int `json:"code"`
+			} `json:"error"`
+		}
+		_ = json.Unmarshal(detail, &e) // best effort: a cut or non-JSON body leaves Code 0
+		return &StatusError{Status: resp.StatusCode, Code: e.Error.Code, Detail: strings.TrimSpace(string(detail))}
 	}
 	return nil
 }

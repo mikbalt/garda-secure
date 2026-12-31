@@ -8,12 +8,14 @@ const numbers = {
   early_out_grace_minutes: '5',
   absent_after_minutes: '30',
   idle_lock_minutes: '5',
+  scan_radius_m: '0',
 }
 
 describe('siteConfigForSave', () => {
   it('keeps a stored setting the form does not edit', () => {
-    const stored = { ...numbersAsConfig(), language: 'id', scan_radius_m: 0 } as SiteConfig
+    const stored = { ...numbersAsConfig(), language: 'id', scan_radius_m: 150, future_key: 1 } as SiteConfig
     const saved = siteConfigForSave(stored, 'en', numbers)
+    expect((saved as unknown as { future_key: number }).future_key).toBe(1)
     expect(saved.scan_radius_m).toBe(0)
     expect(saved.language).toBe('en')
     expect(saved.clock_window_minutes).toBe(20)
@@ -25,5 +27,5 @@ describe('siteConfigForSave', () => {
 })
 
 function numbersAsConfig() {
-  return { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5 }
+  return { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5, scan_radius_m: 0 }
 }

@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -91,6 +91,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # TAQ-155: without a cache every run downloads the Gradle tree from
+          # Maven Central, which rate-limits shared runner IPs with 429.
+          cache: gradle
       - name: flutter pub get (lockfile enforced once committed)
         run: |
           if [ -f pubspec.lock ]; then flutter pub get --enforce-lockfile
@@ -137,7 +140,7 @@ jobs:
         if: env.HAS_SIGNING == 'true'
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: env.HAS_SIGNING == 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -178,19 +181,6 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
-
-      - name: Bundle the installation's private CA (optional)
-        if: env.HAS_SIGNING == 'true'
-        env:
-          CA_PEM: ${{ secrets.SECUREPATROL_CA_PEM }}
-        run: |
-          if [ -n "$CA_PEM" ]; then
-            mkdir -p assets/certs
-            printf '%s\n' "$CA_PEM" > assets/certs/securepatrol-ca.crt
-            echo "Bundled private CA ($(grep -c 'BEGIN CERTIFICATE' assets/certs/securepatrol-ca.crt) cert)."
-          else
-            echo "::notice::SECUREPATROL_CA_PEM not set: the APK trusts system CAs only (fine with a public certificate)."
-          fi
 
       - name: flutter build apk --release
         if: env.HAS_SIGNING == 'true'

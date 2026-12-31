@@ -25,7 +25,9 @@ const EXPECTED: Record<Capability, Role[]> = {
   overrideAttendance: ['admin'],
   editSchedules: ['admin'],
   editGuards: ['admin'],
+  pairGuardPhone: ['admin', 'supervisor'],
   editRoutes: ['admin'],
+  printQrStickers: ['admin', 'supervisor'],
   manageIncidents: ['admin', 'supervisor'],
   viewSos: ['admin', 'supervisor'],
   viewDefects: ['admin', 'supervisor'],
@@ -43,16 +45,10 @@ const EXPECTED: Record<Capability, Role[]> = {
   exportProofPack: ['admin', 'supervisor'],
   manageSites: ['admin'],
   manageUsers: ['admin'],
-  manageDeviceAccounts: ['admin'],
-  resetDevice: ['admin', 'platform-admin'],
   viewAttendanceHistory: ['admin', 'supervisor', 'hr'],
   viewVisitorDetail: ['admin', 'supervisor'],
   startUpdate: ['platform-admin'],
-  editPayrollRules: ['admin'],
-  readPayrollReport: ['admin', 'supervisor', 'hr'],
-  editPayrollOverride: ['admin'],
-  exportPayroll: ['admin', 'supervisor', 'hr'],
-  editPayrollTemplates: ['admin'],
+  readTimesheet: ['admin', 'supervisor', 'hr'],
 }
 
 describe('capability matrix', () => {
@@ -82,10 +78,14 @@ describe('capability matrix', () => {
     expect(can(['admin'], 'managePlatform')).toBe(false)
   })
 
-  it('keeps user and tablet-account management with realm admins (F1)', () => {
+  it('keeps user management with realm admins (F1)', () => {
     expect(can(['platform-admin'], 'manageUsers')).toBe(false)
     expect(can(['admin', 'platform-admin'], 'manageUsers')).toBe(true)
-    expect(can(['supervisor'], 'manageDeviceAccounts')).toBe(false)
+  })
+
+  it('has no tablet accounts and no reset to pending: tablets pair by QR (D-195)', () => {
+    expect(Object.keys(CAPABILITIES)).not.toContain('manageDeviceAccounts')
+    expect(Object.keys(CAPABILITIES)).not.toContain('resetDevice')
   })
 })
 

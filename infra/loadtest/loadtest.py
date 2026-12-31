@@ -246,17 +246,15 @@ def setup(creds, state_path):
         for g in guards:  # one-off shifts: a running one for the whole run + UI pass (re-runs add another; harmless)
             must(call("POST", "/shifts", t, {"site_id": sid, "guard_id": g["id"], "start_time": iso(now - 1800),
                                               "end_time": iso(now + 9 * 3600)}), what="shift", ok=(200, 201, 409))
-        acc = must(call("POST", "/device-accounts", t, {"name": f"load tablet {sname[-1]}"}), what="device account")
-        tab = kc_token(realm, {"grant_type": "password", "client_id": "securepatrol-tablet", "username": acc["account"]["username"],
-                               "password": acc["password"], "scope": "openid offline_access"})
-        tt = tab["access_token"]
-        must(call("POST", "/device/register", tt, {"name": f"Load tablet {sname[-1]}"}), what="register")
-        devs = must(call("GET", "/devices", t), what="devices")
-        dev = [d for d in devs if d["name"] == f"Load tablet {sname[-1]}"][0]
-        must(call("PUT", f"/devices/{dev['id']}", t, {"name": dev["name"], "site_id": sid, "status": "active"}), what="approve")
+        # Pair the tablet by QR (D-195): scan, Setujui by the issuer, collect the offline token.
+        pair = must(call("POST", "/pair-tokens", t, {"scope": "site", "site_id": sid}), what="pair token")
+        scan = {"code": pair["code"], "install_id": secrets.token_hex(16), "client": "tablet", "label": f"Load tablet {sname[-1]}"}
+        must(call("POST", "/pair/redeem", None, scan), ok=(202,), what="scan")
+        must(call("POST", f"/pair-tokens/{pair['id']}/approve", t, {}), what="Setujui")
+        tab = must(call("POST", "/pair/redeem", None, scan), what="collect")
         state["sites"].append({"realm": realm, "site_id": sid, "name": sname, "route_id": route["id"], "guards": guards,
                                "tablet": {"refresh_token": tab["refresh_token"]}})
-        print(f"{realm}: site {sid}, {len(guards)} guards, route {route['id']}, tablet approved")
+        print(f"{realm}: site {sid}, {len(guards)} guards, route {route['id']}, tablet paired")
     json.dump(state, open(state_path, "w"), indent=1)
     os.chmod(state_path, 0o600)
 
@@ -450,7 +448,7 @@ def tablet_beacon(site, tablet, stop):
     while not stop:
         call("POST", "/device/telemetry", tablet.token(), {"app_version": "loadtest", "app_build": "1", "platform": "android", "os_version": "14",
                                                            "outbox_pending": 0, "outbox_failed": 0, "sos_pending": 0, "clock_offset_ms": 0,
-                                                           "private_ca": True, "errors": []})
+                                                           "errors": []})
         if n % 5 == 0:
             call("GET", "/device/routes", tablet.token())
             call("GET", "/device/roster", tablet.token())

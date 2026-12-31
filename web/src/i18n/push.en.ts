@@ -83,8 +83,6 @@ export const pushEn = {
   'push.ev.attendance_review.desc': 'A clock-in is waiting in the review queue, e.g. far from the post or with an unclear selfie.',
   'push.ev.defect_opened': 'New facility damage',
   'push.ev.defect_opened.desc': 'A guard reported damage such as a broken light, CCTV or door.',
-  'push.ev.device_pending': 'Tablet waiting for approval',
-  'push.ev.device_pending.desc': 'A new tablet signed in and must be approved before guards can use it.',
   'push.ev.device_unhealthy': 'Tablet problem',
   'push.ev.device_unhealthy.desc': 'A tablet stopped syncing, its clock is wrong, or it reports errors.',
 

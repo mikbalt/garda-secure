@@ -83,6 +83,34 @@ func (l *Limiter) run(ctx context.Context, key string, perMinute int, peek bool)
 	return res[0] == 1, time.Duration(res[1]) * time.Millisecond
 }
 
+// Struck reports whether key has collected max strikes in its current
+// window, and how long that window still runs. Fails open like Allow.
+func (l *Limiter) Struck(ctx context.Context, key string, max int) (bool, time.Duration) {
+	if l == nil || l.rdb == nil {
+		return false, 0
+	}
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	n, err := l.rdb.Get(ctx, "st:"+key).Int()
+	if err != nil || n < max {
+		return false, 0
+	}
+	ttl, _ := l.rdb.PTTL(ctx, "st:"+key).Result()
+	return true, ttl
+}
+
+// Strike counts one strike of key; the window starts at the first strike.
+func (l *Limiter) Strike(ctx context.Context, key string, window time.Duration) {
+	if l == nil || l.rdb == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	if n, err := l.rdb.Incr(ctx, "st:"+key).Result(); err == nil && n == 1 {
+		l.rdb.PExpire(ctx, "st:"+key, window)
+	}
+}
+
 // TooManyRequests renders the 429 response with Retry-After (seconds).
 func TooManyRequests(c *fiber.Ctx, retry time.Duration) error {
 	secs := int(math.Ceil(retry.Seconds()))
@@ -97,14 +125,15 @@ func TooManyRequests(c *fiber.Ctx, retry time.Duration) error {
 
 // LimitAuthFailures throttles clients (by IP) that keep failing
 // authentication: each 401 consumes one of perMinute; once exhausted, the IP
-// gets 429 before its token is even parsed. Must run before JWT.
-func LimitAuthFailures(l *Limiter, perMinute int) fiber.Handler {
+// gets 429 before its token is even parsed. POSTs to the exempt paths (SOS)
+// are never refused, though their 401s still count. Must run before JWT.
+func LimitAuthFailures(l *Limiter, perMinute int, exempt ...string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		if perMinute <= 0 {
 			return c.Next()
 		}
 		key := "authfail:" + ClientIP(c)
-		if ok, retry := l.Peek(c.Context(), key, perMinute); !ok {
+		if ok, retry := l.Peek(c.Context(), key, perMinute); !ok && !isExemptPost(c, exempt) {
 			return TooManyRequests(c, retry)
 		}
 		err := c.Next()
@@ -116,10 +145,13 @@ func LimitAuthFailures(l *Limiter, perMinute int) fiber.Handler {
 }
 
 // LimitWrites caps mutating requests per authenticated principal: tablets
-// (role device) get devicePerMinute, web users userPerMinute. Must run after
-// JWT.
-func LimitWrites(l *Limiter, userPerMinute, devicePerMinute int) fiber.Handler {
+// (role device) get devicePerMinute, web users userPerMinute. POSTs to the
+// exempt paths (SOS) are neither limited nor counted. Must run after JWT.
+func LimitWrites(l *Limiter, userPerMinute, devicePerMinute int, exempt ...string) fiber.Handler {
 	return func(c *fiber.Ctx) error {
+		if isExemptPost(c, exempt) {
+			return c.Next()
+		}
 		switch c.Method() {
 		case fiber.MethodPost, fiber.MethodPut, fiber.MethodPatch, fiber.MethodDelete:
 		default:
@@ -160,6 +192,19 @@ func LimitJSONBody(max int, uploads ...string) fiber.Handler {
 		}
 		return c.Next()
 	}
+}
+
+// isExemptPost reports whether c is a POST to one of the exempt paths.
+func isExemptPost(c *fiber.Ctx, exempt []string) bool {
+	if c.Method() != fiber.MethodPost {
+		return false
+	}
+	for _, p := range exempt {
+		if pathMatches(p, c.Path()) {
+			return true
+		}
+	}
+	return false
 }
 
 // pathMatches compares a path with a pattern whose "*" segments match any

@@ -46,7 +46,8 @@ Registry access needs nothing extra: the job passes its short-lived `GITHUB_TOKE
 
 Clone to `/opt/securepatrol` with a read-only deploy key (the deploy user must be able
 to run `docker` and `git fetch`), create `infra/.env` (`make env`), set
-`IMAGE_REPO=ghcr.io/<owner>/securepatrol` in it, `make certs`, mount the off-site disk.
+`IMAGE_REPO=ghcr.io/<owner>/securepatrol` in it, get the Let's Encrypt certificate
+([Certificates](certificates.md)), mount the off-site disk.
 Do not edit tracked files on the server — the deploy refuses a dirty work tree;
 machine-specific settings belong in `.env`.
 
@@ -54,6 +55,8 @@ machine-specific settings belong in `.env`.
 
 * Release: `git tag v1.2.3 && git push origin v1.2.3` (or *Run workflow* with an
   existing tag).
+* **Before tagging:** run the [pre-release live-alert smoke](notifications.md#pre-release-live-alert-smoke)
+  (`scripts/smoke-alerts.sh`; CI does not live-send).
 * **Before every image rollback, and before emptying `VENDOR_REALM`:** step 0 below, while
   the new code still runs.
 * **Rollback without schema change** (both releases have the same migrations): step 0, then

@@ -13,7 +13,7 @@ Agent tag format: `<pc-or-user>/<short-name>`, e.g. `muhamhad-pc1/claude`.
 
 ## Migration numbers
 
-Next free: **029**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
+Next free: **033**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
 
 ## Done
 
@@ -21,6 +21,45 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | Item 276: mutation gate CI job (tests/mutations/<TAQ-n>/*.patch must fail their target), advisory through 2027-01-05 | D-176 | #271 |
+| 2026-12-24 | TAQ-164: one `FieldActor` for tablet and guard phone requests; the parallel phone checks from #293 (`GetPhone`, `FieldSource`, phone branches in the guard middleware) are gone. No behaviour change | D-203 | #296 |
+| 2026-12-24 | TAQ-162 cleanup: a revoked tablet is no longer re-activated (409 `device_revoked`, "Re-activate" button gone); it pairs again by QR as a new device. Pairing audit rows are named `pair_issue`, `pair_redeem`, `pair_approve`, `pair_reject`, `pair_revoke` | D-202 | #295 |
+| 2026-12-23 | TAQ-163: the guard phone works offline: patrol records and SOS queue in an IndexedDB outbox and replay in order (SOS first) with client ids; the PIN is checked offline against the guard's own bcrypt hash (records flagged `guard_unverified`); a `/jaga/` service worker keeps the shell, routes and roster; install prompt; WASM QR fallback; damaged-QR photo | D-201 | #294 |
+| 2026-12-23 | TAQ-158: a guard QR ("Pasang HP satpam") pairs the guard's own phone as a PWA (`jaga.html`) after Setujui; the phone gets a session cookie, opens with the guard's PIN and may patrol and send SOS only; a new pairing replaces the guard's old phone (migration 032) | D-200 | #293 |
+| 2026-12-23 | TAQ-157: a tablet pairs by scanning a site QR from "Pasang tablet"; the issuer taps Setujui within 5 min and the tablet gets an offline token (migration 030, `POST /pair/redeem`); registration, the pending status, tablet accounts and the bundled private CA are gone (migration 031, D-195) | D-199 | #290 |
+| 2026-12-23 | TAQ-156 (folds TAQ-136): install.sh is non-interactive (flags or GARDA_*, secrets from files), checks public DNS, gets Let's Encrypt before the stack starts, creates the owner's realm-admin account once; exit 0/1/2; private CA removed (dev-certs for localhost only) | D-198 | #291 |
+| 2026-12-23 | TAQ-160 (folds TAQ-150): "Cetak stiker QR" on the site card downloads an A4 PDF of the site's active checkpoints, grouped by route, each sticker with "Berlaku sampai <date>"; the per-route QR sheet shows the expiry too | D-193 | #289 |
+| 2026-12-23 | TAQ-161: Pengaturan has four buckets (Lokasi & Perangkat, Peringatan, Perusahaan, Sistem) with pages as tabs at /settings/<bucket>/<page>; old ?tab= links redirect for one release | D-192 | #288 |
+| 2026-12-23 | TAQ-159: Keycloak login uses the GARDA theme (placeholder wordmark until TAQ-50, "Masuk ke GARDA"), Indonesian only; `en` dropped from client realms | D-191 | #286 |
+| 2026-12-22 | TAQ-144/149: "Gaji kotor", the payroll report, payroll rules and the monthly seal go (migration 029); "Rekap jam kerja" lists hours per shift and exports an Excel CSV | D-190 | #284 |
+| 2026-12-22 | TAQ-140: integration tests build garda-verify with `.exe` on Windows | D-179 | #274 |
+| 2026-12-22 | TAQ-147, TAQ-152, TAQ-153, TAQ-154: Indonesian notification dates and Keycloak login, `--ghcr-token` in the install doc, SOS card at 390 px | D-189 | #283 |
+| 2026-12-22 | TAQ-146: the delivery log stores a reason code; a failed WhatsApp send reads "Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor."; vendor WhatsApp token setup in install.md | D-187 | #281 |
+| 2026-12-22 | Onboarding: setup checklist merged into the wizard (alerts + shift steps, every guard needs a PIN); /setup redirects | D-188 | #282 |
+| 2026-12-22 | TAQ-137: unit tests stamp jsdom animation frames with performance.now(); WeeklyChart no longer times out under load | D-183 | #277 |
+| 2026-12-22 | TAQ-155: the debug APK CI job caches Gradle dependencies, so Maven Central's 429 stops failing it | D-184 | #278 |
+| 2026-12-22 | TAQ-145: the setup wizard's *Buat lokasi* no longer blanks the page and loops `GET /clients` when client companies are off | D-186 | #280 |
+| 2026-12-22 | TAQ-148: home "Perlu tindakan" card shows the open SOS instead of "Semua aman" | D-185 | #279 |
+| 2026-12-22 | TAQ-138: the dashboard backs off its live patrol poll while the socket is up | D-180 | #275 |
+| 2026-12-22 | TAQ-142: the demo mock deactivates a deactivated guard's templates and drops their shifts past the 24 h SOS bound | D-181 | #276 |
+| 2026-12-22 | TAQ-98: one push refresh table and executor; push_service.dart split into message, platform and service | D-182 | #239 |
+| 2026-12-22 | TAQ-139: demo sites seed a scan radius | D-178 | #273 |
+| 2026-12-22 | TAQ-141: docs/api.md names the 409 `shift_has_attendance` code on PUT and DELETE /shifts/:id | D-177 | #272 |
+| 2026-12-22 | TAQ-119: hide the Audit menu item from a site-limited admin | D-172 | #265 |
+| 2026-12-22 | TAQ-133: the site form edits the scan radius | D-173 | #266 |
+| 2026-12-22 | TAQ-131: the Patrol page owns the live socket; its badge poll backs off while it is up | D-174 | #269 |
+| 2026-12-22 | TAQ-132: realm-wide log and audit rows use their own site's time zone | D-175 | #270 |
+| 2026-12-22 | TAQ-125: updateShift checks for attendance inside its transaction, under the shift row lock | D-171 | #268 |
+| 2026-12-22 | TAQ-123: deactivating a guard deactivates their templates and removes shifts past the 24 h SOS bound | D-170 | #267 |
+| 2026-12-22 | TAQ-120: the printed-command proof pack test reads the last page, not page 3 | D-169 | #264 |
+| 2026-12-22 | TAQ-121/128/130: unattended off-site runs never restic init; the bundle reads the live .env; e2e off-site guards + restic restore manifest | D-168 | #259 #263 #261 |
+| 2026-12-22 | TAQ-129: OffsiteMetricMissing absent() alert, warning 1 h / critical 2 h | - | #262 |
+| 2026-12-22 | TAQ-126: POST /sos skips the generic auth-failure and write limiters | D-167 | #258 |
+| 2026-12-22 | TAQ-122: tablet cancels an SOS alarm only after the server confirms the ack | D-166 | #254 |
+| 2026-12-22 | TAQ-124: nginx admin allow-list denies the stack subnet first; 172.16.0.0/12 out of the default | D-165 | #256 |
+| 2026-12-22 | TAQ-127: drop the dead platform-admin grant on device reset | - | #255 |
+| 2026-12-22 | TAQ-7 follow-up: CI live-send smoke job removed; pre-release scripts/smoke-alerts.sh | D-164 | #253 |
+| 2026-12-20 | TAQ-107: probes not counted at the metrics source; one SLI ratio per window; SLO budgets as a rule | D-163 | #238 |
 | 2026-12-20 | TAQ-117: split runbook.md into task-scoped docs/ops pages, one symptom table | - | #245 |
 | 2026-12-20 | TAQ-111: edge includes the SPA CSP from web/nginx-security-headers.conf, no copy | - | #242 |
 | 2026-12-20 | TAQ-88: per-channel delivery routes replace the isPush branches | - | #240 |

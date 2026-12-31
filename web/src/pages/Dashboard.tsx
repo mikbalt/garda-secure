@@ -8,7 +8,7 @@ import {
   ClipboardCheck,
   ListChecks,
   ShieldAlert,
-  Tablet,
+  Siren,
   TimerOff,
   UserX,
   type LucideIcon,
@@ -20,15 +20,19 @@ import { Card, ErrorState } from '../components/ui/States'
 import { Badge, Dot, SeverityBadge, StatusBadge } from '../components/ui/Badge'
 import { buttonClass, type Tone } from '../components/ui/styles'
 import { SegmentedBar } from './patrol/kit'
+import { useNow } from './patrol/format'
 import { isGraphiteRoute } from '../lib/graphite'
-import { devices as devicesApi } from '../api/resources/devices'
 import { incidents as incidentsApi } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
 import { patrolLive } from '../api/resources/patrol'
 import { reports } from '../api/resources/reports'
+import { useActiveSos } from '../hooks/useActiveSos'
 import { useAuth } from '../hooks/useAuth'
+import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../hooks/usePatrolLive'
+import { useSite } from '../context/site'
 import { useSetupProgress } from '../hooks/useSetupProgress'
+import { STEP_TITLE } from '../lib/onboarding'
 import { incidentTypeLabel, useI18n, type Key } from '../i18n/context'
 import { addDays, formatDay, formatTime, todayIn } from '../lib/time'
 import type { Site } from '../types'
@@ -96,24 +100,15 @@ function SetupCallout() {
   const { t } = useI18n()
   const s = useSetupProgress()
   if (!s.enabled || s.isLoading || s.complete || !s.next) return null
-  const NextIcon = s.next.icon
-  // One compact line. The next step is the button itself; the full checklist
-  // stays in the sidebar card and /setup.
+  // One compact line; the button opens the wizard at its next step. No count: the wizard's own may add a client step.
   return (
     <ActionStrip
       icon={ListChecks}
-      title={
-        <>
-          {t('setup.cardTitle', { site: s.site?.name ?? '' })}{' '}
-          <span className="num whitespace-nowrap font-normal text-gray-500">
-            {s.done}/{s.total}
-          </span>
-        </>
-      }
+      title={t('setup.cardTitle', { site: s.site?.name ?? '' })}
       action={
-        <Link to={s.next.to} className={buttonClass('secondary', 'sm', 'self-start sm:self-auto')}>
-          <NextIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          {t(s.next.cta)}
+        <Link to="/setup/wizard" className={buttonClass('secondary', 'sm', 'self-start sm:self-auto')}>
+          {t('setup.cardBody', { step: t(STEP_TITLE[s.next]) })}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       }
     />
@@ -146,10 +141,12 @@ function Today({ site }: { site: Site }) {
     ...attendanceDaily.day(site.id, yesterday),
     refetchInterval: 60_000,
   })
+  // Pushed nudges refresh it; poll slowly while the socket is up (D-062).
+  const { connected } = usePatrolLive(can('viewPatrol') ? site.id : '')
   const live = useQuery({
     ...patrolLive.list(site.id),
     enabled: can('viewPatrol'),
-    refetchInterval: 10_000,
+    refetchInterval: connected ? LIVE_POLL_CONNECTED_MS : LIVE_POLL_FALLBACK_MS,
   })
   const incidents = useQuery({
     ...incidentsApi.recent(site.id, tz),
@@ -162,10 +159,12 @@ function Today({ site }: { site: Site }) {
     enabled: can('manageIncidents'),
     refetchInterval: 120_000,
   })
-  const devices = useQuery({ ...devicesApi.list(), enabled: can('viewSetup') })
+  // Same realm-wide list and poll as the SOS banner, so the card never says "all clear" under it.
+  const openSos = useActiveSos().data ?? []
+  const { sites } = useSite()
 
   const s = summary.data
-  const now = Date.now()
+  const now = useNow(30_000)
 
   const onDuty = useMemo(
     () =>
@@ -176,6 +175,15 @@ function Today({ site }: { site: Site }) {
   )
 
   const actions: ActionItem[] = []
+  if (openSos.length > 0) {
+    const a = openSos[0] // newest first
+    actions.push({
+      id: 'sos', tone: 'red', icon: Siren,
+      title: t('today.act.sos', { site: sites.find((x) => x.id === a.site_id)?.name ?? '—', min: Math.max(0, Math.floor((now - Date.parse(a.fired_at)) / 60_000)) }),
+      hint: openSos.length > 1 ? t('today.act.sosMore', { n: openSos.length - 1 }) : undefined,
+      to: `/incidents?tab=sos&site=${a.site_id}`, cta: t('sos.acknowledge'),
+    })
+  }
   for (const p of live.data ?? []) {
     for (const cp of (p.progress.checkpoints ?? []).filter((c) => c.status === 'overdue')) {
       actions.push({
@@ -205,10 +213,6 @@ function Today({ site }: { site: Site }) {
       title: t('today.act.incident', { severity: t(`severity.${i.severity}` as Key), type: incidentTypeLabel(lang, i.type) }),
       hint: [i.location, i.guard_name].filter(Boolean).join(' · '), to: '/incidents', cta: t('today.act.view'),
     })
-  }
-  const pendingDevices = (devices.data ?? []).filter((d) => d.status === 'pending').length
-  if (pendingDevices > 0) {
-    actions.push({ id: 'devices', tone: 'blue', icon: Tablet, title: t('today.act.device', { n: pendingDevices }), to: '/settings?tab=devices', cta: t('today.act.approve') })
   }
 
   const weekly = (s?.weekly_attendance ?? []).map((d) => ({ ...d, label: formatDay(d.date, lang, false).replace(/ \d{4}$/, '') }))

@@ -625,57 +625,12 @@ func TestUserManagementViaKeycloak(t *testing.T) {
 	}
 	e.expect(e.do("GET", "/api/v1/users/"+totp.ID, scopedTok, "", nil), 404, "scoped admin reads unscoped user")
 
-	// Device accounts.
-	d := e.expect(e.do("POST", "/api/v1/device-accounts", admin, "", map[string]any{"name": "Pos Utara"}), 201, "device account").obj()
-	acc := d["account"].(map[string]any)
-	accID := acc["id"].(string)
-	if acc["username"] != "device-pos-utara" || len(d["password"].(string)) != 24 {
-		t.Fatalf("device account = %v", d)
-	}
-	if s := kc.Get(realm4, accID); !slices.Equal(s.Roles, []string{"device"}) || s.TempPass || len(s.RequiredActions) != 0 || s.Email == "" {
-		t.Fatalf("keycloak device user = %+v", s)
-	}
-	e.expect(e.do("POST", "/api/v1/device-accounts", admin, "", map[string]any{"name": "pos utara"}), 409, "duplicate device")
-	tablet := e.token(realm4, accID, "securepatrol-tablet", "device")
-	utara := e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "Tab Utara"}), 200, "register").str("id")
-	l := e.expect(e.do("GET", "/api/v1/device-accounts", admin, "", nil), 200, "device accounts").list()
-	if len(l) != 1 || l[0].(map[string]any)["device"].(map[string]any)["name"] != "Tab Utara" {
-		t.Fatalf("device accounts = %v", l)
-	}
-	if strings.Contains(string(e.do("GET", "/api/v1/users", admin, "", nil).raw), accID) {
+	// A tablet's Keycloak user (role device, D-195) is no person: /users neither lists nor serves it.
+	acc := kc.AddUser(realm4, kcfake.User{Username: "device-pos-utara-ab12", Enabled: true, Roles: []string{"device"}})
+	if strings.Contains(string(e.do("GET", "/api/v1/users", admin, "", nil).raw), acc.ID) {
 		t.Fatal("device account listed as a user")
 	}
-	e.expect(e.do("GET", "/api/v1/users/"+accID, admin, "", nil), 404, "device via /users")
-	e.expect(e.do("POST", "/api/v1/device-accounts/"+sitiID+"/reset-password", admin, "", nil), 404, "person via /device-accounts")
-	rp := e.expect(e.do("POST", "/api/v1/device-accounts/"+accID+"/reset-password", admin, "", nil), 200, "device reset").obj()
-	if rp["password"] == d["password"] || kc.Get(realm4, accID).Password != rp["password"] {
-		t.Fatalf("device reset = %v", rp)
-	}
-	e.expect(e.do("PUT", "/api/v1/device-accounts/"+accID, admin, "", map[string]any{"enabled": false}), 200, "disable device")
-	if kc.Get(realm4, accID).Enabled {
-		t.Fatal("device account still enabled")
-	}
-
-	// A site-limited admin manages the accounts of unassigned tablets and of
-	// tablets at their sites, no others.
-	for _, c := range []struct {
-		where, site string
-		visible     bool
-	}{{"unassigned", "", true}, {"own site", a.site, true}, {"other site", b.site, false}} {
-		if c.site != "" {
-			e.expect(e.do("PUT", "/api/v1/devices/"+utara, admin, "", map[string]any{"status": "active", "site_id": c.site}), 200, "move to "+c.where)
-		}
-		l := e.expect(e.do("GET", "/api/v1/device-accounts", scopedTok, "", nil), 200, "scoped device accounts").list()
-		if slices.Contains(ids(l), accID) != c.visible {
-			t.Errorf("tablet %s: scoped admin lists %v, visible want %v", c.where, ids(l), c.visible)
-		}
-		want := 200
-		if !c.visible {
-			want = 404
-		}
-		e.expect(e.do("PUT", "/api/v1/device-accounts/"+accID, scopedTok, "", map[string]any{"enabled": false}), want, "scoped update, tablet "+c.where)
-		e.expect(e.do("POST", "/api/v1/device-accounts/"+accID+"/reset-password", scopedTok, "", nil), want, "scoped reset, tablet "+c.where)
-	}
+	e.expect(e.do("GET", "/api/v1/users/"+acc.ID, admin, "", nil), 404, "device via /users")
 
 	// Roles and availability.
 	e.expect(e.do("GET", "/api/v1/users", e.web(realm4, "um-sup", "supervisor"), "", nil), 403, "supervisor")

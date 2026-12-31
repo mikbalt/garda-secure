@@ -18,10 +18,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/securepatrol/backend/internal/secret"
 )
 
 // Errors returned by the client.
@@ -468,4 +471,51 @@ func (c *Client) DeleteCredential(ctx context.Context, realm, userID, credID str
 func (c *Client) Logout(ctx context.Context, realm, userID string) error {
 	_, err := c.do(ctx, realm, http.MethodPost, "/users/"+url.PathEscape(userID)+"/logout", nil, nil)
 	return err
+}
+
+// UserByAttribute returns the first user whose attribute name is exactly
+// value (ErrNotFound when none).
+func (c *Client) UserByAttribute(ctx context.Context, realm, name, value string) (*User, error) {
+	q := url.Values{"q": {name + ":" + value}, "exact": {"true"}, "briefRepresentation": {"false"}, "max": {"1"}}
+	var users []User
+	if _, err := c.do(ctx, realm, http.MethodGet, "/users?"+q.Encode(), nil, &users); err != nil {
+		return nil, err
+	}
+	for i := range users {
+		if slices.Contains(users[i].Attributes[name], value) {
+			return &users[i], nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
+// OfflineToken runs the password grant of a public client with
+// scope=offline_access and returns the offline refresh token (D-195: the API
+// pairs a tablet with a password it never stores). The password and the
+// token never appear in errors.
+func (c *Client) OfflineToken(ctx context.Context, realm, clientID, username, password string) (secret.Value, error) {
+	form := url.Values{"grant_type": {"password"}, "client_id": {clientID}, "username": {username},
+		"password": {password}, "scope": {"openid offline_access"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		c.base+"/realms/"+url.PathEscape(realm)+"/protocol/openid-connect/token", strings.NewReader(form.Encode()))
+	if err != nil {
+		return secret.Value{}, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return secret.Value{}, fmt.Errorf("%w: offline token request: %v", ErrUnavailable, redactURLError(err))
+	}
+	defer resp.Body.Close()
+	var body struct {
+		RefreshToken string `json:"refresh_token"`
+	}
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return secret.Value{}, fmt.Errorf("%w: offline token request for realm %q answered %d", ErrUnavailable, realm, resp.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil || body.RefreshToken == "" {
+		return secret.Value{}, fmt.Errorf("%w: invalid offline token response", ErrUnavailable)
+	}
+	return secret.New(body.RefreshToken), nil
 }

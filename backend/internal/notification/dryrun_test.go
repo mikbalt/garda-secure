@@ -466,10 +466,10 @@ func TestDryRunWorkerRetriesRealChannelsAndGivesUp(t *testing.T) {
 	if next, ok := store.retried["wa-sos"]; !ok || time.Until(next) > 31*time.Second {
 		t.Errorf("SOS retry should be quick, got %v (ok=%v)", time.Until(next), ok)
 	}
-	if m := store.failed["mail-last"]; !strings.Contains(m, "451") {
+	if m := store.failed["mail-last"]; m != "rejected" { // SMTP 451, stored as a reason code (TAQ-146)
 		t.Errorf("mail-last failed = %q", m)
 	}
-	if m := store.failed["wa-last"]; !strings.Contains(m, "503") || !strings.Contains(m, "service unavailable") {
+	if m := store.failed["wa-last"]; m != "rejected" { // API 503
 		t.Errorf("wa-last failed = %q", m)
 	}
 	if len(store.sent) != 0 {

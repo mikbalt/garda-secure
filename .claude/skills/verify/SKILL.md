@@ -106,7 +106,7 @@ Selectors: the UI is Indonesian by default (`locale id-ID`, time zone
 `<Action> — <Subject>` with an em dash, for example `Kelola — Rina Kusuma`,
 `Ubah — Patroli Keliling Gudang`, `Riwayat — <guard>`. Find the exact text in
 `web/src/i18n/*.id.ts`. Tabs are URL state: `/patrol?tab=routes`,
-`/reports?tab=compliance`, `/settings?tab=devices`, `/incidents?tab=sos`.
+`/reports?tab=compliance`, `/settings/locations/devices`, `/incidents?tab=sos`.
 The existing specs in `web/e2e/*.spec.ts` are a catalogue of working selectors.
 
 Sample data to rely on: sites `Gudang Cikarang` and `Kantor Pusat Sudirman`; the

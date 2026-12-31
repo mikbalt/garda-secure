@@ -26,7 +26,7 @@ x-exporter: &exporter
 
 services:
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: always
     <<: *hardening
     logging: *logging
@@ -91,7 +91,7 @@ services:
       - securepatrol
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     restart: always
     <<: *hardening
     logging: *logging
@@ -175,7 +175,7 @@ services:
 
   redis-exporter:
     <<: *exporter
-    image: oliver006/redis_exporter:v1.99.0
+    image: oliver006/redis_exporter:v1.100.0
     logging: *logging
     environment:
       REDIS_ADDR: redis://redis:6379
@@ -186,12 +186,12 @@ services:
 
   blackbox-exporter:
     <<: *exporter
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     logging: *logging
     command: ["--config.file=/etc/blackbox/blackbox.yml"]
     volumes:
       - ./blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
-      # Probes verify the server certificate against the private CA (ca.pem).
+      # Probes verify the server certificate against ca.pem (the Let's Encrypt root).
       - ./nginx/certs:/etc/blackbox/certs:ro
     # Reach SERVER_HOST via the Docker host, independent of LAN DNS.
     extra_hosts:
@@ -235,8 +235,10 @@ services:
           create_host_path: true
       - offsite-staging:/cache
       - offsite-status:/status
-      # Config bundle (read-only): secrets, TLS/CA keys, realm files.
-      - ./.env:/config/infra.env:ro
+      # Config bundle (read-only): secrets, TLS/CA keys, realm files. .env comes
+      # through its directory: a single-file mount keeps the inode from container
+      # start, and sed -i (deploy.sh) replaces it, so the bundle would be stale (TAQ-128).
+      - ./:/config/infra:ro
       - ./nginx/certs:/config/certs:ro
       - ./keycloak/realms:/config/realms:ro
     depends_on:

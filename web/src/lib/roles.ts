@@ -52,8 +52,12 @@ export const CAPABILITIES = {
   // schedules / guards
   editSchedules: ADMIN,
   editGuards: ADMIN,
+  /** Pair a guard's own phone by QR (POST /pair-tokens scope guard, D-196). */
+  pairGuardPhone: OPS,
   // patrol
   editRoutes: ADMIN,
+  /** QR sticker sheet of a site's active routes (GET /sites/:id/qr-stickers, D-193). */
+  printQrStickers: OPS,
   // incidents, SOS, defects, visitors
   manageIncidents: OPS,
   viewSos: OPS,
@@ -77,11 +81,8 @@ export const CAPABILITIES = {
   exportProofPack: OPS,
   // site creation
   manageSites: ADMIN,
-  // people & access (F1): web users and tablet accounts of the realm
+  // people & access (F1): web users of the realm
   manageUsers: ADMIN,
-  manageDeviceAccounts: ADMIN,
-  /** Reset a device back to pending (re-pairing). */
-  resetDevice: ['admin', 'platform-admin'] as Role[],
   /** Attendance override history (GET /attendance/:id/history). */
   viewAttendanceHistory: STAFF,
   /** Full visitor ID number + photos (GET /visitors/:id, audited). */
@@ -92,16 +93,8 @@ export const CAPABILITIES = {
    * fresh too — see `canStartUpdate` below.
    */
   startUpdate: PLATFORM,
-  /** Payroll rules under the site's client (TAQ-33 PR 1, D-133). */
-  editPayrollRules: ADMIN,
-  /** Monthly payroll report (TAQ-33 PR 2, D-134); hidden from client-readonly (D-109). */
-  readPayrollReport: STAFF,
-  /** Admin correction of a sealed payroll recap (TAQ-33 PR 3, D-135). */
-  editPayrollOverride: ADMIN,
-  /** Payroll vendor file (TAQ-33 PR 4, D-136). */
-  exportPayroll: STAFF,
-  /** A client's own vendor file layouts (TAQ-33 PR 5, D-137). */
-  editPayrollTemplates: ADMIN,
+  /** "Rekap jam kerja", hours per shift as a CSV (D-190); hidden from client-readonly like the payroll report it replaces (D-109). */
+  readTimesheet: STAFF,
 } satisfies Record<string, Role[]>
 
 export type Capability = keyof typeof CAPABILITIES

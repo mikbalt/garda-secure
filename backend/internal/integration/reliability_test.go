@@ -97,7 +97,7 @@ func TestWorkerDispatchesFromPostgresWithoutRedis(t *testing.T) {
 	// First failure: still queued, next attempt ~10 s later (SOS schedule).
 	e.waitCount(t, 10*time.Second, 1, `SELECT COUNT(*) FROM notification_log
 		WHERE dedupe_key LIKE 'sos:worker-retry|%' AND status = 'queued' AND attempts = 1
-		  AND last_error LIKE '%status 500%' AND next_attempt_at > now() + interval '5 seconds'`)
+		  AND last_error = 'rejected' AND next_attempt_at > now() + interval '5 seconds'`)
 	if w.Heartbeat().Before(time.Now().Add(-5 * time.Second)) {
 		t.Error("dispatcher heartbeat is stale while running")
 	}
@@ -222,8 +222,7 @@ func TestConcurrentClockInRetries(t *testing.T) {
 		"name": "Racer", "site_id": siteID, "role": "guard",
 	}), 201, "guard").str("id")
 	tablet := e.token(realm1, "device-race", "securepatrol-tablet", "device")
-	dev := e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": "Race"}), 200, "register").str("id")
-	e.expect(e.do("PUT", "/api/v1/devices/"+dev, admin, "", map[string]any{"status": "active", "site_id": siteID}), 200, "approve")
+	e.tabletOn(realm1, "device-race", "Race", siteID)
 	now := time.Now().UTC()
 	e.expect(e.do("POST", "/api/v1/shifts", admin, "", map[string]any{
 		"site_id": siteID, "guard_id": guard, "start_time": rfc(now.Add(-2 * time.Minute)), "end_time": rfc(now.Add(8 * time.Hour)),

@@ -75,7 +75,7 @@ func (s *Scheduler) escalateSOS(ctx context.Context, a repository.SosEscalation,
 			Type: notification.EventSOSUnacknowledged, Site: site, RefID: a.ID,
 			DedupeKey: "sos_unack:" + a.ID + ":" + strconv.Itoa(k),
 			Params: map[string]string{
-				"guard": a.GuardName, "time": a.FiredAt.In(site.Location()).Format("02 Jan 15:04:05"),
+				"guard": a.GuardName, "time": notification.FormatDateTime(a.FiredAt, site),
 				"minutes":    strconv.Itoa(int(now.Sub(a.ReceivedAt) / time.Minute)),
 				"escalation": strconv.Itoa(k), "location": gpsText(a.GPSLat, a.GPSLng),
 			},

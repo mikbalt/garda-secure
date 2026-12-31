@@ -10,7 +10,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../i18n/context'
 import { beep, flashTitle, notificationPermission, notify, requestNotifications, unlockAudio } from '../lib/alarm'
 import { readStored, STORAGE_KEYS, writeStored } from '../lib/storage'
-import { formatDateTime, mapsUrl } from '../lib/time'
+import { formatDateTime, formatDay, formatTime, localDateOf, mapsUrl } from '../lib/time'
 import { isGraphiteRoute } from '../lib/graphite'
 import { useErrorToast, useToast } from './toast/context'
 import { Button } from './ui/Button'
@@ -148,7 +148,11 @@ export function SosBanner() {
 
   const describe = (a: SosAlert) => ({
     title: t('sos.notifyTitle', { site: siteOf(a)?.name ?? '—' }),
-    body: t('sos.notifyBody', { guard: a.guard_name || '—', time: formatDateTime(a.fired_at, tzOf(a), lang) }),
+    body: t('sos.notifyBody', {
+      guard: a.guard_name || '—',
+      date: formatDay(localDateOf(a.fired_at, tzOf(a)), lang, false),
+      time: formatTime(a.fired_at, tzOf(a), lang),
+    }),
   })
   const announce = useAlarm(alerts, muted, describe)
   const rows = [...alerts].sort(byArrival)
@@ -243,7 +247,7 @@ export function SosBanner() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-gray-900">{siteOf(a)?.name ?? '—'}</p>
                     <p className="sos-meta mt-0.5 flex flex-wrap items-center gap-x-3 text-xs">
-                      <span className="whitespace-nowrap">{t('sos.firedBy', { guard: a.guard_name || '—' })}</span>
+                      <span className="break-words">{t('sos.firedBy', { guard: a.guard_name || '—' })}</span>
                       {a.gps_lat != null && a.gps_lng != null ? (
                         <a
                           href={mapsUrl(a.gps_lat, a.gps_lng)}

@@ -1,4 +1,4 @@
-import { expect, openAs, seriousA11yViolations, settle, test } from './fixtures'
+import { expect, openAs, settle, test } from './fixtures'
 
 // Feature checks run once, at desktop width (the mobile project skips @desktop).
 test.describe('hardening features (demo) @desktop', () => {
@@ -25,23 +25,24 @@ test.describe('hardening features (demo) @desktop', () => {
 
   test('platform operator lands on install-wide settings', async ({ page, problems }) => {
     await openAs(page, 'platform-admin', '/')
-    await expect(page).toHaveURL(/\/settings/)
+    await expect(page).toHaveURL(/\/settings\/alerts\/channels/)
     const nav = page.getByRole('navigation', { name: 'Pengaturan' })
-    await expect(nav.getByRole('button', { name: /Alert operasional/ }).first()).toBeVisible()
+    await nav.getByRole('button', { name: /Sistem/ }).first().click()
+    await expect(page.getByRole('tab', { name: 'Alert operasional', exact: true })).toBeVisible()
     await expect(nav.getByRole('button', { name: /Lokasi/ })).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Hari ini' })).toHaveCount(0)
     expect(problems).toEqual([])
   })
 
   test('realm admin sees an explanation instead of install-wide settings', async ({ page, problems }) => {
-    await openAs(page, 'admin', '/settings?tab=channels')
+    await openAs(page, 'admin', '/settings/alerts/channels')
     await expect(page.getByRole('heading', { name: 'Pengaturan seluruh instalasi' })).toBeVisible()
     await expect(page.getByRole('textbox', { name: /Token/ })).toHaveCount(0)
     expect(problems).toEqual([])
   })
 
   test('channel settings ask to re-enter the secret when the destination changes', async ({ page, problems }) => {
-    await openAs(page, 'platform-admin', '/settings?tab=channels')
+    await openAs(page, 'platform-admin', '/settings/alerts/channels')
     const wa = page.locator('section', { has: page.getByRole('heading', { name: 'WhatsApp' }) })
     const url = wa.getByLabel('URL API')
     await url.fill('https://graph.facebook.com/v19.0')
@@ -118,7 +119,7 @@ test.describe('hardening features (demo) @desktop', () => {
   })
 
   test('platform-admin drives a web update from plan to applied (TAQ-37 Part 2 PR 5, D-118)', async ({ page, problems }) => {
-    await openAs(page, 'platform-admin', '/settings?tab=system', 'en')
+    await openAs(page, 'platform-admin', '/settings/system/status', 'en')
     const cta = page.getByRole('button', { name: /Prepare update to v/ })
     await expect(cta).toBeVisible()
     await cta.click()
@@ -134,41 +135,6 @@ test.describe('hardening features (demo) @desktop', () => {
     await expect(panel.getByText('Update applied')).toBeVisible({ timeout: 15_000 })
     // Stream closed message surfaces once the terminal state arrived.
     await expect(panel.getByText('Connection closed.')).toBeVisible()
-    expect(problems).toEqual([])
-  })
-
-
-  test('an admin clones the Gadjian payroll template, renames a column and finds it in the export (D-137)', async ({ page, problems }) => {
-    // The sample locations have no client company, and a template belongs to one.
-    await openAs(page, 'admin', '/settings?tab=clients')
-    await page.getByRole('button', { name: 'Tambah klien' }).first().click()
-    await page.getByRole('dialog').getByLabel('Nama klien').fill('PT Uji Templat')
-    await page.getByRole('dialog').getByRole('button', { name: 'Buat' }).click()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await page.goto('/settings?tab=sites')
-    await page.getByRole('button', { name: 'Tambah lokasi' }).first().click()
-    const site = page.getByRole('dialog')
-    await site.getByLabel(/^Nama lokasi/).fill('Gudang Uji')
-    await site.getByLabel('Perusahaan klien').selectOption({ label: 'PT Uji Templat' })
-    await site.getByRole('button', { name: 'Simpan' }).click()
-    await expect(site).toHaveCount(0)
-
-    await page.goto('/settings?tab=payroll')
-    await page.getByRole('tab', { name: 'Templat ekspor' }).click()
-    await page.getByRole('button', { name: 'Salin — Gadjian ringkasan bulanan' }).click()
-    const editor = page.getByRole('dialog')
-    await expect(editor.getByRole('listitem')).toHaveText(['NIK', 'Nama Karyawan', 'Jam Kerja', 'Lembur (jam)', 'Tunjangan (Rp)', 'Total Kotor (Rp)'])
-    await editor.getByLabel('Satpam').fill('Nama Petugas')
-    expect(await seriousA11yViolations(page)).toEqual([])
-    await editor.getByRole('button', { name: 'Simpan' }).click()
-    await expect(editor).toHaveCount(0)
-    const row = page.getByRole('row', { name: /Salinan Gadjian ringkasan bulanan/ })
-    await expect(row).toContainText('NIK, Nama Petugas, Jam Kerja')
-    await expect(row.getByRole('button', { name: /^Ubah/ })).toBeVisible()
-
-    await page.goto('/reports/payroll')
-    await page.getByLabel('Format ekspor').selectOption({ label: 'Salinan Gadjian ringkasan bulanan (CSV)' })
-    await expect(page.getByRole('button', { name: 'Ekspor', exact: true })).toBeDisabled() // the new location has no shifts to export
     expect(problems).toEqual([])
   })
 })

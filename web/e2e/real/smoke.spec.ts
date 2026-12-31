@@ -26,7 +26,7 @@ const CASES: RolePages[] = [
   },
   {
     role: 'platform-admin',
-    paths: ['/settings?tab=channels', '/settings?tab=ops', '/settings?tab=backups'],
+    paths: ['/settings/alerts/channels', '/settings/system/ops', '/settings/system/backups'],
   },
 ]
 

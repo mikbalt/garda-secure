@@ -7,7 +7,7 @@ import { CardSkeleton } from '../../components/LoadingSkeleton'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { EmptyState, ErrorState } from '../../components/ui/States'
-import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS, usePatrolLive } from '../../hooks/usePatrolLive'
+import { LIVE_POLL_CONNECTED_MS, LIVE_POLL_FALLBACK_MS } from '../../hooks/usePatrolLive'
 import { useI18n } from '../../i18n/context'
 import { formatTime } from '../../lib/time'
 import { fmtDuration, useNow } from './format'
@@ -137,7 +137,8 @@ function PlanView({ site, list, onOpen }: { site: Site; list: LivePatrol[]; onOp
 }
 
 /** Running patrols, polled every 10 s (D-014). */
-export function LiveTab({ site, onShowHistory }: { site: Site; onShowHistory: () => void }) {
+/** `connected`: the page's patrol socket (usePatrolLive) is up. */
+export function LiveTab({ site, connected, onShowHistory }: { site: Site; connected: boolean; onShowHistory: () => void }) {
   const { t } = useI18n()
   const tz = site.timezone
   const now = useNow(15_000)
@@ -154,7 +155,6 @@ export function LiveTab({ site, onShowHistory }: { site: Site; onShowHistory: ()
       },
       { replace: true }
     )
-  const { connected } = usePatrolLive(site.id)
   const { data, isLoading, error, refetch, dataUpdatedAt, isFetching } = useQuery({
     ...patrolLive.list(site.id),
     // Pushed nudges refresh it; polling is the safety net / fallback (#38).

@@ -12,7 +12,6 @@ import type {
   ChannelSettings,
   DefectReport,
   Device,
-  DeviceAccount,
   Floorplan,
   Guard,
   Incident,
@@ -21,9 +20,6 @@ import type {
   NotificationLogEntry,
   NotificationRule,
   OpsRule,
-  PayrollExportTemplate,
-  PayrollLine,
-  PayrollRule,
   PatrolRoute,
   PatrolSession,
   RouteSchedule,
@@ -66,12 +62,6 @@ export interface DemoWorld {
   defects: DefectReport[]
   visitors: VisitorLog[]
   rules: NotificationRule[]
-  /** Payroll rules (TAQ-33 PR 1, D-133); absent on worlds saved before the feature. */
-  payrollRules?: PayrollRule[]
-  /** Payroll export templates the demo admin added (TAQ-33 PR 5, D-137); absent until the first. */
-  payrollTemplates?: PayrollExportTemplate[]
-  /** Corrected payroll lines by recap run (TAQ-33 PR 3, D-135); absent until the first override. */
-  payrollOverrides?: Record<string, PayrollLine[]>
   log: NotificationLogEntry[]
   backups: Backup[]
   channels: ChannelSettings
@@ -89,7 +79,6 @@ export interface DemoWorld {
   /** Realm users (F1), seeded on first use by mockPeople.ts. */
   users?: ManagedUser[]
   /** Tablet accounts (F1), seeded on first use by mockPeople.ts. */
-  device_accounts?: DeviceAccount[]
   /** Attendance override history (F6). */
   attendance_overrides?: AttendanceOverride[]
   /** Set once mockPeople.ts added its sample overrides. */
@@ -156,13 +145,13 @@ export function seedWorld(): DemoWorld {
   const siteA: Site = {
     id: uid(), name: 'Gudang Cikarang', client_id: 'PT Logistik Nusantara', keycloak_realm: 'demo',
     address: 'Kawasan Industri Jababeka Blok C-12, Cikarang', timezone: 'Asia/Jakarta',
-    config_json: { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5, language: 'id' },
+    config_json: { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5, scan_radius_m: 150, language: 'id' },
     active: true, created_at: created,
   }
   const siteB: Site = {
     id: uid(), name: 'Kantor Pusat Sudirman', client_id: 'PT Logistik Nusantara', keycloak_realm: 'demo',
     address: 'Jl. Jend. Sudirman Kav. 52, Jakarta Selatan', timezone: 'Asia/Jakarta',
-    config_json: { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5, language: 'id' },
+    config_json: { clock_window_minutes: 15, late_grace_minutes: 5, early_out_grace_minutes: 5, absent_after_minutes: 30, idle_lock_minutes: 5, scan_radius_m: 150, language: 'id' },
     active: true, created_at: created,
   }
   w.sites.push(siteA, siteB)
@@ -192,11 +181,10 @@ export function seedWorld(): DemoWorld {
     mkGuard('Dewi Lestari', siteB, 'GS-0204'),
   ]
 
-  // Devices: one active per site, one waiting for approval.
+  // Devices: one active per site.
   w.devices.push(
     { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-1', name: 'Tablet Pos Utama Cikarang', site_id: siteA.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -2)), created_at: created, updated_at: created, push_enabled: false },
     { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-sdm-1', name: 'Tablet Lobby Sudirman', site_id: siteB.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -6)), created_at: created, updated_at: created, push_enabled: false },
-    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-2', name: 'Tablet Pos Belakang', status: 'pending', created_at: iso(minutes(now, -50)), updated_at: iso(minutes(now, -50)), push_enabled: false },
   )
 
   // Shift templates: morning / afternoon / night rotations.
@@ -361,7 +349,8 @@ export function seedWorld(): DemoWorld {
   logEntry('sos', 'whatsapp', '6281234567890', '[SOS] Rina Wulandari di Gudang Cikarang', 'sent', 3)
   logEntry('sos', 'email', 'ops@logistiknusantara.co.id', '[SOS] Rina Wulandari di Gudang Cikarang', 'queued', 3)
   logEntry('incident_high', 'whatsapp', '6281234567890', '[Insiden HIGH] trespassing di Gudang Cikarang', 'sent', 90)
-  logEntry('absent', 'email', 'hr@logistiknusantara.co.id', '[Absen] Dedi Kurniawan tidak hadir di Gudang Cikarang', 'failed', 400, 'SMTP is not configured')
+  logEntry('sos', 'whatsapp', '6281234567890', '[SOS] Agus Pratama di Gudang Cikarang', 'failed', 300, 'auth_failed')
+  logEntry('absent', 'email', 'hr@logistiknusantara.co.id', '[Absen] Dedi Kurniawan tidak hadir di Gudang Cikarang', 'failed', 400, 'not_configured')
 
   w.backups.push(
     { id: uid(), object_key: 'postgres/securepatrol-daily.dump', size_bytes: 18_400_000, status: 'succeeded', trigger: 'scheduled', created_at: iso(wib(0, 2)), started_at: iso(wib(0, 2)), finished_at: iso(minutes(wib(0, 2), 1)), keycloak_object_key: 'postgres/keycloak-daily.dump', keycloak_size_bytes: 2_300_000 },
@@ -410,7 +399,7 @@ export function seedWorld(): DemoWorld {
   audit(45, 'admin.rina', ['admin'], 'POST', '/api/v1/notifications/rules', 'notifications.rules', undefined, { summary: { site_id: siteA.id, event_type: 'sla_missed', channel: 'email', recipient: 'ops@logistiknusantara.co.id' } })
   audit(20, 'admin.rina', ['admin'], 'PUT', '/api/v1/devices/:id', 'devices', w.devices[0].id, {
     params: { id: w.devices[0].id },
-    before: { status: 'pending', site_id: null },
+    before: { status: 'active', site_id: null },
     after: { status: 'active', site_id: siteA.id },
     summary: { status: 'active', site_id: siteA.id },
   })

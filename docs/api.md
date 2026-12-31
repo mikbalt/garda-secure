@@ -41,7 +41,8 @@ answers 400 `field_too_long` with `field`. Rate limits answer **429
 `rate_limited`** with `Retry-After` (seconds): writes per web user (default
 120/min) and per tablet (600/min), new SOS alerts per tablet (5/min; retries of
 a known `id` are never limited), and failed authentications per client IP
-(30/min). Limits fail open when Redis is down.
+(30/min). `POST /sos` is never refused by the write or failed-authentication
+limits, only by its own (D-167). Limits fail open when Redis is down.
 
 **Plausibility flags.** Attendance records, checkpoint scans, incidents and SOS
 alerts carry `flags: []` (never null) and the server receipt time
@@ -132,7 +133,7 @@ approval) reaches only those not limited by `sites`.
 
 Where this file says "the caller's realm" or "another realm's site" about sites, guards,
 tablets, the export log or the audit log, vendor staff are not limited to their own realm.
-`/users` and `/device-accounts` stay in the caller's realm for everyone.
+`/users` stays in the caller's realm for everyone.
 
 ## Identity
 
@@ -144,20 +145,19 @@ tablets, the export log or the audit log, vendor staff are not limited to their 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/device/register` | `{name}` → device (`status: pending`) until an admin approves |
 | GET | `/device/me` | `{device, site?, config?}` — config = site settings incl. `idle_lock_minutes` |
-| GET | `/device/roster` | active device: `{site_id, guards:[{id,name,employee_id,role,pin_hash}], generated_at}` — bcrypt PIN hashes for offline unlock; `pin_hash` is `null` for a guard without a PIN and for a deactivated guard on a shift (TAQ-66) |
+| GET | `/device/roster` | active device, or guard phone (its own guard only, D-196): `{site_id, guards:[{id,name,employee_id,role,pin_hash}], generated_at}` — bcrypt PIN hashes for offline unlock; `pin_hash` is `null` for a guard without a PIN and for a deactivated guard on a shift (TAQ-66) |
 | GET | `/device/routes` | active routes of the site (offline cache): `[{id, site_id, name, active, created_at, checkpoints:[{id, name, qr_code, qr_signed, sla_minutes?, order_index, lat?, lng?}]}]` — signed checkpoints have `qr_code: null, qr_signed: true` (the tablet never learns valid payloads; it sends what it scans as `qr_payload`); legacy checkpoints `qr_code: "<text>", qr_signed: false` |
 | GET | `/device/shifts` | field: acting guard's shifts −1 day … +7 days |
 | GET | `/device/status` | field: `{server_time, config, guard, guard_verified (valid X-Guard-Token now), shift? (running or next), shift_attendance?, open_attendance?, session? (progress of the guard's running patrol; signed checkpoints have qr_code ""), patrols_due}` — call after unlock/restart. `patrols_due`: up to 5 scheduled patrols of the site not started yet, due within the next 24 h or overdue (up to 12 h): `[{route_id, route_name, due_at, grace_until, status: pending\|missed}]`, earliest first |
 | GET | `/device/sos` | active device: SOS alerts of the site (any tablet) that are neither acknowledged nor already attended on a tablet (`unverified_ack_at`, D-065), for supervisors on duty |
-| POST | `/device/telemetry` | active device, no guard header: health beacon `{app_version, app_build, platform, os_version, outbox_pending, outbox_failed, outbox_paused?, sos_pending, last_sync?, roster_synced_at?, clock_offset_ms, private_ca, pin_failures?, db_key_reset?, errors[] (≤ 10, each ≤ 500 chars), sent_at?}` → **204**; for one release (D-144) also the shapes the current app sends: `sos_pending` bool (to 0/1), `outbox_paused` the pause code `device_pending`/`device_revoked`/`device_inactive`/`device_unregistered` (to true; another string is 400 `invalid_body`), `pin_failures` `{guard_id: n}` (to the sum), `errors[]` objects `{at, src, error, stack?}` (to `error`); stored in the documented shape; the latest beacon is stored per device (shown in `GET /devices`). At most 1 per minute per device (429 `rate_limited` + `Retry-After`); 400 `too_many_errors`, `invalid_count`, `field_too_long` |
-| POST | `/device/guard-sessions` | active device: `{guard_id, pin}` → 200 `{token, guard_id, expires_at}` (`Cache-Control: no-store`). 401 `{code: invalid_pin, attempts_left}`; 423 `{code: pin_locked, retry_after}` (seconds, also `Retry-After`) — 5 consecutive wrong PINs of a guard (counted on the server across tablets, reset on success or when an admin sets a PIN) lock the check for 15 min; the 5th wrong PIN already answers 423; 403 `guard_not_allowed` (unknown/inactive guard or other site); 409 `pin_not_set`; 400 `pin_required`; 429 `rate_limited` (`RATE_LIMIT_GUARD_SESSIONS_PER_MIN` per tablet, default 20). Every attempt is audited with the guard (`resource_type` `device.guard-sessions`, failures/locks with the lock state as `before`) |
+| POST | `/device/telemetry` | active device, no guard header: health beacon `{app_version, app_build, platform, os_version, outbox_pending, outbox_failed, outbox_paused?, sos_pending, last_sync?, roster_synced_at?, clock_offset_ms, pin_failures?, db_key_reset?, errors[] (≤ 10, each ≤ 500 chars), sent_at?}` → **204**; for one release (D-144) also the shapes the current app sends: `sos_pending` bool (to 0/1), `outbox_paused` the pause code `device_pending`/`device_revoked`/`device_inactive`/`device_unregistered` (to true; another string is 400 `invalid_body`), `pin_failures` `{guard_id: n}` (to the sum), `errors[]` objects `{at, src, error, stack?}` (to `error`); stored in the documented shape; the latest beacon is stored per device (shown in `GET /devices`). At most 1 per minute per device (429 `rate_limited` + `Retry-After`); 400 `too_many_errors`, `invalid_count`, `field_too_long` |
+| POST | `/device/guard-sessions` | active device or guard phone (its own guard only): `{guard_id, pin}` → 200 `{token, guard_id, expires_at}` (`Cache-Control: no-store`). 401 `{code: invalid_pin, attempts_left}`; 423 `{code: pin_locked, retry_after}` (seconds, also `Retry-After`) — 5 consecutive wrong PINs of a guard (counted on the server across tablets, reset on success or when an admin sets a PIN) lock the check for 15 min; the 5th wrong PIN already answers 423; 403 `guard_not_allowed` (unknown/inactive guard or other site); 409 `pin_not_set`; 400 `pin_required`; 429 `rate_limited` (`RATE_LIMIT_GUARD_SESSIONS_PER_MIN` per tablet, default 20). Every attempt is audited with the guard (`resource_type` `device.guard-sessions`, failures/locks with the lock state as `before`) |
 
-| PUT | `/device/push-token` | **pending or active** device, no guard header: `{token: "<FCM registration token>", platform: android\|ios}` → **204**. One token per device, the latest wins (a token registered by another device moves here). 400 `invalid_token` (1–4096 printable ASCII, no spaces), `invalid_platform`; 403 `device_unregistered`, `device_revoked`. The token is cleared when the device is revoked. See *Push notifications* |
+| PUT | `/device/push-token` | active device, no guard header: `{token: "<FCM registration token>", platform: android\|ios}` → **204**. One token per device, the latest wins (a token registered by another device moves here). 400 `invalid_token` (1–4096 printable ASCII, no spaces), `invalid_platform`; 403 `device_unregistered`, `device_revoked`. The token is cleared when the device is revoked. See *Push notifications* |
 | DELETE | `/device/push-token` | same roles → **204**; the tablet gets no more pushes |
 
-Denials: `403 {code: device_unregistered | device_pending | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid}`, `400 {code: guard_required}`.
+Denials: `403 {code: device_unregistered | device_revoked | guard_unknown | guard_not_allowed | guard_token_invalid | phone_not_allowed}`, `400 {code: guard_required}`.
 
 ## Sites — `GET` web roles, writes `admin`
 
@@ -177,6 +177,7 @@ Denials: `403 {code: device_unregistered | device_pending | device_revoked | gua
 | GET | `/sites/:id/chain/export?from=&to=` | `admin, supervisor`. The export bundle (zip, `application/zip`, header `X-Bundle-SHA256`, `X-Bundle-Signing` = signed\|reused\|unreachable\|refused\|not_configured) for `garda-verify`. The server first asks the signer for a fresh head (D-075; `SIGNER_URL`), so the bundle ends on a signed head; if the signer does not answer or refuses the bundle is still made and `manifest.json` says why (`signing`, `signing_reason`). The bundle runs on to cover the entries that amend its records. Writes one `export_audit` row (no row, no download: 500 if it cannot be written); same range rules; ≤ 250 000 entries, 60 s and 256 MB (400 `verify_too_large`); own slots and per-user limit as above. Holds the text of the records in the range (attendance, scans, incidents), so not for `client-readonly`. Format: [chain-verification.md](chain-verification.md) |
 | GET | `/sites/:id/chain/exports?actor=&kind=&include_system=&limit=&offset=` | `admin, supervisor` (D-075, migration 015). The export audit of the site, newest first (`actor` is `realm/username`; rows before D-104 hold the user name only, and the `actor` filter takes either form): `{rows: [{id, created_at, site_id, actor, kind: bundle\|proof_pack\|scheduled\|payroll\|share_whatsapp, range_from, range_to, bytes, result: ok\|too_large\|failed, signing, detail}], limit, offset, has_more}`. One row per export (also the stored proof pack read). The monthly job's rows (`kind` scheduled, `actor` system: the final kept copy once per site and month, and failures at most once a day) are left out unless `kind=scheduled` or `include_system=true`; `actor` and `kind` filter (400 `invalid_kind`). Requests turned away with 429 are not exports and are not recorded. `signing_reason` and `detail` are fixed codes, never the signer's own text; no record content. 403 for hr and client-readonly, 404 for another realm's site |
 | GET | `/sites/:id/proof-pack?month=YYYY-MM&lang=en\|id` | `admin, supervisor, client-readonly` (D-143). The signed monthly proof pack (D-074): a PDF (`application/pdf`, `Cache-Control: no-store`) with attendance, patrol, incident and flag summaries per day and per guard, the chain head, the newest signed head (seq, signed_at, key_id, signature) and the key fingerprint, and on its last page how to check it with `garda-verify`. `lang` defaults to the site language. The month must have started (the current month is allowed, marked as not over). Header `X-Proofpack-Status`: `signed`, `unsigned_tail`, `failed`, `not_proven`, `no_activity` (a month without records is a valid pack, never "verified"). Header `X-Proofpack-Unpinned-Keys` (also on `stored=true`) is set beside any status when the keyring has a new signing key (D-087): the fingerprints, at most 5 then `+N`; the PDF prints the same warning. **For a client user** the PDF leaves out the warning-flag totals and starts with a plain banner: red when the status is `failed`, amber when the month is not over or the status is `unsigned_tail` or `not_proven`; `stored=true` is 403 `forbidden`, because the kept copy has those totals. Reads the chain like the export (same slots and limits, 429 `verify_busy`, 400 `verify_too_large`); 400 `invalid_month`, `month_in_future`, `invalid_lang`. The figures are read from the database as of the generation time and are not signed (said in the PDF). The chain and the figures are read in one snapshot inside the export's slot and timeout. `&stored=true` returns the copy the scheduler kept, with the status it was kept with in `X-Proofpack-Status` (the final copy is `signed`; the open copy any other status; the open copy downloads as `proof-pack-<site8>-<month>-<lang>.open.pdf`); same per-user limit and slots (429 `verify_busy`); 404 `proof_pack_not_kept`. |
+| GET | `/sites/:id/qr-stickers` | `admin, supervisor` (D-193). The A4 QR sticker sheet (`application/pdf`, `Cache-Control: no-store`, `attachment; filename="stiker-qr-<site8>.pdf"`): every checkpoint of the site's **active** routes, grouped by route, 3 x 4 stickers a page, each with the checkpoint name, its QR code and "Berlaku sampai <date>", the end of the signed window (D-072) in the site's time zone. The codes are freshly issued like `GET /patrol/routes`, and the printed date is read back from each payload. A legacy unsigned checkpoint prints a red "buat ulang kode QR" line instead. 404 `no_active_checkpoints` when no active route has a checkpoint; 404 for a site of another realm. |
 
 Site rows also carry `client_org_id` (omitted when the site has no client company). `client_id` is free text for display and grants nothing.
 
@@ -211,7 +212,7 @@ check). Responses always contain the full effective config.
 | GET | `/guards?site_id=` | without `site_id`: all guards of the realm's sites |
 | GET | `/guards/:id` | guard has `has_pin`, `pin_locked_until?` (server PIN check locked), `site_ids` (see *Guards on several sites*) |
 | POST | `/guards` | `{name, employee_id?, site_id, role: guard\|supervisor, status: active\|inactive, keycloak_user_id?, site_ids?}` — `employee_id` is unique in the realm of the guard's home site: 409 `employee_id_taken`. `site_ids` = extra sites, saved in the same request (see below) |
-| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave |
+| PUT | `/guards/:id` | same (full replace; omitted `site_ids` keeps the extra sites). Changing `site_id` deactivates the guard's templates and removes their future shifts without attendance at the site they leave. Setting `status: inactive` revokes the guard's phone (`revoked_reason` `guard_deactivated`, D-196) in the same transaction |
 | PUT | `/guards/:id/sites` | admin: `{site_ids}` = the extra sites, see below |
 | PUT | `/guards/:id/pin` | `{pin}` 4–6 digits; trivial PINs rejected; clears a PIN lock |
 
@@ -232,6 +233,11 @@ Removing a site, or moving the home site, deactivates the guard's templates and 
 shifts without attendance there; history stays. Removing a site where the guard is on a shift (from
 the clock window before its start until the window after its end, without a clock-out) answers
 409 `guard_on_duty`.
+
+`PUT /guards/:id` with `"status": "inactive"` on an active guard deactivates all their templates and
+removes their shifts without attendance that start more than 24 hours after the deactivation, at
+every site; the earlier ones stay for the SOS of a running shift (D-110, D-170). Activating the guard
+again restores neither.
 
 A tablet of a site the guard was removed from is still accepted, for an active guard, on
 `POST /attendance/clock-in`, `/attendance/clock-out`, `/sos` and `/media` with `kind=selfie`: what it
@@ -261,13 +267,59 @@ such a template keeps the guard's shifts that start no later than 24 hours after
 (they become one-off shifts) and removes the later ones, which are not generated again until the
 guard is reactivated. Shifts not touched by an edit stay in the schedule.
 
+## Pair a tablet or a guard phone by QR — `admin, supervisor` (D-194, D-195, D-196, D-199, D-200)
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/pair-tokens` | `{scope: "site", site_id}` (a tablet) or `{scope: "guard", site_id, guard_id}` (the guard's own phone) → 201 `{id, code (ABCDE-FGHJK), url (https://<host>/pair/<code>), expires_at}` (`Cache-Control: no-store`); the code is shown only here, the server keeps its SHA-256. Scan window 10 min. 400 `invalid_scope`, 400 `guard_id_required`; 404 site not in the caller's realm, or a guard who is not active or does not work at the site |
+| GET | `/pair-tokens/:id` | issuer only (another user: 404) → `{id, state: open\|scanned\|approved\|denied\|cancelled\|expired\|approval_expired, expires_at, device_label?, approval_expires_at? (scan + 5 min), device? {kind: "tablet"\|"phone", id}}` |
+| POST | `/pair-tokens/:id/approve` | issuer only, "Setujui": within 5 min of the scan → the token view. 409 `pair_not_scanned`, 409 `pair_decided`, 410 `pair_approval_expired`, 410 `pair_code_expired` |
+| POST | `/pair-tokens/:id/deny` | issuer only, "Tolak": same rules as approve |
+| DELETE | `/pair-tokens/:id` | issuer only: cancels an unscanned token → 204 (no-op once dead); 409 `pair_code_used` once scanned |
+| POST | `/pair/redeem` | **no token** (own nginx location: 20/min per IP, burst 10, no access log). `{code, install_id (32 hex), client: "tablet"\|"phone", label (1-60 printable chars)}` → 202 `{state: "awaiting_approval"}` until Setujui (poll every 2 s with the same `install_id`); then 200 `{kind: "tablet", device_id, realm, client_id, token_endpoint, refresh_token (offline), site: {id, name}}`, or for a phone 200 `{kind: "phone", guard: {id, name}, site: {id, name, time_zone}}` with `Set-Cookie: __Host-garda_phone=<secret>; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict`, for 10 min after Setujui (each collect re-issues the credential: the previous refresh token or cookie stops working). 404 `pair_code_invalid`, 410 `pair_code_expired`, 409 `pair_code_used` (another install, or past the collect window, or the phone was revoked since), 409 `pair_wrong_device` (a tablet scans a guard QR or a phone a site QR; the code stays usable), 403 `pair_denied`, 410 `pair_approval_expired`, 400 `invalid_body`, 503 `kc_unavailable`; 20 unknown codes per IP in 10 min → 429 for 10 min. The first scan is audited as `pair_redeem` |
+
+Collecting creates the Keycloak user `device-<site-slug>-<4 chars>` (role `device`, attribute `pair_token_id`) and an
+**active** device on the token's site. Revoking the device (`PUT /devices/:id` `status: revoked`) disables that
+user and ends its sessions.
+
+Pairing steps are audited by name (D-202): `pair_issue` (`POST /pair-tokens`), `pair_redeem` (first scan),
+`pair_approve`, `pair_reject` (`/deny`), `pair_revoke` (a tablet set to `revoked`, `DELETE /guard-phones/:id`).
+
+Collecting a guard QR (D-196) revokes the guard's previous phone (`revoked_reason` `replaced`) and stores a
+`guard_phones` row with the SHA-256 of the cookie secret, in one transaction: at most one active phone per guard.
+
+### The guard phone (D-196, D-200, D-201)
+
+A request with no `Authorization` header that carries the `__Host-garda_phone` cookie is a guard phone. It must also
+send `X-Garda-Client: phone` (CSRF); otherwise, and for an unknown or expired session (30 days idle), 401
+`unauthorized`. A revoked phone gets 401 `{code: "phone_revoked", reason: "supervisor"|"replaced"|"guard_deactivated"}`.
+The idle expiry moves forward (and the cookie is re-sent) at most once a day. The phone acts for its own guard only;
+`X-Guard-ID` is ignored. It may call exactly: `GET /device/routes`, `GET /device/roster` (its own guard only, for the
+offline PIN check), `POST /device/guard-sessions` (its own guard's PIN; the guard token binds the phone ID),
+`POST /patrol/sessions`, `POST /patrol/sessions/:id/scans`, `POST /patrol/sessions/:id/end`, `POST /media` (`kind`
+`checkpoint` only, the damaged-QR photo; any other kind 403 `phone_not_allowed`) and `POST /sos`. Every other field route answers 403 `phone_not_allowed`; staff
+routes answer 403 (the phone holds no role).
+
+**Revoked mid-shift (D-196).** A phone is revoked by "Lepas HP" (`reason` `supervisor`), by a new phone for the same
+guard (`replaced`) or by deactivating the guard (`PUT /guards/:id` `status: inactive`, `guard_deactivated`, in the
+same transaction). Its next request gets 401 `phone_revoked`, except records it queued before: `POST /patrol/sessions`,
+`.../scans` and `.../end` are accepted when their `started_at` / `scanned_at` / `ended_at` is before `revoked_at`
+(inside D-006's 7-day window), flagged `device_revoked_later`; a later or missing time gets 401 `phone_revoked`.
+`POST /sos` from a revoked phone is always accepted and flagged `device_revoked_later`. `POST /media` from a revoked
+phone is accepted only for a photo whose key a scan of its guard already names (the damaged-QR photo goes after its
+scan, D-201); any other photo gets 401 `phone_revoked`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/guards/:id/phones` | `admin, supervisor` → the guard's phones at the caller's sites, newest first: `[{id, guard_id, site_id, label, created_at, last_seen_at, expires_at, revoked_at, revoked_reason: supervisor\|replaced\|guard_deactivated\|null}]`. 404 when the guard is not at a site the caller sees |
+| DELETE | `/guard-phones/:id` | `admin, supervisor` ("Lepas HP") → 204; revoking an already revoked phone is a no-op 204. 404 for a phone at another realm's site. Audited with the phone as `before` |
+
 ## Devices — `admin`
 
 | Method | Path | Body |
 |---|---|---|
 | GET | `/devices` | devices of the realm (site-scoped admins: their sites + unassigned; vendor admins: every realm, and unassigned tablets of other realms only when not limited by `sites`) incl. `health?` (the latest `/device/telemetry` beacon plus `received_at`), `health_at?` and `push_enabled` (the tablet registered an FCM token) |
-| PUT | `/devices/:id` | `{name?, site_id, status: pending\|active\|revoked}` — `active` requires `site_id`. The site must be in the tablet's own realm (409 `device_realm_mismatch`; revoking may repeat the tablet's current site, never name another realm's). A changed status or site sends the tablet an FCM `device_status` message; `revoked` then clears its push token |
-| POST | `/devices/:id/reset` | `admin` or `platform-admin`. Resets a device back to `pending`: clears `last_seen_at`, `online_since` and `push_token`. Realm-scoped. Idempotent (200 if already pending). 404 if not found or belongs to a different realm → `{device}` |
+| PUT | `/devices/:id` | `{name?, site_id, status: active\|revoked}` (a tablet is active from its pairing, D-195; 400 `invalid_status` otherwise) — `active` requires `site_id`; a revoked tablet stays revoked (409 `device_revoked`: it pairs again by QR as a new device, D-202). The site must be in the tablet's own realm (409 `device_realm_mismatch`; revoking may repeat the tablet's current site, never name another realm's). A changed status or site sends the tablet an FCM `device_status` message; `revoked` then clears its push token |
 
 ## Schedules — read `admin, supervisor, hr`; write `admin`
 
@@ -279,8 +331,8 @@ guard is reactivated. Shifts not touched by an edit stay in the schedule.
 | DELETE | `/shift-templates/:id` | removes future shifts without attendance, except a deactivated guard's shifts that still count (TAQ-66) |
 | GET | `/shifts?site_id=&from=&to=&guard_id=` | max 62 days |
 | POST | `/shifts` | one-off `{site_id, guard_id, start_time, end_time}` (RFC 3339); 409 `shift_overlap` |
-| PUT | `/shifts/:id` | `{guard_id?, start_time, end_time}` — detaches from template; 409 if attendance exists, 409 `shift_overlap` |
-| DELETE | `/shifts/:id` | 409 if attendance exists |
+| PUT | `/shifts/:id` | `{guard_id?, start_time, end_time}` — detaches from template; 409 `shift_has_attendance` (use an attendance override), 409 `shift_overlap` |
+| DELETE | `/shifts/:id` | 409 `shift_has_attendance` |
 
 A guard never has two shifts at the same time, over all sites (TAQ-30, migration 019): `[start, end)`
 compared as instants, so back-to-back shifts are fine. `shift_overlap` never names the other shift.
@@ -382,7 +434,7 @@ It does **not** walk the whole chain, so it does not see damage further back, a 
 ever signed when the chain's end is moved back with them: `/sites/:id/chain/verify` and `garda-verify` check more. The signer is not
 contacted.
 
-## Media (tablet)
+## Media (tablet; guard phone: `checkpoint` only)
 
 `POST /media` multipart: `file` (JPEG/PNG/WebP ≤ 10 MB), `kind`
 (`selfie|checkpoint|incident|defect|visitor`), `id?` (UUID). Returns
@@ -427,7 +479,7 @@ SOS alerts, scans and attendance records include `flags` (and `received_at`).
 | Method | Path | Roles |
 |---|---|---|
 | GET | `/dashboard/summary?site_id=` | web — `{shifts_today, attended_today, absent_today, active_patrols, open_incidents, sos_alerts_unacknowledged, open_defects, attendance_pending_review, weekly_attendance:[{date,present,late,absent}], incidents_by_severity}` |
-| GET | `/dashboard/sites` | admin, supervisor (no client user, D-142) — one row per active site in the caller's scope, by name; no site parameter: `[{site_id, site_name, client: {id, name}\|null, open_incidents, missed_patrols, absent_guards, shifts_today, active_patrols, sla_breaches, active_guards, last_sealed_month}]`. "Today" is each site's own day. `open_incidents`, `absent_guards`, `shifts_today` and `active_patrols` are counted as in `/dashboard/summary`; `missed_patrols` = scheduled patrols due today that were missed; `sla_breaches` = checkpoint time limits missed in patrols started today; `active_guards` = active guards who work at the site (one placed at two sites counts at both); `last_sealed_month` (`YYYY-MM`) = newest payroll month sealed after it ended, or `null` |
+| GET | `/dashboard/sites` | admin, supervisor (no client user, D-142) — one row per active site in the caller's scope, by name; no site parameter: `[{site_id, site_name, client: {id, name}\|null, open_incidents, missed_patrols, absent_guards, shifts_today, active_patrols, sla_breaches, active_guards}]`. "Today" is each site's own day. `open_incidents`, `absent_guards`, `shifts_today` and `active_patrols` are counted as in `/dashboard/summary`; `missed_patrols` = scheduled patrols due today that were missed; `sla_breaches` = checkpoint time limits missed in patrols started today; `active_guards` = active guards who work at the site (one placed at two sites counts at both) |
 | GET | `/reports/attendance/daily?site_id=&date=` | web — as `/attendance/daily`; no `employee_id` (nor the *Employee ID* column) for client users |
 | GET | `/reports/attendance/monthly?site_id=&month=` | web — `{site_id, month, rows, totals, patrol_compliance}`; rows `{guard_id, guard_name, employee_id, scheduled_days, days_present, days_late, days_absent, days_upcoming, early_out_days, scheduled_shifts, present, late, absent, early_out, pending, total_hours, patrol_sessions, patrol_completion_pct}`; `totals` = the same counts summed over the site plus `guards` (patrol completion = session-weighted average); `patrol_compliance` = the site's schedule compliance totals of the month (shape of `/reports/patrol-compliance` `totals`). **Attendance is counted per guard-day** (FR-REP-05): a calendar day in the site's time zone, keyed by the day the shift *starts* (a night shift crossing midnight or the month end counts on its start day, in the month it starts); several shifts of one guard on one day are one day. Day status after overrides: `absent` if any shift is absent, else `late` if any is late, else `present` if a shift is present; a day whose shifts are all still pending (future, ongoing or not yet flagged) is `upcoming`. `early_out_days` = days with at least one early departure (independent of the status). A guard who worked at several sites is counted at each site for the shifts scheduled there. `scheduled_shifts, present, late, absent, early_out, pending` stay per shift (transparency; basis of the guard KPIs). CSV/XLSX columns: *Guard, Employee ID, Scheduled days, Days present, Days late, Days absent, Days upcoming, Early-out days, Hours, Scheduled shifts, Patrols, Patrol completion %*, last row *Total (N guards)*. Callers without `admin`, `supervisor` or `hr` get no `employee_id` and no *Employee ID* column |
 | GET | `/reports/patrol/sessions?site_id=&from=&to=` | admin, supervisor, client — `{site_id, rows:[{session_id, route_id, route_name, guard_id, guard_name, started_at, ended_at?, status, total_checkpoints, scanned_count, sla_breaches, flagged_scans, completion_pct, flags, expectation_id (null = not a scheduled patrol), due_at, late_start}]}`; CSV adds *Scheduled for* and *Late start* |
@@ -436,15 +488,8 @@ SOS alerts, scans and attendance records include `flags` (and `received_at`).
 | GET | `/reports/patrol-compliance?site_id=&from=&to=` | admin, supervisor, client — `{site_id, from, to, rows:[{date (site-local, by due time), route_id, route_name, expected, started_on_time, late, missed, pending, compliance_pct}], totals:{expected, started_on_time, late, missed, pending, compliance_pct}}`; `compliance_pct` = on time / (on time + late + missed), null when nothing is decided yet; `expected` excludes cancelled patrols. ≤ 92 days, `format=csv` |
 | GET | `/reports/scorecard?site_id=&month=` | web — SLA and compliance scorecard (TAQ-28, D-100) of the **client company of the site** (or of the realm's sites that have none), added up over those sites the caller may see; no guard is named. `{site_id, month, previous_month, client: {id, name}\|null, targets, can_edit_targets, total: {current, previous}, sites: [{site_id, site_name, current, previous}]}`. `current`/`previous` = `{patrol_completion_pct, schedule_compliance_pct, attendance_pct, on_time_pct, sos_response_minutes, patrol_sessions, scheduled_patrols, shifts, sla_breaches, sos_alerts, sos_acknowledged}`; a percentage or time is `null` when there was nothing to measure. Definitions: patrol completion and schedule compliance as in the monthly recap and `/reports/patrol-compliance`; attendance = (present + late) / decided shifts, on time = present / (present + late); `sos_response_minutes` = median from the server receiving an SOS to its verified acknowledgement (unacknowledged alerts, including those with only an unverified acknowledgement, are not in the median: a response target is **not met** while `sos_acknowledged < sos_alerts`, also when the median is `null`). Months are each site's own. Default month: the current one. Reading it seals no payroll month (D-141) |
 | PUT | `/reports/scorecard/targets?site_id=` | `admin` without a `sites` limit (else 403 `targets_need_all_sites`) — replaces the targets of the site's client: `{patrol_completion_pct, schedule_compliance_pct, attendance_pct, on_time_pct, sos_response_minutes}`; omitted or `null` = unset (the default). Percentages 0–100, minutes above 0 and at most 1440, else 400 `target_out_of_range`. → `{site_id, targets}` |
-| GET | `/reports/payroll/monthly?site_id=&period=YYYY-MM` | admin, supervisor, hr — `{site_id, period, lines, totals, recap_run_id, rule_set_hash, overridden}`; lines `{guard_id, site_id, base_hours, overtime_hours, night_hours, holiday_hours, allowance_rupiah, gross_rupiah}`, `totals` = the same figures summed plus `guards`. Seals the recap on the site's record chain (D-134), as the monthly recap job does for the two months of its scorecard; `overridden` = the lines are an admin's correction. Holidays are the national ones plus the client's own (D-136). 400 `site_without_client`, `invalid_month` |
-| POST | `/reports/payroll/override` | admin — `{recap_run_id, reason, after_lines}` (one line for every guard of the recap) → 201 `{recap_run_id, new_totals_hash, override_id}`. The month keeps these figures until the next override (D-135). 400 `reason_required`, `override_lines_invalid`; 409 `payroll_period_open` (the month has not ended), `override_totals_recompute_failed` (the recap changed since it was read) |
-| GET | `/reports/payroll/export?site_id=&period=YYYY-MM&template_id=` | admin, supervisor, hr — the recap as a payroll vendor's file (D-136): CSV (`;`, UTF-8 with BOM, CRLF) or XLSX (sheet `Payroll`, sum row last), rupiah as plain digits. Writes one `export_audit` row of kind `payroll` (no row, no download). 404 for another client's template; 400 as `/reports/payroll/monthly`; 500 `export_totals_mismatch` `{column, expected, got}` when a rupiah column does not add up to the recap: nothing is sent or recorded |
+| GET | `/reports/attendance/timesheet?site_id=&from=&to=` | admin, supervisor, hr — every shift starting in the period, as `/attendance/daily` rows: `{site_id, timezone, rows}` (ordered by shift start, then guard name). `from`/`to` are inclusive `YYYY-MM-DD` dates in the site's time zone, at most 62 days (400 `invalid_date`, `invalid_range`, `range_too_long`). The web app writes the "Rekap jam kerja" CSV from it (D-190). It replaces the payroll report: `/reports/payroll/monthly`, `/reports/payroll/export`, `/reports/payroll/override` and the `/payroll/export-templates` routes are gone (404) |
 | POST | `/reports/share-audit` | web — `{site_id, report, from, to}` → 204. Records that the caller shares a report file through WhatsApp (D-138): one `export_audit` row of kind `share_whatsapp`; the server sends nothing. `report` is one of `daily`, `monthly`, `patrol`, `compliance`, `incidents`, `kpi`, `proofpack`, `payroll` (400 `invalid_report`); `from` and `to` are required `YYYY-MM-DD` in the site's time zone, `to` inclusive, ≤ 366 days (400 `invalid_date`, `invalid_range`, `range_too_long`) |
-| GET | `/payroll/export-templates?site_id=` | admin, supervisor, hr (the other template routes stay admin only) — the file layouts the export accepts, bundled ones first, then those of the site's client: `[{id, client_id?, name, format: csv\|xlsx, column_mapping: [{our_field, their_column}], is_bundled, created_at}]` |
-| GET | `/payroll/export-templates/:id` | admin — one template, bundled or of a client with a site the caller may see; 404 otherwise |
-| POST | `/payroll/export-templates` | admin — `{client_id, name, format: csv\|xlsx, column_mapping}` → 201 with the row (D-137). `column_mapping` is in column order; `our_field` is one of `employee_id`, `guard_name`, `base_hours`, `overtime_hours`, `night_hours`, `holiday_hours`, `allowance_rupiah`, `gross_rupiah`. Always stored as not bundled. 400 `name_required`, `invalid_format`, `template_columns_invalid` (no columns, an unknown or repeated field, an empty or repeated column name), `field_too_long` (100 characters); 404 for a client without a site the caller may see; 409 `duplicate` (name already used by the client) |
-| PUT | `/payroll/export-templates/:id` | admin — `{name, column_mapping}` → the row; client and format stay. 400 as on create; 403 `bundled_template_readonly`; 409 `duplicate` |
-| DELETE | `/payroll/export-templates/:id` | admin — 204; 403 `bundled_template_readonly`; 409 `template_in_use` once a file was exported with it (the export audit names it) |
 
 ## Administration
 
@@ -458,7 +503,7 @@ Per-realm administration — `admin`:
 | POST | `/notifications/rules` | `{site_id, event_type, channel (a registered channel, else 400 invalid_channel), recipient}` — WhatsApp numbers are stored as digits in international format (`08…` → `628…`) |
 | PUT | `/notifications/rules/:id` | `{enabled}` |
 | DELETE | `/notifications/rules/:id` | |
-| GET | `/notifications/log?site_id=&status=queued\|sent\|failed&limit=` | |
+| GET | `/notifications/log?site_id=&status=queued\|sent\|failed&limit=` | `last_error` of an e-mail/WhatsApp delivery is a reason code (`not_configured`, `invalid_recipient`, `destination_not_allowed`, `timeout`, `connection_failed`, `tls_failed`, `auth_failed`, `rejected`, `failed`; TAQ-146), the same set as the channel test's `reason`; the raw error is only in the worker log. Rows written before TAQ-146 and push rows (`webpush`, `fcm`) may hold free text |
 | POST | `/notifications/log/:id/retry` | failed deliveries only; queues **one** more attempt |
 | GET | `/audit?from=&to=&actor=&resource_type=&resource_id=&limit=&offset=` | audit log of the caller's realm (an unrestricted vendor admin: every realm), newest first → `{rows, limit, offset, has_more}`. 403 `audit_site_limited` for a user limited to some sites (`sites` claim): rows have no site. `from`/`to`: RFC 3339 or `YYYY-MM-DD` (UTC, `to` inclusive); `actor`: username or guard ID; `resource_type`: e.g. `guards`, `patrol` (matches `patrol.routes`, `patrol.sessions`), `attendance.shifts`; `limit` ≤ 500 (default 100) |
 | GET | `/audit/anchor/:site/:date` | `platform-admin` of a signer realm only (TAQ-22, D-131). The newest chain head of the site signed on `date` (`YYYY-MM-DD`, site-local). Response: `{site, date, chain_head_hash (hex), sealed_at (RFC 3339 UTC), anchor: {site_id, seq, entry_hash, signed_at, key_id, signature}}`. 404 when no head was signed that day. The `anchor` field has the same shape as the `-----BEGIN GARDA ANCHOR-----` block the daily anchor e-mail carries; `garda-verify --anchor` and a manual compare both consume it. |
@@ -500,10 +545,6 @@ that client's sites only. Setting or changing it needs an unrestricted vendor ad
   `client_inactive`.
 
 A request that only disables an account is never refused by these rules.
-| GET | `/device-accounts` | tablet accounts (Keycloak users with only role `device`) → `[{id, username, name, enabled, created_at, device? (the registered tablet using this account, see /devices)}]` |
-| POST | `/device-accounts` | `{name}` → 201 `{account, password}` — username `device-<slug of name>`, random 24-character password shown **once** (enter it on the tablet); 409 `username_taken`, 400 `invalid_name` |
-| POST | `/device-accounts/:id/reset-password` | → `{account, password}` (shown once); the tablet's sessions end |
-| PUT | `/device-accounts/:id` | `{enabled}` → account; disabling ends its sessions (a tablet keeps working offline until it next talks to the server; revoke the device in `/devices` too) |
 
 Install-wide settings, operations alerts and backups — **`platform-admin`**
 (if `PLATFORM_ADMIN_REALMS` is set, only platform admins of those realms;
@@ -632,11 +673,9 @@ only for their sites; defaults in brackets, users override per event):
 | | `late_clock_in` | admin, supervisor, hr (off) | `/attendance` | normal |
 | | `attendance_review` | admin, supervisor (on) | `/attendance?tab=review` | normal |
 | Operations | `defect_opened` | admin, supervisor (on) | `/incidents?tab=defects` | normal |
-| | `device_pending` | admin (on) | `/settings?tab=devices` | normal |
-| | `device_unhealthy` | admin (on) | `/settings?tab=devices` | high |
+| | `device_unhealthy` | admin (on) | `/settings/locations/devices` | high |
 
-`attendance_review` (a clock-in landed in the review queue), `device_pending`
-(a new tablet registered; realm-wide, no site) and `device_unhealthy` (an
+`attendance_review` (a clock-in landed in the review queue) and `device_unhealthy` (an
 active tablet's beacon shows outbox items unsynced for > 1 h, a clock off by
 > 2 min, or no beacon for > 1 h although the tablet was active today in site
 time; at most once per tablet every 6 h) are **push only** — not rule events.
@@ -666,7 +705,7 @@ else 3600 s; `Urgency: high` for critical, else `normal`.
 | `sos` | the other active tablets of the site (not the one that raised it) | SOS id | 60 s |
 | `sos_ack` | the site's active tablets, once, at the first acknowledgement or unverified tablet response (D-065), whichever comes first | SOS id | 5 min |
 | `patrol_not_started` | the site's active tablets | expectation id | 15 min |
-| `device_status` | that tablet, when its status or site changes (approved, revoked, moved; also while pending) — re-read `/device/me` | device id | 24 h |
+| `device_status` | that tablet, when its status or site changes (revoked, moved) — re-read `/device/me` | device id | 24 h |
 | `sync` | the site's active tablets after roster (guards, PINs), routes, QR codes, patrol schedules, shifts/templates or site settings changed — debounced: changes are collected per 30-second window and sent at its end (title/body empty) | "" | 1 h |
 
 ## Patrol schedules (D-035)

@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Generate .env, private CA + certificate, preflight
+      - name: Generate .env, dev CA + certificate (make dev-certs), preflight
         run: sh scripts/test-e2e-stack.sh setup
 
       - name: Build images (every compose service that has a build section)
@@ -79,14 +79,14 @@ jobs:
       - name: Keycloak smoke test (admin REST, tablet + web tokens and claims, OTP enrolment)
         run: sh scripts/keycloak-smoke.sh "$REALM"
 
-      - name: Public endpoints through nginx (TLS verified against the private CA)
+      - name: Public endpoints through nginx (TLS verified against the dev CA)
         run: sh scripts/test-e2e-stack.sh public
 
       - name: Token round-trip (tablet password grant) + authenticated API calls
         run: sh scripts/test-e2e-stack.sh token
 
-      - name: Payroll export - both vendor files, downloaded through nginx, add up to the recap (D-136)
-        run: sh scripts/test-e2e-stack.sh payroll
+      - name: Rekap jam kerja - the timesheet through nginx on a site without a client, the payroll report is gone (D-190)
+        run: sh scripts/test-e2e-stack.sh timesheet
 
       - name: Internal-only endpoints are NOT reachable through nginx
         run: sh scripts/test-e2e-stack.sh internal
@@ -99,6 +99,9 @@ jobs:
 
       - name: Bucket mirror — copies and removes; a failed mirror fails the run but still snapshots (D-107)
         run: sh scripts/test-e2e-stack.sh mirror
+
+      - name: Off-site guards — no restic init on an unreadable repo (TAQ-121), the bundle carries the live .env (TAQ-128)
+        run: sh scripts/test-e2e-stack.sh offsite-guards
 
       - name: System status inputs — the API can read the off-site result and knows its tag (TAQ-37)
         run: sh scripts/test-e2e-stack.sh status-inputs

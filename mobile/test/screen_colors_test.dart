@@ -4,6 +4,7 @@ import 'package:bcrypt/bcrypt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:securepatrol/core/auth/auth_provider.dart';
+import 'package:securepatrol/core/auth/pairing.dart';
 import 'package:securepatrol/core/database/sync_service.dart';
 import 'package:securepatrol/core/services/push_service.dart';
 import 'package:securepatrol/features/attendance/clock_in_screen.dart';
@@ -121,12 +122,13 @@ void main() {
   for (final dark in [false, true]) {
     final mode = dark ? 'dark' : 'light';
 
-    testWidgets('supervisor dialog behind "Ganti server" is readable ($mode)', (tester) async {
-      await open(tester, const DeviceLoginScreen(), dark: dark);
+    testWidgets('supervisor dialog behind "Keluar" is readable ($mode)', (tester) async {
+      await open(tester, const PendingScreen(), dark: dark);
+      h.session.phase = Phase.revoked;
       // A cheap hash: the seeded cost 12 one takes seconds to reject a PIN.
       final hash = BCrypt.hashpw('4826', BCrypt.gensalt(logRounds: 4));
       h.session.roster = [RosterGuard(id: 'g-1', name: 'Budi Santoso', role: 'supervisor', pinHash: hash)];
-      await tester.tap(find.text('Ganti server'));
+      await tester.tap(find.text('Keluar'));
       await waitFor(tester, find.byType(AlertDialog));
       expectReadable(tester);
 
@@ -147,11 +149,15 @@ void main() {
     });
 
     testWidgets('supervisor dialog without a supervisor is readable ($mode)', (tester) async {
-      await open(tester, const DeviceLoginScreen(), dark: dark);
+      await open(tester, const PendingScreen(), dark: dark);
+      h.session.phase = Phase.revoked;
       h.session.roster = h.session.roster.where((g) => !g.isSupervisor).toList();
-      await tester.tap(find.text('Ganti server'));
+      await tester.tap(find.text('Keluar'));
       await waitFor(tester, find.byType(AlertDialog));
-      expect(find.byKey(const ValueKey('gate-user')), findsOneWidget);
+      // D-195: the supervisor PIN is the only way; no tablet account password.
+      expect(find.byKey(const ValueKey('gate-user')), findsNothing);
+      expect(find.byKey(const ValueKey('gate-pass')), findsNothing);
+      expect(find.textContaining('Tidak ada supervisor dengan PIN'), findsOneWidget);
       expectReadable(tester);
     });
 
@@ -169,35 +175,39 @@ void main() {
     });
 
     testWidgets('blocked-by-queued-data dialog is readable ($mode)', (tester) async {
-      await open(tester, const DeviceLoginScreen(), dark: dark);
+      await open(tester, const PendingScreen(), dark: dark);
       await tester.runAsync(() => h.actions.visitorIn(name: 'Andi Wijaya'));
-      await tester.tap(find.text('Ganti server'));
+      await tester.tap(find.text('Keluar'));
       await waitFor(tester, find.byType(AlertDialog));
       expect(find.byIcon(AppIcons.cloudUpload), findsOneWidget);
       expectReadable(tester);
     });
 
     for (final (shape, size) in [('tablet', tabletSize), ('phone', phoneSize)]) {
-      testWidgets('server setup is readable ($mode, $shape)', (tester) async {
-        await open(tester, const ServerSetupScreen(), dark: dark, size: size);
-        await tap(tester, find.byIcon(AppIcons.chevronDown));
+      testWidgets('pair screen is readable ($mode, $shape)', (tester) async {
+        await open(tester, const PairScreen(), dark: dark, size: size);
+        expect(find.text('Pindai QR pemasangan'), findsWidgets);
         expectReadable(tester);
       });
     }
 
-    testWidgets('device sign-in and its error box are readable ($mode)', (tester) async {
-      await open(tester, const DeviceLoginScreen(), dark: dark);
-      for (var i = 0; i < 3; i++) {
-        await tester.enterText(find.byType(TextField).at(i), 'x');
-      }
-      await tester.tap(find.byType(FilledButton));
-      for (var i = 0; i < 20 && find.byIcon(AppIcons.circleAlert).evaluate().isEmpty; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      expect(find.byIcon(AppIcons.circleAlert), findsOneWidget, reason: 'sign-in against no server shows the error box');
-      await settle(tester);
+    testWidgets('pair screen: typed code, its error box and the wait are readable ($mode)', (tester) async {
+      late PairClient client;
+      await open(tester, Builder(builder: (_) => PairScreen(client: client)), dark: dark, seed: () async {
+        client = PairClient(h.store, post: (url, body) async => (202, {'state': 'awaiting_approval'}));
+      });
+      await tap(tester, find.text('Ketik kode'));
+      await tester.enterText(find.byType(TextField), 'bukan kode');
+      await tap(tester, find.text('Lanjut'));
+      expect(find.byIcon(AppIcons.circleAlert), findsOneWidget, reason: 'a typed text that is not a pair link shows the error box');
       expectReadable(tester);
+
+      await tap(tester, find.text('Ketik kode'));
+      await tester.enterText(find.byType(TextField), 'patrol.test/pair/ABCDE-FGH01');
+      await tap(tester, find.text('Lanjut'));
+      await waitFor(tester, find.text('Menunggu persetujuan di layar pemilik'));
+      expectReadable(tester);
+      await tap(tester, find.text('Batal'));
     });
 
     for (final phase in [Phase.pending, Phase.revoked]) {

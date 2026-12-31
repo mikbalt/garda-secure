@@ -193,7 +193,9 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   (`sp_offsite_backup_last_result == 0`).
 * **Means:** a bucket or the config bundle could not be copied. The run still
   snapshots the rest and prunes nothing
-  ([Backups](ops/backups.md)).
+  ([Backups](ops/backups.md)). Or the repository cannot be read: off-site disk
+  not mounted, a new empty disk, or a wrong `OFFSITE_RESTIC_PASSWORD`. The
+  scheduled run never creates a repository (D-168).
 * **Check first:** `docker compose logs backup-offsite` names the failed part;
   fix it, then run `make offsite-backup`.
 * **Acknowledge:** silence while you fix it.
@@ -212,6 +214,21 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
   ([operator guide §6](operator-guide.md#6-troubleshooting--the-top-10-symptoms)).
 * **Acknowledge:** silence while you fix it.
 * **Resolved when:** `make offsite-check` passes.
+
+### OffsiteMetricMissing
+
+* **Severity:** warning after 1 hour, critical (hourly e-mail) after 2 hours.
+* **Fires when:** there is no `sp_offsite_backup_last_success_timestamp_seconds`
+  series at all. The other off-site alerts then see nothing to compare.
+* **Means:** the off-site job has never written its textfile: `backup-offsite` is
+  not running, no run has happened since install, or node-exporter cannot read
+  the `offsite-status` volume.
+* **Check first:** `docker compose ps backup-offsite` and
+  `docker compose logs backup-offsite`, then run `make offsite-backup` by hand
+  ([Backups](ops/backups.md)). On a fresh install this fires until the first
+  copy, which the install summary asks for.
+* **Acknowledge:** silence while you fix it.
+* **Resolved when:** a run has written the metrics (success or failure).
 
 ### JobNotSucceeding
 
@@ -294,10 +311,8 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Fires when:** a probed certificate expires in less than 21 days.
 * **Means:** renewal is due. Tablets reject expired certificates.
 * **Check first:** `sudo systemctl status garda-certs-renew.timer`. When the
-  timer is healthy it renews inside this window; `make certs-renew` forces it.
-  See [*Rotate the leaf*](ops/certificates.md#rotate-the-leaf-automatic-and-manual)
-  and, for a Let's Encrypt certificate,
-  [*Public certificate*](ops/certificates.md#public-certificate-lets-encrypt--production-tls).
+  timer is healthy it renews inside this window; `sudo make acme-renew` renews now.
+  See [*Public certificate*](ops/certificates.md#public-certificate-lets-encrypt--production-tls).
 * **Acknowledge:** silence until the timer's next run if it is healthy.
 * **Resolved when:** the probe reports more than 21 days left.
 
@@ -307,10 +322,10 @@ The exception is `SOSUnacknowledged`: acknowledge the SOS itself in the web app
 * **Fires when:** a probed certificate expires in less than 7 days.
 * **Means:** automatic renewal has failed for two weeks. Once the certificate
   expires, tablets stop syncing.
-* **Check first:** renew now: `make certs-renew` (or the Let's Encrypt steps), then
-  find out why the timer failed (`sudo systemctl status garda-certs-renew.timer`).
-  If nginx fails after renewal, `make certs-restore-previous`; full lock-out:
-  [*Recover a locked-out box*](ops/certificates.md#recover-a-locked-out-box).
+* **Check first:** renew now: `sudo make acme-renew`, then find out why the timer
+  failed (`sudo journalctl -u garda-certs-renew.service`; usually port 80 closed or
+  the DNS record changed). Still broken:
+  [*Recover a broken certificate*](ops/certificates.md#recover-a-broken-certificate).
 * **Acknowledge:** do not leave it silenced; renew.
 * **Resolved when:** the probe reports more than 7 days left (and
   `CertificateExpiresSoon` clears at 21).
@@ -428,16 +443,15 @@ burns 14.4x too fast over 1 h and 5 m, **warning** at 6x over 6 h and 30 m
 ### APIAvailabilityBurnRate
 
 * **Severity:** critical (5xx share above 7.2 %, for 2 minutes) or warning
-  (above 3 %, for 15 minutes). Per `realm`, so the subject names the client
-  company. Muted by `APIDown`.
-* **Means:** the API answers too many requests with 5xx (health and metrics
-  probes not counted). At this rate the 30-day error budget is gone in about
-  2 days (critical) or 5 days (warning).
+  (above 3 %, for 15 minutes). Muted by `APIDown`.
+* **Means:** the API answers too many requests with 5xx (the API does not
+  record `/health`, `/ready` or `/metrics`). At this rate the 30-day error
+  budget is gone in about 2 days (critical) or 5 days (warning).
 * **Check first:** *Overview -> 5xx ratio* and *SLO error budget*. Every 5xx is
   logged with its `request_id`: `docker compose logs api --tail 200`. A recent
   deploy is the usual suspect
   ([*Release / rollback*](ops/releases.md#release--rollback)).
-* **Acknowledge:** silence by `alertname` and `realm` while you fix it.
+* **Acknowledge:** silence by `alertname` while you fix it.
 * **Resolved when:** the 5xx share falls below the threshold in both windows.
 
 ### SOSDeliveryBurnRate

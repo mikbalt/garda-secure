@@ -3,7 +3,6 @@ import type { systemEn } from './system.en'
 /** Status sistem instalasi, untuk operator platform (TAQ-37). */
 export const systemId: Record<keyof typeof systemEn, string> = {
   'sys.title': 'Status sistem',
-  'sys.desc': 'Versi, pembaruan, dan cadangan',
   'sys.intro': 'Untuk seluruh instalasi. Halaman ini hanya menampilkan; pembaruan dan pemulihan dilakukan di server.',
   'sys.version': 'Versi yang berjalan',
   'sys.versionUnreleased': 'Server ini menjalankan build tanpa nomor rilis, misalnya yang dibuat oleh installer.',

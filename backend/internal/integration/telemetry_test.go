@@ -63,7 +63,8 @@ func TestDeviceTelemetryAndIncidentGPS(t *testing.T) {
 	for _, d := range e.expect(e.do("GET", "/api/v1/devices", admin, "", nil), 200, "devices").list() {
 		m := d.(map[string]any)
 		if hh, ok := m["health"].(map[string]any); ok && m["name"] == "Telemetry Site" {
-			found = hh["outbox_pending"] == float64(3) && hh["app_version"] == "1.4.0" && m["health_at"] != nil && hh["received_at"] != nil
+			_, ca := hh["private_ca"] // sent by apps before D-195, no longer kept: every tablet trusts system CAs only
+			found = hh["outbox_pending"] == float64(3) && hh["app_version"] == "1.4.0" && m["health_at"] != nil && hh["received_at"] != nil && !ca
 		}
 	}
 	if !found {

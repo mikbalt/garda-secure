@@ -131,7 +131,7 @@ type Device struct {
 	KeycloakUserID string     `json:"keycloak_user_id"`
 	Name           string     `json:"name"`
 	SiteID         *string    `json:"site_id,omitempty"`
-	Status         string     `json:"status"` // pending | active | revoked
+	Status         string     `json:"status"` // active | revoked (D-195)
 	ApprovedBy     *string    `json:"approved_by,omitempty"`
 	ApprovedAt     *time.Time `json:"approved_at,omitempty"`
 	LastSeenAt     *time.Time `json:"last_seen_at,omitempty"`

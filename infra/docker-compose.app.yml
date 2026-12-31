@@ -315,7 +315,8 @@ services:
     # No cap_drop here: the nginx master (root) must read nginx/certs/key.pem,
     # which is 0600 and owned by the operator account on the host.
     environment:
-      ADMIN_ALLOW_CIDRS: ${ADMIN_ALLOW_CIDRS:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 127.0.0.1/32}
+      ADMIN_ALLOW_CIDRS: ${ADMIN_ALLOW_CIDRS:-10.0.0.0/8 192.168.0.0/16 127.0.0.1/32}
+      SP_DOCKER_SUBNET: ${SP_DOCKER_SUBNET:-172.28.0.0/24}
       MINIO_BUCKET_PHOTOS: ${MINIO_BUCKET_PHOTOS}
     ports: !override
       - "80:80"

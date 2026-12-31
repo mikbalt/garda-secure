@@ -11,6 +11,7 @@
 #       flow `browser-mfa` (cookie | username/password -> OTP if the user has
 #       mfa-required; first login enrols OTP)
 #     - brute-force protection on, CONFIGURE_TOTP required action enabled
+#     - login pages in Indonesian by default, English selectable (TAQ-152)
 #     - user-profile attribute `sites` (multi-valued, admin-only) and the
 #       securepatrol-web mapper "allowed sites" -> access-token claim `sites`
 #       (per-site scoping, D-035 / F4)
@@ -209,7 +210,7 @@ configure_admin_client() { # realm — confidential client for the API's user ma
   { [ -f "$SECRETS_FILE" ] && grep -v "^$r=" "$SECRETS_FILE" || true; printf '%s=%s\n' "$r" "$secret"; } > "$tmp"
   # Overwrite in place (same inode): the API container bind-mounts this single
   # file, and a rename would leave it reading the old (empty) copy until the
-  # container is recreated (fresh install: every /users and /device-accounts
+  # container is recreated (fresh install: every /users and tablet-pairing
   # call answered 503 kc_unavailable after the first `make up`).
   chmod 644 "$tmp" && cat "$tmp" > "$SECRETS_FILE" && rm -f "$tmp"
   info "  $ADMIN_CLIENT: service account roles set, secret stored in secrets/keycloak-admin-clients"
@@ -260,6 +261,8 @@ for r in $realms; do
     warn "  client securepatrol-web not found in $r"
   fi
   configure_mfa "$r"
+  kc update "realms/$r" -s internationalizationEnabled=true -s 'supportedLocales=["id"]' -s defaultLocale=id -s loginTheme=garda >/dev/null
+  info "  login pages: GARDA theme, Indonesian only"
   info "  OTP enforced for: $MFA_ROLES (via role $MFA_ROLE, flow $FLOW)"
   user_claim "$r" "$cid" sites "Allowed sites" "allowed sites" # F4
   user_claim "$r" "$cid" client_org "Client company" "client company" # TAQ-25

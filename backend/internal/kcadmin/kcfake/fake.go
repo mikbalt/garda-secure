@@ -60,6 +60,9 @@ type Server struct {
 	TokenRequests int
 }
 
+// TabletClientID is the public client whose password grant the fake answers.
+const TabletClientID = "securepatrol-tablet"
+
 // Roles every fake realm has.
 var defaultRoles = []string{"admin", "supervisor", "hr", "client-readonly", "platform-admin", "device"}
 
@@ -104,6 +107,19 @@ func (s *Server) Get(realm, id string) *User {
 	}
 	cp := *u
 	return &cp
+}
+
+// ByAttribute returns a copy of the user whose attribute name holds value (nil if none).
+func (s *Server) ByAttribute(realm, name, value string) *User {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, u := range s.realms[realm].Users {
+		if slices.Contains(u.Attributes[name], value) {
+			cp := *u
+			return &cp
+		}
+	}
+	return nil
 }
 
 // ByUsername returns a copy of a stored user by username (nil if missing).
@@ -154,6 +170,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) tokenEndpoint(w http.ResponseWriter, r *http.Request, realmName string) {
 	realm, ok := s.realms[realmName]
+	// Password grant of the public tablet client (the API pairs a tablet, D-195).
+	if ok && r.ParseForm() == nil && r.PostForm.Get("grant_type") == "password" && r.PostForm.Get("client_id") == TabletClientID {
+		for _, u := range realm.Users {
+			if u.Username == r.PostForm.Get("username") && u.Enabled && u.Password != "" && u.Password == r.PostForm.Get("password") {
+				writeJSON(w, http.StatusOK, map[string]any{"access_token": "at-" + uuid.NewString(), "expires_in": 300,
+					"refresh_token": "rt-" + uuid.NewString(), "scope": r.PostForm.Get("scope")})
+				return
+			}
+		}
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid_grant"})
+		return
+	}
 	if err := r.ParseForm(); err != nil || !ok || r.PostForm.Get("grant_type") != "client_credentials" ||
 		r.PostForm.Get("client_id") != s.ClientID || r.PostForm.Get("client_secret") != realm.Secret {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized_client"})
@@ -228,8 +256,12 @@ func page(us []*User, r *http.Request) []*User {
 
 func (s *Server) listUsers(w http.ResponseWriter, r *http.Request, realm *Realm) {
 	q := strings.ToLower(r.URL.Query().Get("search"))
+	attr, val, byAttr := strings.Cut(r.URL.Query().Get("q"), ":") // q=name:value (exact attribute match)
 	var out []*User
 	for _, u := range realm.Users {
+		if byAttr && !slices.Contains(u.Attributes[attr], val) {
+			continue
+		}
 		if q == "" || strings.Contains(strings.ToLower(u.Username+" "+u.Email+" "+u.FirstName+" "+u.LastName), q) {
 			out = append(out, u)
 		}

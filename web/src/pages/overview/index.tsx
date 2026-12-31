@@ -7,7 +7,6 @@ import { EmptyState, ErrorState } from '../../components/ui/States'
 import { Table, type Column } from '../../components/ui/Table'
 import { useSite } from '../../context/site'
 import { useI18n, type Key } from '../../i18n/context'
-import { formatMonth } from '../reports/format'
 import type { SiteOverview } from '../../types'
 
 type Alert = 'open_incidents' | 'missed_patrols' | 'absent_guards'
@@ -25,7 +24,7 @@ const LINK = 'font-medium text-gray-900 underline decoration-gray-400 underline-
 
 /** Every location the vendor's staff may see, the worst first (D-142). */
 export default function Overview() {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const { setSiteId } = useSite()
   const { data, isLoading, error, refetch } = useQuery({
     ...dashboardSites.list(),
@@ -72,11 +71,6 @@ export default function Overview() {
     count('shifts_today', 'ov.shifts'),
     count('active_patrols', 'today.kpi.patrols'),
     count('active_guards', 'ov.guards'),
-    {
-      key: 'sealed',
-      header: head('ov.sealed'),
-      cell: (s) => <span className="whitespace-nowrap">{s.last_sealed_month ? formatMonth(s.last_sealed_month, lang) : '—'}</span>,
-    },
   ]
 
   // Worst first; a client comes where its worst location does.

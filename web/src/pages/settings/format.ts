@@ -1,9 +1,13 @@
-import { DELIVERY_REASONS } from '../../i18n/errors'
+import { DELIVERY_REASONS, WHATSAPP_DELIVERY_FAILED } from '../../i18n/errors'
 import { localeOf, type Lang } from '../../lib/time'
 
-/** `last_error` of a delivery: translated when it is a known reason code, else the raw text for the operator. */
-export function deliveryErrorText(raw: string, lang: Lang): string {
+/**
+ * `last_error` of a delivery: translated when it is a known reason code, else the raw text for the operator.
+ * A WhatsApp failure always leads with what to do and never shows raw provider text (TAQ-146).
+ */
+export function deliveryErrorText(raw: string, lang: Lang, channel?: string): string {
   const known = DELIVERY_REASONS[raw.trim()]
+  if (channel === 'whatsapp') return known ? `${WHATSAPP_DELIVERY_FAILED[lang]} ${known[lang]}` : WHATSAPP_DELIVERY_FAILED[lang]
   return known ? known[lang] : raw
 }
 

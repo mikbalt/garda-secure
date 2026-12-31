@@ -36,6 +36,38 @@ func TestFiberRecordsRoutePatternAndFinalStatus(t *testing.T) {
 	}
 }
 
+// Probes would dilute the API SLO; a failing /health must still answer 503.
+func TestFiberSkipsProbeRoutes(t *testing.T) {
+	app := fiber.New()
+	app.Use(Fiber())
+	app.Get("/health", func(c *fiber.Ctx) error { return fiber.NewError(503, "db down") })
+	app.Get("/ready", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/metrics", func(c *fiber.Ctx) error { return c.SendString("ok") })
+	app.Get("/api/x", func(c *fiber.Ctx) error { return c.SendString("ok") })
+
+	for _, r := range [][2]string{{"GET", "/health"}, {"HEAD", "/health"}, {"GET", "/ready"}, {"GET", "/metrics"}, {"GET", "/api/x"}} {
+		res, err := app.Test(httptest.NewRequest(r[0], r[1], nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r[1] == "/health" && res.StatusCode != 503 {
+			t.Errorf("%s /health status = %d, want 503", r[0], res.StatusCode)
+		}
+	}
+	// DeleteLabelValues is false when the series was never created.
+	for _, p := range [][3]string{{"GET", "/health", "503"}, {"HEAD", "/health", "503"}, {"GET", "/ready", "200"}, {"GET", "/metrics", "200"}} {
+		if HTTPRequests.DeleteLabelValues(p[0], p[1], p[2]) {
+			t.Errorf("%s %s counted", p[0], p[1])
+		}
+		if HTTPDuration.DeleteLabelValues(p[0], p[1]) {
+			t.Errorf("%s %s latency observed", p[0], p[1])
+		}
+	}
+	if n := counterValue(HTTPRequests.WithLabelValues("GET", "/api/x", "200")); n != 1 {
+		t.Errorf("/api/x counter = %v, want 1", n)
+	}
+}
+
 func TestRegisterSeparatesAPIAndWorkerMetrics(t *testing.T) {
 	api := prometheus.NewRegistry()
 	RegisterAPI(api)

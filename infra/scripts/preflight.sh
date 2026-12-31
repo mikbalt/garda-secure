@@ -154,37 +154,27 @@ certs="$INFRA_DIR/nginx/certs"
 if ! command -v openssl >/dev/null; then
   warnp "openssl not installed: certificate not checked"
 elif [ ! -f "$certs/cert.pem" ] || [ ! -f "$certs/key.pem" ]; then
-  fail "missing nginx/certs/cert.pem or key.pem — run: make certs"
+  fail "missing nginx/certs/cert.pem or key.pem — run: sudo sh install.sh (Let's Encrypt; localhost: make dev-certs)"
 else
   if [ "$hostkind" = ip ]; then
     openssl x509 -in "$certs/cert.pem" -noout -checkip "$host" 2>/dev/null | grep -q 'does match' \
-      || fail "certificate SAN does not contain IP $host — run: make certs"
+      || fail "certificate SAN does not contain IP $host — a server needs a public DNS name (D-197)"
   elif [ "$hostkind" = dns ]; then
     openssl x509 -in "$certs/cert.pem" -noout -checkhost "$host" 2>/dev/null | grep -q 'does match' \
-      || fail "certificate SAN does not contain $host — run: make certs"
+      || fail "certificate SAN does not contain $host — run: sudo sh install.sh (Let's Encrypt; localhost: make dev-certs)"
   fi
   cpub=$(openssl x509 -in "$certs/cert.pem" -noout -pubkey 2>/dev/null | openssl sha256)
   kpub=$(openssl pkey -in "$certs/key.pem" -pubout 2>/dev/null | openssl sha256 || true)
   [ "$cpub" = "$kpub" ] || fail "nginx/certs/key.pem does not belong to cert.pem"
   if ! openssl x509 -in "$certs/cert.pem" -noout -checkend 0 >/dev/null; then
-    fail "certificate has expired — run: make certs-renew"
+    fail "certificate has expired — run: make acme-renew"
   elif ! openssl x509 -in "$certs/cert.pem" -noout -checkend $((21 * 86400)) >/dev/null; then
-    warnp "certificate expires within 21 days — run: make certs-renew"
+    warnp "certificate expires within 21 days — check the renewal timer (systemctl status garda-certs-renew.timer), then: make acme-renew"
   fi
   if [ ! -f "$certs/ca.pem" ]; then
-    fail "missing nginx/certs/ca.pem (CA used by the monitoring probes; for a public cert put its root CA there)"
+    fail "missing nginx/certs/ca.pem (the root the monitoring probes verify against: ISRG Root X1, installed by scripts/acme.sh)"
   elif ! openssl verify -CAfile "$certs/ca.pem" -untrusted "$certs/cert.pem" "$certs/cert.pem" >/dev/null 2>&1; then
     fail "nginx/certs/cert.pem is not signed by nginx/certs/ca.pem"
-  fi
-  # Previous-leaf rollback slot (TAQ-10 PR 2, D-129). Optional: first-boot and
-  # install.sh re-runs that never rotated the leaf won't have a prev/.
-  if [ -d "$certs/prev" ]; then
-    if mode=$(stat -c %a "$certs/prev" 2>/dev/null); then
-      [ "$mode" = 700 ] || warnp "nginx/certs/prev mode $mode — expected 700 (run: chmod 700 $certs/prev)"
-    fi
-    if [ -f "$certs/prev/cert.pem.prev" ] && [ -f "$certs/prev/key.pem.prev" ]; then
-      ok "previous leaf present (rollback: make certs-restore-previous)"
-    fi
   fi
   ok "certificate checked ($(openssl x509 -in "$certs/cert.pem" -noout -enddate))"
 fi

@@ -3,6 +3,40 @@
 What an operator or a user must know before a release is deployed. Newest first;
 the CD workflow does not read this file.
 
+## Next release: "Laporan Penggajian" becomes "Rekap jam kerja" (TAQ-144, TAQ-149, D-190)
+
+- The payroll report, its *Gaji kotor* column, the admin correction, the Gadjian/Talenta export, the export
+  templates, the payroll rules (*Pengaturan → Aturan penggajian*) and the monthly payroll seal are gone (owner
+  decision). GARDA has no wage, so it no longer shows a salary; the overview loses its *Rekap gaji disegel* column.
+- New in the menu: *Rekap jam kerja* (admin, supervisor, HR). Pick dates (up to 62 days), read every shift with its
+  clock-in, clock-out and hours, and *Unduh CSV* for Excel. It works on sites without a client company.
+- API: `/reports/payroll/monthly`, `/reports/payroll/export`, `/reports/payroll/override`,
+  `/payroll/export-templates*` and `/payroll/rules*` answer 404; use `/reports/attendance/timesheet`.
+  `/dashboard/sites` no longer has `last_sealed_month`.
+- Migration 029 deletes the payroll rules, the admin corrections and the holiday calendars (its down brings the
+  tables back empty). Past seals stay in the hash chain and still verify; export templates and export audit rows
+  stay as history.
+
+## Next release: the admin console denies the stack's own subnet (TAQ-124, D-165)
+
+- `172.16.0.0/12` is no longer in the default `ADMIN_ALLOW_CIDRS`. If your admin LAN is inside `172.16.0.0/12` and
+  your `.env` has no `ADMIN_ALLOW_CIDRS` line, set it explicitly (e.g. `ADMIN_ALLOW_CIDRS=172.20.0.0/16 127.0.0.1/32`)
+  and run `make up`, or you lose access to the Keycloak console. The SSH tunnel still works.
+
+## Next release: probes no longer count as API traffic (TAQ-107, D-163)
+
+- The API no longer records `/health`, `/ready` and `/metrics` in its request metrics. Docker, Prometheus and the
+  blackbox exporter call them every 15 s, so they are not user traffic.
+- *Overview → API*: Requests per second, Latency p50/p95/p99, 5xx ratio and Slowest routes now show user traffic
+  only. Expect fewer requests per second, and on a quiet server higher latency percentiles, because fast probe
+  answers no longer pull them down. `APILatencyHigh` can now fire where it did not before. It measures what users see.
+- A failing `/health` (503) no longer shows in the 5xx ratio. `APIDown` and `PublicEndpointDown` still report it.
+- *SLO error budget (30 d)*: for up to 30 days after the deploy, the API panel still includes the probe requests
+  recorded before the deploy (Prometheus keeps 30 days). During the first 6 hours the burn-rate alerts do too. Both
+  settle on their own; nothing to do.
+- If you built your own Grafana panels or alerts on `sp:http_requests:rate*` or `sp:http_errors:rate*`, switch them
+  to `sp:http_errors:ratio_rate*`. The SLO targets are now the `sp:slo_error_budget:ratio` series.
+
 ## Next release: the backend owns its default settings (TAQ-106, D-152)
 
 - `infra/.env.example` now lists backend tunables (rate limits, retention, token lifetimes, pool

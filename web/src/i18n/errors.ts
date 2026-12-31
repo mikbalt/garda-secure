@@ -9,9 +9,10 @@ import {
   apiRetryAfter,
   type ApiErrorBody,
 } from '../api/client'
-import { formatNumber, type Lang } from '../lib/time'
+import type { Lang } from '../lib/time'
 import { PATROL_ERROR_CODES, exportTooLargeText } from './errors.patrol'
 import { PUSH_ERROR_CODES } from './errors.push'
+import { PAIR_ERROR_CODES } from './errors.pair'
 
 type Pair = { en: string; id: string }
 
@@ -94,9 +95,10 @@ export const ERROR_CODES: Record<string, Pair> = {
   not_your_record: { en: 'This record belongs to someone else.', id: 'Data ini milik orang lain.' },
   // ── users & tablet accounts (F1, D-041) ─────────────────────────────────
   ...USER_ERROR_CODES,
+  // ── pair a tablet or a guard phone by QR (D-194, D-195, D-196) ─────────
+  ...PAIR_ERROR_CODES,
   // ── sites ────────────────────────────────────────────────────────────────
   name_required: { en: 'A name is required.', id: 'Nama wajib diisi.' },
-  invalid_name: { en: 'The name is not valid.', id: 'Nama tidak valid.' },
   invalid_timezone: { en: 'Unknown time zone.', id: 'Zona waktu tidak dikenal.' },
   invalid_config: { en: 'One of the site settings is out of range.', id: 'Salah satu pengaturan lokasi di luar batas.' },
   site_id_required: { en: 'Choose a site.', id: 'Pilih lokasi.' },
@@ -125,7 +127,6 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_pin: { en: 'PIN must be 4–6 digits.', id: 'PIN harus 4–6 angka.' },
   device_inactive: { en: 'This tablet is not active.', id: 'Tablet ini tidak aktif.' },
   device_unregistered: { en: 'This tablet is not registered.', id: 'Tablet ini belum terdaftar.' },
-  device_pending: { en: 'This tablet is waiting for approval.', id: 'Tablet ini menunggu persetujuan.' },
   device_revoked: { en: 'Access for this tablet was revoked.', id: 'Akses tablet ini sudah dicabut.' },
   guard_unknown: { en: 'Unknown guard.', id: 'Satpam tidak dikenal.' },
   guard_not_allowed: { en: 'This guard may not use this tablet.', id: 'Satpam ini tidak boleh memakai tablet ini.' },
@@ -143,6 +144,7 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_date: { en: 'The date is not valid.', id: 'Tanggal tidak valid.' },
   month_in_future: { en: 'That month has not started yet.', id: 'Bulan itu belum dimulai.' },
   invalid_lang: { en: 'The language is not valid.', id: 'Bahasa tidak valid.' },
+  no_active_checkpoints: { en: 'This location has no checkpoint on an active route yet. Add a route first.', id: 'Lokasi ini belum punya titik patroli di rute aktif. Buat rute dulu.' },
   proof_pack_not_kept: { en: 'No proof pack was kept for that month. Make a new one.', id: 'Tidak ada paket bukti yang disimpan untuk bulan itu. Buat yang baru.' },
   verify_busy: { en: 'Another check or export is running. Try again in a minute.', id: 'Pemeriksaan atau ekspor lain sedang berjalan. Coba lagi dalam semenit.' },
   verify_too_large: { en: 'The month holds too many records for one download here. Ask your administrator for the offline export.', id: 'Bulan ini berisi terlalu banyak catatan untuk satu unduhan di sini. Minta ekspor luring kepada administrator.' },
@@ -306,37 +308,6 @@ export const ERROR_CODES: Record<string, Pair> = {
     id: 'Lokasi klien ini masih punya shift mendatang. Hapus dulu.',
   },
   site_inactive: { en: 'This location is deactivated. Activate it again to edit it.', id: 'Lokasi ini nonaktif. Aktifkan lagi untuk mengubahnya.' },
-  // ── payroll override (TAQ-33 PR 3, D-135) ────────────────────────────────
-  site_without_client: {
-    en: 'This location has no client company yet, so there is no payroll for it.',
-    id: 'Lokasi ini belum punya perusahaan klien, jadi belum ada penggajiannya.',
-  },
-  override_totals_recompute_failed: {
-    en: 'The payroll of this month changed since you opened it. Close this window and check the new figures before correcting them.',
-    id: 'Penggajian bulan ini berubah sejak Anda membukanya. Tutup jendela ini dan periksa angka terbaru sebelum mengoreksinya.',
-  },
-  override_lines_invalid: {
-    en: 'One of the figures is not valid. Hours are 0 to 744 and amounts cannot be negative.',
-    id: 'Salah satu angka tidak valid. Jam antara 0 dan 744, dan jumlah uang tidak boleh negatif.',
-  },
-  payroll_period_open: { en: 'This month has not ended yet, so it cannot be corrected.', id: 'Bulan ini belum berakhir, jadi belum dapat dikoreksi.' },
-  export_totals_mismatch: {
-    en: 'The file was not exported: column "{column}" adds up to Rp {got}, but the payroll recap says Rp {expected}. Report this to the operator.',
-    id: 'Berkas tidak diekspor: kolom "{column}" berjumlah Rp {got}, padahal rekap penggajian menyebut Rp {expected}. Laporkan ke operator.',
-  },
-  // ── payroll export templates (TAQ-33 PR 5, D-137) ────────────────────────
-  bundled_template_readonly: {
-    en: 'A bundled template cannot be changed. Clone it to make your own.',
-    id: 'Templat bawaan tidak dapat diubah. Salin untuk membuat versi Anda sendiri.',
-  },
-  template_columns_invalid: {
-    en: 'Name at least one column, and give every column a different name.',
-    id: 'Isi nama minimal satu kolom, dan setiap kolom harus punya nama yang berbeda.',
-  },
-  template_in_use: {
-    en: 'This template cannot be deleted: files were exported with it, and the export audit still refers to it.',
-    id: 'Templat ini tidak dapat dihapus: sudah ada berkas yang diekspor dengannya, dan audit ekspor masih merujuk ke templat ini.',
-  },
   ...PATROL_ERROR_CODES,
   ...PUSH_ERROR_CODES,
 }
@@ -352,6 +323,12 @@ export const DELIVERY_REASONS: Record<string, Pair> = {
   auth_failed: { en: 'Login was rejected — check user and password / token.', id: 'Login ditolak — periksa pengguna dan kata sandi / token.' },
   rejected: { en: 'The provider rejected the message.', id: 'Penyedia menolak pesan.' },
   failed: { en: 'Sending failed (details in the server log).', id: 'Pengiriman gagal (detail di log server).' },
+}
+
+/** Headline of a failed WhatsApp delivery in the notification log (TAQ-146). */
+export const WHATSAPP_DELIVERY_FAILED: Pair = {
+  en: 'WhatsApp delivery failed. Try again or contact your vendor.',
+  id: 'Pengiriman WhatsApp gagal. Coba lagi atau hubungi vendor.',
 }
 
 /** Display names of input fields reported by `field_too_long`. */
@@ -437,7 +414,7 @@ export function errorText(err: unknown, lang: Lang, overrides: Overrides = {}): 
   if (code === undefined && status === 401) return ERROR_CODES.unauthorized[lang]
 
   // 5xx answers are generic — except codes that tell the user what to do (503 kc_unavailable).
-  if (status !== undefined && status >= 500 && code !== 'delivery_failed' && code !== 'kc_unavailable' && code !== 'export_totals_mismatch') {
+  if (status !== undefined && status >= 500 && code !== 'delivery_failed' && code !== 'kc_unavailable') {
     const base = ERROR_CODES.internal[lang]
     const ref = requestIdText(err, lang) ?? (b?.request_id ? fill(reference[lang], { id: b.request_id }) : undefined)
     return ref ? `${base} ${ref}` : base
@@ -460,10 +437,6 @@ export function errorText(err: unknown, lang: Lang, overrides: Overrides = {}): 
     if (code === 'delivery_failed') {
       const reason = deliveryReasonText(b?.reason ?? apiErrorReason(err), lang)
       return reason ? `${ERROR_CODES.delivery_failed[lang]} ${reason}` : ERROR_CODES.delivery_failed[lang]
-    }
-    if (code === 'export_totals_mismatch') {
-      const rupiah = (n?: number) => (n === undefined ? '?' : formatNumber(n, lang))
-      return fill(ERROR_CODES.export_totals_mismatch[lang], { column: b?.column ?? '?', expected: rupiah(b?.expected), got: rupiah(b?.got) })
     }
     return ERROR_CODES[code][lang]
   }

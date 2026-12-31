@@ -790,7 +790,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - (sum(rate(sp_http_requests_total{status=~\"5..\",route!~\"/health|/ready|/metrics\"}[30d])) or vector(0)) / sum(rate(sp_http_requests_total{route!~\"/health|/ready|/metrics\"}[30d])) / 0.005",
+          "expr": "1 - (sum(rate(sp_http_requests_total{status=~\"5..\"}[30d])) or vector(0)) / sum(rate(sp_http_requests_total[30d])) / scalar(sp:slo_error_budget:ratio{slo=\"api\"})",
           "legendFormat": "__auto",
           "refId": "A"
         }
@@ -860,7 +860,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "1 - (1 - sum(rate(sp_sos_delivery_seconds_bucket{le=\"60.0\"}[30d])) / sum(rate(sp_sos_delivery_seconds_count[30d]))) / 0.01",
+          "expr": "1 - (1 - sum(rate(sp_sos_delivery_seconds_bucket{le=\"60.0\"}[30d])) / sum(rate(sp_sos_delivery_seconds_count[30d]))) / scalar(sp:slo_error_budget:ratio{slo=\"sos\"})",
           "legendFormat": "__auto",
           "refId": "A"
         }

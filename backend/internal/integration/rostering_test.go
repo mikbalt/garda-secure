@@ -188,6 +188,40 @@ func TestGuardMoveClosesTheOldRoster(t *testing.T) {
 	}
 }
 
+// Deactivating a guard closes their roster like a move does, but keeps the
+// shifts that still count for an SOS (D-110): no later than 24 hours after it (TAQ-123).
+func TestGuardDeactivationClosesTheRoster(t *testing.T) {
+	e := newEnv(t)
+	r := roster{e, e.web(realm2, "rd-admin", "admin")}
+	a := r.site("RD a", "UTC")
+	g := r.guard("RD guard", a)
+	today := time.Now().UTC().Format("2006-01-02")
+	e.expect(r.template(a, g, "01:00", "02:00", today, everyDay...), 201, "template")
+	later := time.Now().UTC().Truncate(24 * time.Hour).Add(5*24*time.Hour + 10*time.Hour)
+	e.expect(r.shift(a, g, later, later.Add(time.Hour)), 201, "one-off in five days")
+	worked := time.Now().UTC().Add(-48 * time.Hour)
+	past := e.expect(r.shift(a, g, worked, worked.Add(time.Hour)), 201, "past shift").str("id")
+	beyond := `SELECT count(*) FROM shifts WHERE guard_id = $1 AND start_time > now() + interval '24 hours'`
+	if n := r.count(beyond, g); n < 2 {
+		t.Fatalf("only %d shifts beyond a day before the deactivation", n)
+	}
+
+	e.expect(r.do("PUT", "/api/v1/guards/"+g, r.admin, "", map[string]any{"name": "RD guard", "site_id": a, "status": "inactive"}), 200, "deactivate")
+	if n := r.count(`SELECT count(*) FROM shift_templates WHERE guard_id = $1 AND active`, g); n != 0 {
+		t.Fatalf("%d active templates left", n)
+	}
+	if n := r.count(beyond, g); n != 0 {
+		t.Fatalf("%d shifts left more than a day after the deactivation", n)
+	}
+	if n := r.count(`SELECT count(*) FROM shifts s JOIN guards d ON d.id = s.guard_id WHERE s.guard_id = $1
+		AND s.start_time > now() AND s.start_time <= d.deactivated_at + interval '24 hours'`, g); n != 1 {
+		t.Fatalf("%d shifts inside the SOS bound, want the next day's one kept", n)
+	}
+	if n := r.count(`SELECT count(*) FROM shifts WHERE id = $1`, past); n != 1 {
+		t.Fatal("past shift must stay")
+	}
+}
+
 // Migration 019 on a database that already overlaps and holds leftovers of a
 // moved guard: it applies, cleans the future roster of the old site only, and
 // the down script applies too.

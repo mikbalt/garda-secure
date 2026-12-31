@@ -33,7 +33,7 @@ var unscopedRoutes = map[string][]string{
 	"own-data": {
 		"GET /api/v1/me",
 		"POST /api/v1/sites", // the caller's realm; a vendor admin: the named client's (vendor_staff_test.go)
-		"POST /api/v1/device/register", "GET /api/v1/device/me", "GET /api/v1/device/roster",
+		"GET /api/v1/device/me", "GET /api/v1/device/roster",
 		"GET /api/v1/device/routes", "GET /api/v1/device/shifts", "GET /api/v1/device/status",
 		"GET /api/v1/device/sos", "POST /api/v1/device/telemetry",
 		"PUT /api/v1/device/push-token", "DELETE /api/v1/device/push-token",
@@ -47,8 +47,12 @@ var unscopedRoutes = map[string][]string{
 		"PUT /api/v1/push/preferences", "POST /api/v1/push/test",
 		"GET /api/v1/users", "POST /api/v1/users", "GET /api/v1/users/:id", "PUT /api/v1/users/:id",
 		"POST /api/v1/users/:id/reset-password", "POST /api/v1/users/:id/reset-otp",
-		"POST /api/v1/users/:id/logout", "GET /api/v1/device-accounts", "POST /api/v1/device-accounts",
-		"PUT /api/v1/device-accounts/:id", "POST /api/v1/device-accounts/:id/reset-password",
+		"POST /api/v1/users/:id/logout",
+		// A pair token answers its issuer only, others get 404 (pairing_test.go).
+		"GET /api/v1/pair-tokens/:id", "POST /api/v1/pair-tokens/:id/approve",
+		"POST /api/v1/pair-tokens/:id/deny", "DELETE /api/v1/pair-tokens/:id",
+		// A phone of another realm's site answers 404 (TestSupervisorRevokesPhone).
+		"DELETE /api/v1/guard-phones/:id",
 	},
 	// Unrestricted admin of the vendor realm only (clients_test.go).
 	"vendor": {
@@ -75,7 +79,8 @@ var unscopedRoutes = map[string][]string{
 		"GET /api/v1/audit/anchor/:site/:date",
 	},
 	// No tenant data without a ticket from the scoped POST /ws/ticket.
-	"public": {"GET /api/v1/ws/patrol"},
+	// A pair code binds one tablet to the token's site, after its issuer's Setujui (D-194).
+	"public": {"GET /api/v1/ws/patrol", "POST /api/v1/pair/redeem"},
 }
 
 type tenant struct {
@@ -114,9 +119,11 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/sites/:id/chain/export", path: "/sites/{site}/chain/export?" + span, has: "{site}"},
 		{route: "GET /api/v1/sites/:id/chain/exports", path: "/sites/{site}/chain/exports", has: "{site}"},
 		{route: "GET /api/v1/sites/:id/proof-pack", path: "/sites/{site}/proof-pack?month=" + month, has: "-"},
+		{route: "GET /api/v1/sites/:id/qr-stickers", path: "/sites/{site}/qr-stickers", has: "-"},
 		{route: "GET /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans"},
 		{route: "GET /api/v1/guards", path: "/guards?site_id={site}"},
 		{route: "GET /api/v1/guards/:id", path: "/guards/{guard}"},
+		{route: "GET /api/v1/guards/:id/phones", path: "/guards/{guard}/phones", has: "-"},
 		{route: "GET /api/v1/shift-templates", path: "/shift-templates?site_id={site}", has: "{template}"},
 		{route: "GET /api/v1/shifts", path: "/shifts?site_id={site}&" + span, has: "{shift}"},
 		{route: "GET /api/v1/attendance/daily", path: "/attendance/daily?site_id={site}&date=" + today},
@@ -149,15 +156,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/reports/guards/kpi", path: "/reports/guards/kpi?site_id={site}&" + span},
 		{route: "GET /api/v1/reports/patrol-compliance", path: "/reports/patrol-compliance?site_id={site}&" + span, has: "-"},
 		{route: "GET /api/v1/reports/scorecard", path: "/reports/scorecard?site_id={site}&month=" + month},
-		// The matrix seeds a site without a client_org, so payroll refuses with
-		// site_without_client (400). A clienting site is exercised by the replay
-		// integration test (TAQ-33 PR 2, D-134).
-		{route: "GET /api/v1/reports/payroll/monthly", path: "/reports/payroll/monthly?site_id={site}&period=" + month, own: 400, has: "-"},
-		// The export needs the same client; TestPayrollExport covers a real one.
-		{route: "GET /api/v1/reports/payroll/export", path: "/reports/payroll/export?site_id={site}&period=" + month + "&template_id=" + gadjianTemplate, own: 400, has: "-"},
-		// Payroll override (TAQ-33 PR 3, D-135): admin only. No run can exist
-		// without a client_org; TestPayrollOverride covers a real one and tenancy.
-		{route: "POST /api/v1/reports/payroll/override", path: "/reports/payroll/override", body: map[string]any{"recap_run_id": "00000000-0000-0000-0000-000000000000", "reason": "test", "after_lines": []map[string]any{{"guard_id": "00000000-0000-0000-0000-000000000000", "site_id": "{site}", "base_hours": 0, "overtime_hours": 0, "night_hours": 0, "holiday_hours": 0, "allowance_rupiah": 0, "gross_rupiah": 0}}}, own: 404, has: "-"},
+		{route: "GET /api/v1/reports/attendance/timesheet", path: "/reports/attendance/timesheet?site_id={site}&" + span},
 		{route: "POST /api/v1/reports/share-audit", path: "/reports/share-audit", body: map[string]any{"site_id": "{site}", "report": "daily", "from": today, "to": today}, own: 204, has: "-"},
 		// Targets cover every site of a client, so a site-limited admin may not set them.
 		{route: "PUT /api/v1/reports/scorecard/targets", path: "/reports/scorecard/targets?site_id={site}", body: map[string]any{}, limitedOwn: 403, has: "-"},
@@ -165,19 +164,6 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "GET /api/v1/notifications/rules", path: "/notifications/rules?site_id={site}"},
 		{route: "GET /api/v1/notifications/log", path: "/notifications/log?site_id={site}", has: "{logRow}"},
 		{route: "GET /api/v1/flags", path: "/flags?site_id={site}&" + span},
-		// Payroll rules (TAQ-33 PR 1, D-133): one list under the site's client;
-		// without a client_org the list is empty and a create refuses with
-		// site_without_client.
-		{route: "GET /api/v1/payroll/rules", path: "/payroll/rules?site_id={site}", has: "-"},
-		{route: "GET /api/v1/payroll/export-templates", path: "/payroll/export-templates?site_id={site}", has: "-"},
-		{route: "POST /api/v1/payroll/rules", path: "/payroll/rules", body: map[string]any{"site_id": "{site}", "scope": "client", "rule_kind": "overtime_daily", "params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 400, has: "-"},
-		{route: "PUT /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", body: map[string]any{"params": map[string]any{"threshold_hours": 8, "multiplier": 1.5}, "valid_from": today}, own: 404, has: "-"},
-		{route: "DELETE /api/v1/payroll/rules/:id", path: "/payroll/rules/{rule}", own: 404, has: "-"},
-		// Export templates (D-137) belong to a client_org too; TestPayrollTemplateCRUD covers real ones.
-		{route: "GET /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
-		{route: "POST /api/v1/payroll/export-templates", path: "/payroll/export-templates", body: map[string]any{"client_id": "{site}", "name": "{mark}", "format": "csv", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
-		{route: "PUT /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", body: map[string]any{"name": "{mark}", "column_mapping": []any{map[string]any{"our_field": "guard_name", "their_column": "Name"}}}, own: 404, has: "-"},
-		{route: "DELETE /api/v1/payroll/export-templates/:id", path: "/payroll/export-templates/{rule}", own: 404, has: "-"},
 
 		// Tablet writes before the route is changed under the session.
 		{route: "POST /api/v1/device/guard-sessions", path: "/device/guard-sessions", body: map[string]any{"guard_id": "{guard}", "pin": "4826"}, tablet: true, has: "{guard}"},
@@ -189,6 +175,7 @@ func scopedRoutes(today, from, to string) []matrixCall {
 
 		{route: "PUT /api/v1/sites/:id", path: "/sites/{site}", body: map[string]any{"name": "{mark} site"}},
 		{route: "POST /api/v1/sites/:id/floorplans", path: "/sites/{site}/floorplans", own: 201},
+		{route: "POST /api/v1/pair-tokens", path: "/pair-tokens", body: map[string]any{"scope": "site", "site_id": "{site}"}, own: 201, has: "-"},
 		{route: "POST /api/v1/guards", path: "/guards", body: map[string]any{"name": "{mark} G3", "site_id": "{site}"}, own: 201},
 		{route: "PUT /api/v1/guards/:id", path: "/guards/{guard2}", body: map[string]any{"name": "{mark} G2", "site_id": "{site}"}},
 		{route: "PUT /api/v1/guards/:id/sites", path: "/guards/{guard2}/sites", body: map[string]any{"site_ids": []string{}}, has: "{guard2}"},
@@ -220,7 +207,6 @@ func scopedRoutes(today, from, to string) []matrixCall {
 		{route: "PATCH /api/v1/sites/:id/deactivate", path: "/sites/{site}/deactivate", own: 409, has: "-"},
 		{route: "PATCH /api/v1/sites/:id/activate", path: "/sites/{site}/activate"},
 		{route: "PUT /api/v1/devices/:id", path: "/devices/{device}", body: map[string]any{"status": "active", "site_id": "{site}"}},
-		{route: "POST /api/v1/devices/:id/reset", path: "/devices/{device}/reset"},
 	}
 }
 
@@ -514,11 +500,10 @@ func TestRouteMatrix(t *testing.T) {
 				}
 			}
 
-			// A tablet waiting for a site is listed in its own realm only, also
-			// for a limited admin, who has to be able to approve it.
+			// A tablet without a site (its site was deleted) is listed in its own
+			// realm only, also for a limited admin, who has to be able to place it.
 			for realm, name := range map[string]string{realm3: "mx-free-own-" + suffix, realm4: "mx-free-oth-" + suffix} {
-				tablet := e.token(realm, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-				e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": name}), 200, "register "+name)
+				e.tabletOn(realm, "tablet-"+uuid.NewString(), name, "")
 			}
 			devices := e.expect(e.do("GET", "/api/v1/devices", token, "", nil), 200, "devices").raw
 			if !bodyHas(devices, "mx-free-own-"+suffix) || bodyHas(devices, "mx-free-oth-"+suffix) {

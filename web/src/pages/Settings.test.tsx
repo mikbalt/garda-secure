@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { I18nProvider } from '../i18n/I18nProvider'
 
@@ -21,12 +21,20 @@ vi.mock('./settings/SitesTab', () => ({ SitesTab: () => <p>sites tab</p> }))
 
 const { default: Settings } = await import('./Settings')
 
-function mount() {
+function Where() {
+  const { pathname, search } = useLocation()
+  return <output aria-label="url">{pathname + search}</output>
+}
+
+function mount(url = '/settings?tab=clients') {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <I18nProvider>
-        <MemoryRouter initialEntries={['/settings?tab=clients']}>
-          <Settings />
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path="/settings/:bucket?/:page?" element={<Settings />} />
+          </Routes>
+          <Where />
         </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>
@@ -38,12 +46,34 @@ beforeEach(() => {
   brandingEnabled = true
 })
 
+describe('settings buckets (D-192)', () => {
+  it('sends an old ?tab= link to its bucket page and keeps ?new=1', async () => {
+    mount('/settings?tab=clients&new=1')
+    expect(await screen.findByRole('button', { name: 'Merek — PT Maju' })).toBeInTheDocument()
+    expect(screen.getByLabelText('url')).toHaveTextContent('/settings/company/clients?new=1')
+    expect(screen.getAllByRole('button', { name: /^Perusahaan/ })[0]).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('opens the first page of the first bucket at /settings', async () => {
+    mount('/settings')
+    expect(await screen.findByText('sites tab')).toBeInTheDocument()
+    expect(screen.getByLabelText('url')).toHaveTextContent(/^\/settings\/locations\/sites$/)
+    expect(screen.getByRole('tab', { name: 'Tablet' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('shows a realm admin the explanation for an install-wide page', async () => {
+    mount('/settings/alerts/channels')
+    expect(await screen.findByText('Pengaturan seluruh instalasi', { selector: 'h2' })).toBeInTheDocument()
+    expect(screen.getByLabelText('url')).toHaveTextContent('/settings/system/platform')
+  })
+})
+
 describe('client company branding (D-140)', () => {
   it('has no client companies section on an install without VENDOR_REALM', async () => {
     brandingEnabled = false
     mount()
     expect(await screen.findByText('sites tab')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Perusahaan klien/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Perusahaan/ })).toBeNull()
   })
 
   it('refuses a bad colour, then sends name, colour and logo', async () => {

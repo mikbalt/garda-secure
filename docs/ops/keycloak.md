@@ -3,13 +3,14 @@
 Admin console: `https://<SERVER_HOST>/auth/admin/` (bootstrap user
 `KC_BOOTSTRAP_ADMIN_USERNAME`, later your personal admin — see *Master realm
 hardening*) — reachable
-only from `ADMIN_ALLOW_CIDRS` (default: private LAN ranges + localhost; INF-N2). From
+only from `ADMIN_ALLOW_CIDRS` (default: `10.0.0.0/8 192.168.0.0/16 127.0.0.1/32`; INF-N2). The
+stack's own Docker subnet `SP_DOCKER_SUBNET` is always denied first (D-165). From
 elsewhere use an SSH tunnel: `ssh -L 8081:127.0.0.1:8081 server`, then
 `http://localhost:8081/auth/admin/` (the console redirects to the public URL for login;
 add your VPN range to `ADMIN_ALLOW_CIDRS` if needed, then `docker compose up -d nginx`).
 
 Each client company is a realm (`securepatrol-client1`, …). Routine user work is
-done **in the web app** (*Administration → Users*, *Tablet accounts*; NFR-09, see
+done **in the web app** (*Administration → Users*; NFR-09, see
 "User management from the web" below); the console is only needed for the
 operator (`platform-admin`) and exceptional cases. By hand, in each realm:
 
@@ -70,6 +71,7 @@ Realm JSON files are imported **only when the realm does not exist yet**. Everyt
 that must also reach existing realms is applied by `scripts/keycloak-config.sh`
 (idempotent; `make up` and every deploy run it): web-client redirect URIs from
 `PUBLIC_URL`, the MFA flow/roles, brute-force protection (client realms + master),
+the GARDA login theme with Indonesian only (`loginTheme: garda`, locale `id`; D-191),
 the `sites` user-profile attribute + mapper, the `securepatrol-admin-api` client, and
 the **token role scope**: *Full scope allowed* is off on `securepatrol-web`,
 `securepatrol-tablet` and `securepatrol-admin-api` (the switch is deprecated since
@@ -113,12 +115,10 @@ user pages answer 503 `kc_unavailable`.
   e-mail link — needs the realm's SMTP settings under *Realm settings → Email*),
   remove a lost authenticator (*Reset OTP*) and end sessions. Nobody can remove
   their own admin role or disable themselves.
-* **Tablet accounts** (*Tablet accounts* page): `device-<name>` users with only
-  the `device` role and a random 24-character password shown once — type it on
-  the tablet's first login. Their e-mail is `<username>@device.invalid`
-  (Keycloak's VERIFY_PROFILE refuses the password grant while a profile is
-  incomplete).
-  Disable the account *and* revoke the device in *Devices* when a tablet is lost.
+* **Tablets** pair by QR (D-195): the server creates a `device-…` user with only
+  the `device` role and a random password nobody sees. Revoking the tablet in
+  *Devices* disables that user; a weekly job deletes `device-*` users that no
+  longer have a device.
 
 ## Site scoping (F4, D-035)
 
@@ -188,10 +188,9 @@ Token contract the API, web app and tablets rely on (checked by
 `scripts/keycloak-smoke.sh` in CI): access tokens with `typ: Bearer`, `azp` = the
 client, `sub` (client scope `basic`), realm roles in the flat claim `roles` (client
 mapper *realm roles (flat)*, limited by the client's role scope — [above](#keeping-realms-in-sync--make-keycloak-config)), the web
-claim `sites`, issuer `KEYCLOAK_PUBLIC_URL/realms/<realm>`. Tablets use the password
-grant with `scope=openid offline_access` (direct access grants only on
-`securepatrol-tablet`); Keycloak 26 answers wrong credentials with HTTP 400 (24: 401)
-— the tablet app treats both as "bad credentials". Offline refresh tokens now carry an
+claim `sites`, issuer `KEYCLOAK_PUBLIC_URL/realms/<realm>`. When a tablet pairs, the server
+runs the password grant with `scope=openid offline_access` for it (direct access grants
+only on `securepatrol-tablet`) and hands the tablet the offline token. Offline refresh tokens now carry an
 `exp` (= offline session idle, 30 days).
 
 ## Upgrading Keycloak (24 → 26, and every later 26.x release)

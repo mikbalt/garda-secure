@@ -48,6 +48,3 @@ app.*.map.json
 /screenshots/out/
 *.iml
 
-# Installation CA bundled at build time (assets/certs/README.txt)
-/assets/certs/*.crt
-/assets/certs/*.pem

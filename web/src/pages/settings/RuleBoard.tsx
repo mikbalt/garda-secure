@@ -318,7 +318,7 @@ export function RuleBoard({ site, emptyStateHint }: RuleBoardProps) {
         <Notice tone="warn">
           <span className="font-medium">{t('adm.rule.channelMissing', { channels: unconfigured.map((c) => translateMaybe(lang, `channel.${c}`, c)).join(' & ') })}</span>{' '}
           {can('managePlatform') ? (
-            <Link to="/settings?tab=channels" className="font-semibold underline underline-offset-2 hover:text-amber-950">
+            <Link to="/settings/alerts/channels" className="font-semibold underline underline-offset-2 hover:text-amber-950">
               {t('adm.rule.channelMissingCta')}
             </Link>
           ) : (

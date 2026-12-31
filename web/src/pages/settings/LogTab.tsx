@@ -12,7 +12,7 @@ import { Table, type Column } from '../../components/ui/Table'
 import { useErrorToast, useToast } from '../../components/toast/context'
 import { useSite } from '../../context/site'
 import { useI18n, translateMaybe } from '../../i18n/context'
-import { formatDateTime } from '../../lib/time'
+import { formatDateTime, siteZone } from '../../lib/time'
 import { CHANNEL_ICON, CHANNEL_TONE, EVENT_META, displayRecipient } from './channelMeta'
 import { deliveryErrorText, relativeTime } from './format'
 import { SectionHeader } from './kit'
@@ -66,12 +66,15 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
     {
       key: 'created',
       header: t('common.time'),
-      cell: (r) => (
-        <span className="whitespace-nowrap" title={formatDateTime(r.created_at, tz, lang)}>
-          <span className="block text-gray-900">{relativeTime(r.created_at, lang, now)}</span>
-          <span className="block text-xs text-gray-500 tabular-nums">{formatDateTime(r.created_at, tz, lang)}</span>
-        </span>
-      ),
+      cell: (r) => {
+        const when = formatDateTime(r.created_at, siteZone(sites, r.site_id, tz), lang)
+        return (
+          <span className="whitespace-nowrap" title={when}>
+            <span className="block text-gray-900">{relativeTime(r.created_at, lang, now)}</span>
+            <span className="block text-xs text-gray-500 tabular-nums">{when}</span>
+          </span>
+        )
+      },
     },
     {
       key: 'event',
@@ -101,7 +104,7 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
       cell: (r) => (
         <div className="min-w-[8rem]">
           <StatusBadge status={r.status} />
-          {r.last_error && <p className="mt-1 max-w-[14rem] break-words text-xs text-red-700">{deliveryErrorText(r.last_error, lang)}</p>}
+          {r.last_error && <p className="mt-1 max-w-[14rem] break-words text-xs text-red-700">{deliveryErrorText(r.last_error, lang, r.channel)}</p>}
         </div>
       ),
     },
@@ -179,7 +182,7 @@ export function LogTab({ mode = 'site' }: { mode?: 'site' | 'ops' }) {
 
       {!isLoading && !error && all.length === 0 ? (
         <EmptyState icon={History} title={t('adm.log.emptyTitle')} message={ops ? t('plat.opsLogEmpty') : t('adm.log.empty')}>
-          <Link to={ops ? '/settings?tab=ops' : '/settings?tab=rules'} className={buttonClass('secondary', 'md')}>
+          <Link to={ops ? '/settings/system/ops' : '/settings/alerts/rules'} className={buttonClass('secondary', 'md')}>
             {ops ? t('plat.toOpsRules') : t('adm.log.toRules')}
           </Link>
         </EmptyState>

@@ -187,7 +187,7 @@ class _PhotoMissing implements Exception {
 ///   so one poison item cannot block the queue forever;
 /// - 429 waits for `Retry-After`;
 /// - "already done" answers to a replay count as success;
-/// - device-level 403s (`device_pending`, `device_revoked`, …) pause the whole
+/// - device-level 403s (`device_revoked`, `device_unregistered`, …) pause the whole
 ///   queue without touching the items and tell the session;
 /// - 403 `guard_token_invalid` drops the token and resends at once;
 /// - other rejections park the item (visible to the guard, translated).
@@ -265,7 +265,7 @@ class Outbox extends ChangeNotifier {
   static const maxWait = Duration(minutes: 30);
 
   /// Device-level denials: nothing can be sent until an admin acts.
-  static const deviceDenials = {'device_pending', 'device_revoked', 'device_inactive', 'device_unregistered'};
+  static const deviceDenials = {'device_revoked', 'device_inactive', 'device_unregistered'};
 
   // A row of a kind that lost its registration (written by another app
   // version) keeps the generic handling it always had.

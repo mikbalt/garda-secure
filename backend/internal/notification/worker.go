@@ -266,11 +266,22 @@ func (w *Worker) deliver(d *repository.Delivery) {
 		log.Info().Str("error", msg).Msg("push target gone; delivery dropped")
 		return
 	}
+	// A rule channel stores a reason code the dashboard translates (TAQ-146);
+	// the raw error may hold provider response text and goes to the log only.
+	stored := msg
+	if !r.bestEffort {
+		stored = FailureReason(sendErr)
+		log = log.With().Str("reason", stored).Logger()
+		var se *StatusError
+		if errors.As(sendErr, &se) {
+			log = log.With().Int("provider_status", se.Status).Int("provider_code", se.Code).Logger()
+		}
+	}
 	attempts := d.Attempts + 1
 	delay, retry := RetryDelay(d.Lane, attempts)
 	if retry {
 		next := time.Now().Add(delay)
-		if err := w.store.MarkRetry(ctx, d.ID, msg, next); err != nil {
+		if err := w.store.MarkRetry(ctx, d.ID, stored, next); err != nil {
 			log.Error().Err(err).Msg("mark retry failed")
 		}
 		r.count(d, metrics.ResultRetry)
@@ -289,7 +300,7 @@ func (w *Worker) deliver(d *repository.Delivery) {
 			return err
 		}
 	}
-	if err := w.store.MarkFailed(ctx, d.ID, msg, alert); err != nil {
+	if err := w.store.MarkFailed(ctx, d.ID, stored, alert); err != nil {
 		log.Error().Err(err).Msg("mark failed failed (attempted again after the lease)")
 		return
 	}

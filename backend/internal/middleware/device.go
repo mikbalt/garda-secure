@@ -40,10 +40,73 @@ func (d *Denial) Send(c *fiber.Ctx) error {
 	return c.Status(d.Status).JSON(body)
 }
 
-// GetDevice returns the device loaded by LoadDevice, or nil.
+// FieldActor is the calling tablet or guard phone (D-196, D-203): exactly one
+// of Device and Phone is set. LoadDevice sets it for a registered tablet in any
+// status, the phone cookie check for a paired guard phone. Field routes and
+// handlers ask it, not the kind of client, what the caller may do.
+type FieldActor struct {
+	Device *model.Device
+	Phone  *Phone
+}
+
+// Phone is a paired guard phone (D-196). RevokedAt is set only on the routes
+// that still take records made before the revocation (handler.phoneGrace).
+type Phone struct {
+	ID, Realm, GuardID, SiteID string
+	RevokedAt                  *time.Time
+	RevokedReason              string
+}
+
+// GetFieldActor returns the calling tablet or guard phone, or nil for anyone
+// else (web users, an unregistered tablet).
+func GetFieldActor(c *fiber.Ctx) *FieldActor {
+	a, _ := c.Locals("field_actor").(*FieldActor)
+	return a
+}
+
+// SetFieldActor marks the request as coming from a tablet or guard phone.
+func SetFieldActor(c *fiber.Ctx, a *FieldActor) { c.Locals("field_actor", a) }
+
+// GetDevice returns the calling tablet, or nil.
 func GetDevice(c *fiber.Ctx) *model.Device {
-	d, _ := c.Locals("device").(*model.Device)
-	return d
+	if a := GetFieldActor(c); a != nil {
+		return a.Device
+	}
+	return nil
+}
+
+// Source is the tablet's or phone's ID and its site; "" for no actor or a
+// tablet without a site.
+func (a *FieldActor) Source() (id, siteID string) {
+	switch {
+	case a == nil:
+	case a.Phone != nil:
+		return a.Phone.ID, a.Phone.SiteID
+	case a.Device.SiteID != nil:
+		return a.Device.ID, *a.Device.SiteID
+	}
+	return "", ""
+}
+
+// IsPhone reports whether the caller is a guard phone.
+func (a *FieldActor) IsPhone() bool { return a != nil && a.Phone != nil }
+
+// OwnGuard is the only guard the caller may act for: a phone's own guard, ""
+// for a tablet (any guard of its site) or no actor.
+func (a *FieldActor) OwnGuard() string {
+	if a.IsPhone() {
+		return a.Phone.GuardID
+	}
+	return ""
+}
+
+// RevokedPhone is the calling phone when it was revoked and let through for
+// a grace route; nil for a tablet, an active phone or no actor.
+func (a *FieldActor) RevokedPhone() *Phone {
+	if a.IsPhone() && a.Phone.RevokedAt != nil {
+		return a.Phone
+	}
+	return nil
 }
 
 // GetGuard returns the acting guard set by RequireGuard, or nil.
@@ -74,7 +137,7 @@ func LoadDevice(pool *pgxpool.Pool) fiber.Handler {
 		case err != nil:
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "device lookup failed"})
 		}
-		c.Locals("device", d)
+		SetFieldActor(c, &FieldActor{Device: d})
 		if d.Status == "active" && touchDue(d.ID, time.Now()) {
 			id := d.ID
 			go func() {
@@ -105,20 +168,29 @@ func touchDue(deviceID string, now time.Time) bool {
 	return true
 }
 
-// CheckActiveDevice verifies the caller is an approved device with a site.
-func CheckActiveDevice(c *fiber.Ctx) *Denial {
-	d := GetDevice(c)
-	if d == nil {
+// CheckActiveDevice verifies the caller is an approved tablet with a site.
+// A guard phone is refused: routes open to it say so explicitly (D-196).
+func CheckActiveDevice(c *fiber.Ctx) *Denial { return checkActor(c, false) }
+
+// checkActor admits an approved tablet with a site, and a paired guard phone
+// when phone is set; anyone else gets the denial for what they are.
+func checkActor(c *fiber.Ctx, phone bool) *Denial {
+	a := GetFieldActor(c)
+	switch {
+	case a == nil:
 		return &Denial{fiber.StatusForbidden, "device not registered", "device_unregistered"}
-	}
-	if d.Status != "active" || d.SiteID == nil {
-		return &Denial{fiber.StatusForbidden, "device is not active", "device_" + d.Status}
+	case a.Phone != nil:
+		if !phone {
+			return &Denial{fiber.StatusForbidden, "not available on a guard phone", "phone_not_allowed"}
+		}
+	case a.Device.Status != "active" || a.Device.SiteID == nil:
+		return &Denial{fiber.StatusForbidden, "device is not active", "device_" + a.Device.Status}
 	}
 	return nil
 }
 
-// ResolveGuard loads the guard in X-Guard-ID, checks they may act on this
-// device and stores them in the request locals, then evaluates an
+// ResolveGuard checks the caller is an active tablet, loads the guard in
+// X-Guard-ID, checks they may act on this device and stores them in the request locals, then evaluates an
 // X-Guard-Token: none → unverified; signed by us for this guard, device and
 // site → GuardAuth (verified per record by event time); anything else →
 // 403 guard_token_invalid, unless lenient (SOS), where it counts as
@@ -135,11 +207,19 @@ type guardRule struct {
 	// deactivated also admits a deactivated guard; the route's handler must
 	// check they are on a shift at the site (handler.onDuty, TAQ-66).
 	deactivated bool
+	phone       bool // also a paired guard phone, acting for its own guard (D-196)
 }
 
 func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardTokens, rule guardRule) *Denial {
-	d := GetDevice(c)
+	if d := checkActor(c, rule.phone); d != nil {
+		return d
+	}
+	a := GetFieldActor(c)
+	src, site := a.Source()
 	guardID := c.Get(GuardHeader)
+	if own := a.OwnGuard(); own != "" {
+		guardID = own // a phone acts for its own guard only, whatever the header says
+	}
 	if guardID == "" {
 		return &Denial{fiber.StatusBadRequest, GuardHeader + " header is required", "guard_required"}
 	}
@@ -150,11 +230,11 @@ func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 		}
 		return &Denial{fiber.StatusInternalServerError, "guard lookup failed", ""}
 	}
-	allowed := d != nil && d.SiteID != nil && (g.Status == "active" || rule.deactivated)
-	if allowed && !g.WorksAt(*d.SiteID) {
+	allowed := site != "" && (g.Status == "active" || rule.deactivated)
+	if allowed && !g.WorksAt(site) {
 		allowed = false
 		if rule.former {
-			if allowed, err = repository.WorkedAt(c.Context(), pool, g.ID, *d.SiteID); err != nil {
+			if allowed, err = repository.WorkedAt(c.Context(), pool, g.ID, site); err != nil {
 				return &Denial{fiber.StatusInternalServerError, "guard lookup failed", ""}
 			}
 		}
@@ -168,7 +248,7 @@ func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 		return nil
 	}
 	claims, err := tokens.Parse(tok)
-	if err != nil || claims.GuardID != g.ID || claims.DeviceID != d.ID || claims.SiteID != *d.SiteID {
+	if err != nil || claims.GuardID != g.ID || claims.DeviceID != src || claims.SiteID != site {
 		if rule.lenient {
 			return nil
 		}
@@ -179,9 +259,15 @@ func resolveGuard(c *fiber.Ctx, pool *pgxpool.Pool, tokens *fieldauth.GuardToken
 }
 
 // RequireActiveDevice allows only approved devices that are assigned a site.
-func RequireActiveDevice() fiber.Handler {
+func RequireActiveDevice() fiber.Handler { return requireActor(false) }
+
+// RequireDeviceOrPhone is RequireActiveDevice that also admits a paired
+// guard phone (D-196).
+func RequireDeviceOrPhone() fiber.Handler { return requireActor(true) }
+
+func requireActor(phone bool) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		if d := CheckActiveDevice(c); d != nil {
+		if d := checkActor(c, phone); d != nil {
 			return d.Send(c)
 		}
 		return c.Next()
@@ -192,6 +278,18 @@ func RequireActiveDevice() fiber.Handler {
 // invalid guard token is rejected (403 guard_token_invalid).
 func RequireGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
 	return requireGuard(pool, tokens, guardRule{})
+}
+
+// RequirePatrolGuard is RequireGuard that also admits a paired guard phone:
+// the patrol routes (D-196).
+func RequirePatrolGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
+	return requireGuard(pool, tokens, guardRule{phone: true})
+}
+
+// RequireMediaGuard is RequireDutyGuard for photo uploads that also admits a
+// paired guard phone; the handler limits a phone to checkpoint photos (D-196).
+func RequireMediaGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
+	return requireGuard(pool, tokens, guardRule{former: true, phone: true})
 }
 
 // RequireDutyGuard is RequireGuard for clock-in and its selfie: a guard
@@ -211,15 +309,13 @@ func RequireClockOutGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fib
 // guard on a shift, also a deactivated one, and an invalid guard token never
 // rejects the request, the guard just counts as unverified. It lets a
 // deactivated guard through; the handler checks the shift at the alert time.
+// A paired guard phone may send SOS too (D-196).
 func RequireSOSGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens) fiber.Handler {
-	return requireGuard(pool, tokens, guardRule{lenient: true, former: true, deactivated: true})
+	return requireGuard(pool, tokens, guardRule{lenient: true, former: true, deactivated: true, phone: true})
 }
 
 func requireGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens, rule guardRule) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		if d := CheckActiveDevice(c); d != nil {
-			return d.Send(c)
-		}
 		if d := resolveGuard(c, pool, tokens, rule); d != nil {
 			return d.Send(c)
 		}
@@ -233,9 +329,6 @@ func RequireRolesOrGuard(pool *pgxpool.Pool, tokens *fieldauth.GuardTokens, role
 	return func(c *fiber.Ctx) error {
 		p := GetPrincipal(c)
 		if p != nil && p.HasRole(RoleDevice) {
-			if d := CheckActiveDevice(c); d != nil {
-				return d.Send(c)
-			}
 			if d := ResolveGuard(c, pool, tokens, false); d != nil {
 				return d.Send(c)
 			}

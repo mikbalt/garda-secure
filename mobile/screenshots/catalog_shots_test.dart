@@ -157,8 +157,7 @@ void main() {
   }
 
   // Before sign-in.
-  screen('01_server_setup', () => const ServerSetupScreen(), setup: () => h.session.phase = Phase.setup);
-  screen('02_device_login', () => const DeviceLoginScreen(), setup: () => h.session.phase = Phase.login);
+  screen('01_pair_scan', () => const PairScreen(), setup: () => h.session.phase = Phase.setup);
   screen('03_waiting_for_approval', () => const PendingScreen(), setup: () => h.session.phase = Phase.pending);
   // Lock.
   screen('04_lock_pick_name', () => const PinScreen(), setup: () => h.session.phase = Phase.locked);

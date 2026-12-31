@@ -14,6 +14,7 @@ import { useNewParam } from '../hooks/useNewParam'
 import { useI18n } from '../i18n/context'
 import { GuardModal } from './guards/GuardModal'
 import { PinModal } from './guards/PinModal'
+import { PairPhoneButton } from './settings/PairTablet'
 import { FilterChips, PersonCell, type ChipItem } from './guards/PeopleKit'
 import { matches } from './guards/peopleUtil'
 import type { Guard, Site } from '../types'
@@ -112,20 +113,27 @@ function GuardsContent({ site }: { site: Site }) {
   }
 
   const elsewhere = (g: Guard) => (g.site_id ? null : <Badge tone="gray">{t('ppl.grd.managedElsewhere')}</Badge>)
-  const actions = (g: Guard) =>
-    manages(g) ? (
+  // The guard's own phone pairs for the selected site (D-196).
+  const pairSite = (g: Guard) => (allSites ? g.site_id : site.id)
+  const actions = (g: Guard) => {
+    const ps = can('pairGuardPhone') && g.status === 'active' ? pairSite(g) : null
+    return manages(g) || ps ? (
       <span className="flex items-center justify-end gap-1">
-        <Button size="sm" variant="ghost" onClick={() => setEditing(g)} aria-label={`${t('common.edit')} — ${g.name}`}>
-          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden lg:inline">{t('common.edit')}</span>
-        </Button>
-        {g.has_pin && (
+        {ps && <PairPhoneButton siteId={ps} guard={g} />}
+        {manages(g) && (
+          <Button size="sm" variant="ghost" onClick={() => setEditing(g)} aria-label={`${t('common.edit')} — ${g.name}`}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden lg:inline">{t('common.edit')}</span>
+          </Button>
+        )}
+        {manages(g) && g.has_pin && (
           <Button size="sm" variant="ghost" onClick={() => openPin(g)} aria-label={`${t('ppl.grd.changePin')} — ${g.name}`} title={t('ppl.grd.changePin')}>
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
         )}
       </span>
     ) : null
+  }
 
   const header = (
     <PageHeader
@@ -184,7 +192,7 @@ function GuardsContent({ site }: { site: Site }) {
                 {allSites && <th scope="col" className="px-4 py-2.5">{t('common.site')}</th>}
                 <th scope="col" className="px-4 py-2.5">{t('ppl.grd.tabletPin')}</th>
                 <th scope="col" className="px-4 py-2.5">{t('common.status')}</th>
-                {canEdit && (
+                {(canEdit || can('pairGuardPhone')) && (
                   <th scope="col" className="px-4 py-2.5">
                     <span className="sr-only">{t('common.actions')}</span>
                   </th>
@@ -204,7 +212,7 @@ function GuardsContent({ site }: { site: Site }) {
                   <td className="px-4 py-3">
                     <StatusBadge status={g.status} />
                   </td>
-                  {canEdit && <td className="px-4 py-3 text-right">{actions(g)}</td>}
+                  {(canEdit || can('pairGuardPhone')) && <td className="px-4 py-3 text-right">{actions(g)}</td>}
                 </tr>
               ))}
             </tbody>

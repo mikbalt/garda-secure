@@ -298,10 +298,7 @@ func TestAnchorMailVerifiesAgainstALaterBundle(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	bin := filepath.Join(dir, "garda-verify")
-	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := buildVerifier(t, dir)
 	verify := func() (int, string) {
 		cmd := exec.Command(bin, "--pin", a.pin, "--no-range-check", "--anchor", filepath.Join(dir, "anchor.eml"), filepath.Join(dir, "bundle.zip"))
 		out, _ := cmd.CombinedOutput()
@@ -474,10 +471,7 @@ func TestAnchorMailInstructionsAndExpectedRange(t *testing.T) {
 	zone := mustZone(t, "Asia/Jakarta")
 	today := time.Now().In(zone).Format("2006-01-02")
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "garda-verify")
-	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := buildVerifier(t, dir)
 	check := func(site chainSite, mailRaw string, args ...string) (int, string) {
 		t.Helper()
 		bundle := a.expect(a.do("GET", "/api/v1/sites/"+site.site+"/chain/export?from="+today+"&to="+today, admin, "", nil), 200, "export")
@@ -550,10 +544,7 @@ func TestAnchorOlderRewriteNeedsAnExportReachingBack(t *testing.T) {
 	now := time.Now().In(zone)
 	today, old := now.Format("2006-01-02"), now.AddDate(0, 0, -10).Format("2006-01-02")
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "garda-verify")
-	if out, err := exec.Command("go", "build", "-o", bin, "../../cmd/garda-verify").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	bin := buildVerifier(t, dir)
 
 	s := chainSeed(t, a.pool, "Old records")
 	a.exec(`UPDATE sites SET keycloak_realm = $2, timezone = 'Asia/Jakarta', config_json = '{"language":"en"}' WHERE id = $1`, s.site, realm1)
