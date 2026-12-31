@@ -1,15 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/env.dart';
-import '../../core/api/api_client.dart';
-import '../../core/api/tls.dart';
 import '../../core/auth/auth_provider.dart';
-import '../../core/auth/keycloak_service.dart';
+import '../../core/auth/pairing.dart';
+import '../../core/services/health.dart';
 import '../../l10n/strings.dart';
 import '../../shared/widgets/brand.dart';
 import '../../theme/app_theme.dart';
-import '../auth/supervisor_gate.dart';
 import '../device/sign_out.dart';
 import '../../theme/app_icons.dart';
 
@@ -18,7 +18,7 @@ import '../../theme/app_icons.dart';
 class OnboardingFrame extends StatelessWidget {
   const OnboardingFrame({super.key, required this.step, required this.child});
 
-  /// 0 = server, 1 = sign in, 2 = approval.
+  /// 0 = scan the pairing QR, 1 = waiting for Setujui.
   final int step;
   final Widget child;
 
@@ -35,7 +35,7 @@ class OnboardingFrame extends StatelessWidget {
       ),
     );
     if (!wide) return Scaffold(backgroundColor: context.buku.surface, body: form);
-    final steps = [s.t('setup.title'), s.t('login.title'), s.t('pending.title')];
+    final steps = [s.t('pair.title'), s.t('pair.waitingTitle')];
     return Scaffold(
       backgroundColor: context.buku.surface,
       body: Row(
@@ -108,7 +108,9 @@ class _StepRow extends StatelessWidget {
               : Text('${index + 1}', style: TextStyle(color: current ? _panel.actionFg : _panel.muted, fontWeight: FontWeight.w600)),
         ),
         const SizedBox(width: 14),
-        Text(label, style: TextStyle(color: current ? _panel.text : _panel.muted, fontSize: 16, fontWeight: current ? FontWeight.w600 : FontWeight.w400)),
+        Expanded(
+          child: Text(label, style: TextStyle(color: current ? _panel.text : _panel.muted, fontSize: 16, fontWeight: current ? FontWeight.w600 : FontWeight.w400)),
+        ),
       ]),
     );
   }
@@ -133,265 +135,192 @@ class _Heading extends StatelessWidget {
       );
 }
 
-/// First run: where is the server and which organisation (realm)?
-class ServerSetupScreen extends StatefulWidget {
-  const ServerSetupScreen({super.key});
+/// First launch, and after the tablet's session ended: scan the pairing QR
+/// on the issuer's screen (or type its address), then wait for Setujui
+/// (D-195). The server, realm and offline token come with the approval.
+class PairScreen extends StatefulWidget {
+  const PairScreen({super.key, this.client});
+
+  /// Injected by tests; the app builds one on the session's secure store.
+  final PairClient? client;
 
   @override
-  State<ServerSetupScreen> createState() => _ServerSetupScreenState();
+  State<PairScreen> createState() => _PairScreenState();
 }
 
-class _ServerSetupScreenState extends State<ServerSetupScreen> {
-  final _form = GlobalKey<FormState>();
-  late final TextEditingController _server;
-  late final TextEditingController _realm;
-  late final TextEditingController _keycloak;
-  bool _advanced = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final cfg = context.read<DeviceSession>().config;
-    _server = TextEditingController(text: cfg?.serverUrl ?? ServerConfig.presetServer);
-    _realm = TextEditingController(text: cfg?.realm ?? ServerConfig.presetRealm);
-    _keycloak = TextEditingController(text: cfg?.keycloakUrl ?? ServerConfig.presetKeycloak);
-    _advanced = _keycloak.text.isNotEmpty;
-  }
-
-  @override
-  void dispose() {
-    _server.dispose();
-    _realm.dispose();
-    _keycloak.dispose();
-    super.dispose();
-  }
-
-  /// Cleartext is refused (MOB-8): the device password and PINs travel there.
-  static String? _https(S s, String? v) => TrustStore.isAllowed(ServerConfig.normalizeUrl(v ?? '')) ? null : s.t('setup.httpsRequired');
-
-  void _submit() {
-    if (!_form.currentState!.validate()) return;
-    final kc = _keycloak.text.trim();
-    context.read<DeviceSession>().saveServer(ServerConfig(
-          serverUrl: ServerConfig.normalizeUrl(_server.text),
-          realm: _realm.text.trim(),
-          keycloakUrl: kc.isEmpty ? null : ServerConfig.normalizeUrl(kc),
-        ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    String? req(String? v) => (v == null || v.trim().isEmpty) ? s.t('common.required') : null;
-    return OnboardingFrame(
-      step: 0,
-      child: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Heading(title: s.t('setup.title'), subtitle: s.t('setup.subtitle')),
-            TextFormField(
-              controller: _server,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              decoration: InputDecoration(labelText: s.t('setup.server'), hintText: s.t('setup.serverHint'), prefixIcon: const Icon(AppIcons.server)),
-              validator: (v) => req(v) ?? _https(s, v),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _realm,
-              autocorrect: false,
-              decoration: InputDecoration(labelText: s.t('setup.realm'), hintText: s.t('setup.realmHint'), prefixIcon: const Icon(AppIcons.building2)),
-              validator: req,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _advanced = !_advanced),
-                icon: Icon(_advanced ? AppIcons.chevronUp : AppIcons.chevronDown),
-                label: Text(s.t('setup.advanced')),
-              ),
-            ),
-            if (_advanced)
-              TextFormField(
-                controller: _keycloak,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                decoration: InputDecoration(labelText: s.t('setup.keycloak'), helperText: s.t('setup.keycloakHint')),
-                validator: (v) => (v == null || v.trim().isEmpty) ? null : _https(s, v),
-              ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _submit, child: Text(s.t('setup.continue'))),
-            const SizedBox(height: 20),
-            const _LanguageSwitch(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Device account sign-in + registration.
-class DeviceLoginScreen extends StatefulWidget {
-  const DeviceLoginScreen({super.key});
-
-  @override
-  State<DeviceLoginScreen> createState() => _DeviceLoginScreenState();
-}
-
-class _DeviceLoginScreenState extends State<DeviceLoginScreen> {
-  final _form = GlobalKey<FormState>();
-  final _user = TextEditingController();
-  final _pass = TextEditingController();
-  final _name = TextEditingController();
-  bool _busy = false;
-  bool _hide = true;
+class _PairScreenState extends State<PairScreen> {
+  late final PairClient _client = widget.client ?? PairClient(context.read<DeviceSession>().store);
+  PairLink? _link; // set while waiting for Setujui
   String? _error;
+  bool _offline = false;
+  Timer? _poll;
 
   @override
   void dispose() {
-    _user.dispose();
-    _pass.dispose();
-    _name.dispose();
+    _poll?.cancel();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+  Future<void> _start(String? raw) async {
+    if (raw == null || _link != null) return;
     final s = S.of(context);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    final session = context.read<DeviceSession>();
+    final link = PairLink.parse(raw);
+    if (link == null) return setState(() => _error = s.t('pair.notPairQr'));
     try {
-      await context.read<DeviceSession>().login(_user.text, _pass.text, _name.text);
-    } on LoginFailure catch (e) {
-      _error = switch (e.reason) {
-        'bad_credentials' => s.t('login.badCredentials'),
-        'not_device' => s.t('login.notDevice'),
-        'unreachable' => s.t('login.unreachable'),
-        'insecure' => s.t('login.insecure'),
-        _ => '${s.t('common.error')} (${e.detail ?? e.reason})',
-      };
-    } on ApiException catch (e) {
-      _error = e.network ? s.t('login.unreachable') : s.error(e.code, '${s.t('common.error')}: ${e.message}');
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      await session.checkPairServer(link.server);
+    } on OutboxNotEmpty {
+      if (mounted) await showOutboxBlocked(context, s.t('dev.serverBlocked'));
+      return;
+    }
+    setState(() {
+      _link = link;
+      _error = null;
+      _offline = false;
+    });
+    await _redeem();
+  }
+
+  /// Polls redeem every 2 s with the same install ID until approved or dead (D-194).
+  Future<void> _redeem() async {
+    final link = _link;
+    if (link == null) return;
+    final out = await _client.redeem(link, AppInfo.model);
+    if (!mounted || _link != link) return;
+    switch (out) {
+      case PairWaiting(:final offline):
+        setState(() => _offline = offline);
+        _poll = Timer(const Duration(seconds: 2), _redeem);
+      case PairEnrolled(:final config, :final refreshToken):
+        await context.read<DeviceSession>().pair(config, refreshToken);
+      case PairFailed(:final reason):
+        setState(() {
+          _link = null;
+          _error = S.of(context).t(switch (reason) {
+            'pair_code_invalid' || 'pair_code_expired' || 'pair_code_used' || 'pair_denied' || 'pair_approval_expired' => 'pair.err.$reason',
+            'insecure' => 'login.insecure',
+            _ => 'pair.err.server',
+          });
+        });
     }
   }
 
+  void _cancel() {
+    _poll?.cancel();
+    setState(() => _link = null);
+  }
+
+  Future<void> _scan() async {
+    final raw = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const _PairScanner()));
+    await _start(raw);
+  }
+
+  Future<void> _type() async {
+    final s = S.of(context);
+    var typed = '';
+    final raw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('pair.typeTitle')),
+        content: TextField(
+          autofocus: true,
+          autocorrect: false,
+          keyboardType: TextInputType.url,
+          decoration: InputDecoration(labelText: s.t('pair.typeLabel'), hintText: s.t('pair.typeHint')),
+          onChanged: (v) => typed = v,
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s.t('common.cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, typed), child: Text(s.t('pair.typeSubmit'))),
+        ],
+      ),
+    );
+    await _start(raw);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final session = context.watch<DeviceSession>();
-    String? req(String? v) => (v == null || v.trim().isEmpty) ? s.t('common.required') : null;
-    return OnboardingFrame(
-      step: 1,
-      child: AutofillGroup(
-        child: Form(
-          key: _form,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Heading(title: s.t('login.title'), subtitle: s.t('login.subtitle')),
-              _ServerChip(config: session.config, onEdit: () => _changeServer(context)),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: s.t('login.deviceName'), hintText: s.t('login.deviceNameHint'), prefixIcon: const Icon(AppIcons.tablet)),
-                validator: req,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _user,
-                autocorrect: false,
-                autofillHints: const [AutofillHints.username],
-                decoration: InputDecoration(labelText: s.t('login.username'), prefixIcon: const Icon(AppIcons.user)),
-                validator: req,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _pass,
-                obscureText: _hide,
-                autofillHints: const [AutofillHints.password],
-                decoration: InputDecoration(
-                  labelText: s.t('login.password'),
-                  prefixIcon: const Icon(AppIcons.lock),
-                  suffixIcon: IconButton(icon: Icon(_hide ? AppIcons.eye : AppIcons.eyeOff), onPressed: () => setState(() => _hide = !_hide)),
-                ),
-                validator: req,
-                onFieldSubmitted: (_) => _submit(),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(color: context.buku.dangerBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.buku.danger)),
-                  child: Row(children: [
-                    Icon(AppIcons.circleAlert, color: context.buku.danger),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(_error!, style: TextStyle(color: context.buku.danger))),
-                  ]),
-                ),
-              ],
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: _busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: context.buku.muted)) : Text(s.t('login.submit')),
-              ),
-            ],
-          ),
+    final c = context.buku;
+    if (_link != null) {
+      return OnboardingFrame(
+        step: 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Heading(title: s.t('pair.waitingTitle'), subtitle: s.t('pair.waitingBody', {'device': AppInfo.model})),
+            Row(children: [
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4)),
+              const SizedBox(width: 12),
+              Expanded(child: Text(s.t(_offline ? 'pair.offline' : 'pair.checking'), style: TextStyle(color: c.muted))),
+            ]),
+            const SizedBox(height: 32),
+            OutlinedButton(onPressed: _cancel, child: Text(s.t('common.cancel'))),
+          ],
         ),
+      );
+    }
+    return OnboardingFrame(
+      step: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Heading(title: s.t('pair.title'), subtitle: s.t('pair.subtitle')),
+          if (_error != null) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: c.dangerBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.danger)),
+              child: Row(children: [
+                Icon(AppIcons.circleAlert, color: c.danger),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_error!, style: TextStyle(color: c.danger))),
+              ]),
+            ),
+            const SizedBox(height: 20),
+          ],
+          FilledButton.icon(onPressed: _scan, icon: const Icon(AppIcons.scanQrCode), label: Text(s.t('pair.scan'))),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: _type, icon: const Icon(AppIcons.keyboard), label: Text(s.t('pair.type'))),
+          const SizedBox(height: 20),
+          const _LanguageSwitch(),
+        ],
       ),
     );
   }
 }
 
-/// Changing the server of a tablet that was in use needs a supervisor, and
-/// is refused while items are queued for the current server (MOB-2).
-Future<void> _changeServer(BuildContext context) async {
-  final s = S.of(context);
-  final session = context.read<DeviceSession>();
-  final n = await session.db.outboxCount();
-  if (!context.mounted) return;
-  if (n > 0) return showOutboxBlocked(context, s.t('dev.serverBlocked'));
-  if (session.roster.isNotEmpty && !await requireSupervisor(context)) return;
-  try {
-    await session.editServer();
-  } on OutboxNotEmpty {
-    if (context.mounted) await showOutboxBlocked(context, s.t('dev.serverBlocked'));
-  }
-}
-
-class _ServerChip extends StatelessWidget {
-  const _ServerChip({required this.config, required this.onEdit});
-
-  final ServerConfig? config;
-  final VoidCallback onEdit;
+/// The camera, until the first QR; pops with its text.
+class _PairScanner extends StatefulWidget {
+  const _PairScanner();
 
   @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-      decoration: BoxDecoration(color: context.buku.paper, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.buku.border)),
-      child: Row(children: [
-        Icon(AppIcons.server, size: 20, color: context.buku.muted),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(config?.serverUrl ?? '', style: const TextStyle(fontWeight: FontWeight.w600), overflow: TextOverflow.ellipsis),
-            Text(config?.realm ?? '', style: TextStyle(fontSize: 13, color: context.buku.muted)),
-          ]),
-        ),
-        TextButton(onPressed: onEdit, child: Text(s.t('login.changeServer'))),
-      ]),
-    );
+  State<_PairScanner> createState() => _PairScannerState();
+}
+
+class _PairScannerState extends State<_PairScanner> {
+  final _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  bool _done = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(S.of(context).t('pair.scan'))),
+        body: MobileScanner(
+          controller: _controller,
+          onDetect: (capture) {
+            final raw = capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
+            if (raw == null || _done) return;
+            _done = true;
+            Navigator.of(context).pop(raw);
+          },
+        ),
+      );
 }
 
 class _LanguageSwitch extends StatelessWidget {

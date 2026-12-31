@@ -47,8 +47,8 @@ export const onboardId: Record<keyof typeof onboardEn, string> = {
   'onb.guard.setPin': 'Buat PIN',
 
   'onb.tablet.title': 'Tablet pos jaga',
-  'onb.tablet.body': 'Buat akun tablet, masuk di tablet dengan akun itu, lalu setujui tabletnya di sini. Halaman ini memeriksanya setiap beberapa detik.',
-  'onb.tablet.waiting': 'Belum ada tablet yang menunggu persetujuan.',
+  'onb.tablet.body': 'Klik "Pasangkan tablet baru", pindai QR-nya dengan aplikasi GARDA di tablet, lalu klik Setujui.',
+  'onb.tablet.waiting': 'Belum ada tablet di lokasi ini.',
   'onb.tablet.ready': 'Disetujui untuk lokasi ini: {names}',
 
   'onb.qr.title': 'Cetak kode QR',

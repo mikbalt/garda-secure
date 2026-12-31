@@ -25,7 +25,7 @@ describe('onboarding steps', () => {
   })
 
   it('needs an active route with a checkpoint, a guard with a PIN and a tablet at this location', () => {
-    const half = input({ site, routes: [route({ active: false }), route({ id: 'r2', checkpoints: [] })], guards: [guard({ has_pin: false }), guard({ status: 'inactive' })], devices: [device({ site_id: 'other' }), device({ status: 'pending' })] })
+    const half = input({ site, routes: [route({ active: false }), route({ id: 'r2', checkpoints: [] })], guards: [guard({ has_pin: false }), guard({ status: 'inactive' })], devices: [device({ site_id: 'other' }), device({ status: 'revoked' })] })
     expect(done(half)).toEqual(['site'])
     expect(done(input({ site, routes: [route()], guards: [guard()], devices: [device()] }))).toEqual(['site', 'route', 'guard', 'tablet'])
   })

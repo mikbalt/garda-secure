@@ -22,7 +22,7 @@ import (
 	"github.com/securepatrol/backend/internal/service"
 )
 
-// User and device-account management through the Keycloak Admin REST API
+// User management through the Keycloak Admin REST API
 // (audit F1, NFR-09): realm admins manage the people and tablet accounts of
 // their own realm without the Keycloak console. Every change is audited with
 // before/after state (never passwords).
@@ -73,7 +73,7 @@ func (h *Handler) canGrantPlatform(p *middleware.Principal) bool {
 }
 
 // checkRoles validates requested realm roles (allow-list; platform-admin
-// only by a platform admin; device never — tablets use /device-accounts).
+// only by a platform admin; device never — tablets pair by QR, D-195).
 func (h *Handler) checkRoles(p *middleware.Principal, roles []string) ([]string, error) {
 	out := []string{}
 	for _, r := range roles {
@@ -251,7 +251,7 @@ func requiredActionsFor(roles []string, needPassword bool) []string {
 }
 
 // GET /users?search=&role=&enabled=&first=&max= — people of the caller's realm
-// (device accounts are under /device-accounts), sorted by username.
+// (tablet accounts are not listed), sorted by username.
 func (h *Handler) listUsers(c *fiber.Ctx) error {
 	p := middleware.GetPrincipal(c)
 	first, err := strconv.Atoi(c.Query("first", "0"))
@@ -654,206 +654,4 @@ func (h *Handler) logoutUser(c *fiber.Ctx) error {
 	}
 	middleware.SetAuditAfter(c, fiber.Map{"user_id": u.ID, "logged_out": true})
 	return c.JSON(fiber.Map{"logged_out": true})
-}
-
-// ── Device accounts ──────────────────────────────────────────────────────────
-
-// DeviceAccount is a tablet's Keycloak account with its registered device.
-type DeviceAccount struct {
-	ID        string        `json:"id"`
-	Username  string        `json:"username"`
-	Name      string        `json:"name"`
-	Enabled   bool          `json:"enabled"`
-	CreatedAt time.Time     `json:"created_at"`
-	Device    *model.Device `json:"device,omitempty"` // registered tablet using this account (by keycloak sub)
-}
-
-// devicePasswordLen is the generated tablet password length.
-const devicePasswordLen = 24
-
-// deviceIndex maps keycloak user ID -> registered device of the realm.
-func (h *Handler) deviceIndex(c *fiber.Ctx) (map[string]*model.Device, error) {
-	devices, err := repository.ListDevicesByRealm(c.Context(), h.DB, middleware.GetPrincipal(c).Realm)
-	if err != nil {
-		return nil, err
-	}
-	idx := map[string]*model.Device{}
-	for i := range devices {
-		idx[devices[i].KeycloakUserID] = &devices[i]
-	}
-	return idx, nil
-}
-
-func deviceAccountOf(u *kcadmin.User, d *model.Device) DeviceAccount {
-	a := DeviceAccount{ID: u.ID, Username: u.Username, Name: u.FirstName, Enabled: u.Enabled, Device: d}
-	if u.CreatedTimestamp > 0 {
-		a.CreatedAt = time.UnixMilli(u.CreatedTimestamp).UTC()
-	}
-	return a
-}
-
-// deviceVisible: a site-scoped admin sees accounts of tablets at their
-// sites and accounts not linked to an assigned tablet yet.
-func deviceVisible(scope model.Scope, d *model.Device) bool {
-	return d == nil || d.SiteID == nil || scope.AllowsSiteID(*d.SiteID)
-}
-
-// GET /device-accounts
-func (h *Handler) listDeviceAccounts(c *fiber.Ctx) error {
-	p := middleware.GetPrincipal(c)
-	users, err := h.kc().RoleMembers(c.Context(), p.Realm, kcadmin.RoleDevice)
-	if err != nil {
-		return h.failKC(c, err)
-	}
-	idx, err := h.deviceIndex(c)
-	if err != nil {
-		return err
-	}
-	out := []DeviceAccount{}
-	for i := range users {
-		d := idx[users[i].ID]
-		if deviceVisible(scopeOf(c), d) {
-			out = append(out, deviceAccountOf(&users[i], d))
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Username < out[j].Username })
-	return c.JSON(out)
-}
-
-// deviceAccountFor loads a device account (role device, no web role).
-func (h *Handler) deviceAccountFor(c *fiber.Ctx, id string) (*kcadmin.User, DeviceAccount, error) {
-	p := middleware.GetPrincipal(c)
-	if _, err := uuid.Parse(id); err != nil {
-		return nil, DeviceAccount{}, service.NotFound("user_not_found", "device account not found")
-	}
-	u, err := h.kc().GetUser(c.Context(), p.Realm, id)
-	if err != nil {
-		return nil, DeviceAccount{}, h.kcError(c, err)
-	}
-	roles, err := h.kc().RealmRoles(c.Context(), p.Realm, id)
-	if err != nil {
-		return nil, DeviceAccount{}, h.kcError(c, err)
-	}
-	isDevice := false
-	for _, r := range roles {
-		if slices.Contains(kcadmin.WebRoles, r.Name) {
-			return nil, DeviceAccount{}, service.NotFound("user_not_found", "device account not found")
-		}
-		isDevice = isDevice || r.Name == kcadmin.RoleDevice
-	}
-	if !isDevice {
-		return nil, DeviceAccount{}, service.NotFound("user_not_found", "device account not found")
-	}
-	idx, err := h.deviceIndex(c)
-	if err != nil {
-		return nil, DeviceAccount{}, err
-	}
-	d := idx[u.ID]
-	if !deviceVisible(scopeOf(c), d) {
-		return nil, DeviceAccount{}, service.NotFound("user_not_found", "device account not found")
-	}
-	return u, deviceAccountOf(u, d), nil
-}
-
-// POST /device-accounts {name} — creates Keycloak user device-<slug> with
-// only the device role and a random password, returned once for the
-// tablet's first login.
-func (h *Handler) createDeviceAccount(c *fiber.Ctx) error {
-	p := middleware.GetPrincipal(c)
-	var b struct {
-		Name string `json:"name"`
-	}
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	b.Name = strings.TrimSpace(b.Name)
-	slug := kcadmin.Slug(b.Name)
-	if slug == "" || len(b.Name) > 100 {
-		return service.BadRequest("invalid_name", "name is required (max 100 characters, letters or digits)").WithField("name")
-	}
-	middleware.SetAuditBefore(c, nil)
-	ctx := c.Context()
-	username := "device-" + slug
-	// Device accounts log in with the password grant, which fails while a
-	// profile is incomplete (VERIFY_PROFILE, Keycloak 24+): set names and a
-	// non-deliverable e-mail (.invalid, RFC 2606).
-	u := kcadmin.User{
-		Username: username, FirstName: b.Name, LastName: "Tablet", Email: username + "@device.invalid",
-		EmailVerified: true, Enabled: true, RequiredActions: []string{},
-	}
-	id, err := h.kc().CreateUser(ctx, p.Realm, u)
-	if err != nil {
-		return h.failKC(c, err)
-	}
-	u.ID = id
-	rollback := func(cause error) error {
-		if derr := h.kc().DeleteUser(context.Background(), p.Realm, id); derr != nil {
-			h.Log.Error().Err(derr).Str("user_id", id).Msg("could not roll back a half-created device account")
-		}
-		return h.failKC(c, cause)
-	}
-	if err := h.kc().SetRealmRoles(ctx, p.Realm, id, []string{kcadmin.RoleDevice}, []string{kcadmin.RoleDevice}); err != nil {
-		return rollback(err)
-	}
-	pw := kcadmin.GeneratePassword(devicePasswordLen)
-	if err := h.kc().ResetPassword(ctx, p.Realm, id, pw, false); err != nil {
-		return rollback(err)
-	}
-	acc := deviceAccountOf(&u, nil)
-	acc.CreatedAt = service.Now()
-	middleware.SetAuditAfter(c, acc)
-	c.Set(fiber.HeaderCacheControl, "no-store")
-	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"account": acc, "password": pw})
-}
-
-// POST /device-accounts/:id/reset-password — new random password (returned
-// once); the tablet's sessions end, so it must log in again.
-func (h *Handler) resetDevicePassword(c *fiber.Ctx) error {
-	p := middleware.GetPrincipal(c)
-	u, acc, err := h.deviceAccountFor(c, c.Params("id"))
-	if err != nil {
-		return err
-	}
-	middleware.SetAuditBefore(c, acc)
-	pw := kcadmin.GeneratePassword(devicePasswordLen)
-	if err := h.kc().ResetPassword(c.Context(), p.Realm, u.ID, pw, false); err != nil {
-		return h.failKC(c, err)
-	}
-	if err := h.kc().Logout(c.Context(), p.Realm, u.ID); err != nil {
-		h.Log.Warn().Err(err).Str("user_id", u.ID).Msg("device logout after password reset failed")
-	}
-	middleware.SetAuditAfter(c, fiber.Map{"account_id": u.ID, "password_reset": true})
-	c.Set(fiber.HeaderCacheControl, "no-store")
-	return c.JSON(fiber.Map{"account": acc, "password": pw})
-}
-
-// PUT /device-accounts/:id {enabled} — disabling ends the tablet's sessions.
-func (h *Handler) updateDeviceAccount(c *fiber.Ctx) error {
-	p := middleware.GetPrincipal(c)
-	u, acc, err := h.deviceAccountFor(c, c.Params("id"))
-	if err != nil {
-		return err
-	}
-	var b struct {
-		Enabled *bool `json:"enabled"`
-	}
-	if err := parse(c, &b); err != nil {
-		return err
-	}
-	if b.Enabled == nil {
-		return service.BadRequest("enabled_required", "enabled is required")
-	}
-	middleware.SetAuditBefore(c, acc)
-	u.Enabled = *b.Enabled
-	if err := h.kc().UpdateUser(c.Context(), p.Realm, u); err != nil {
-		return h.failKC(c, err)
-	}
-	if !u.Enabled {
-		if err := h.kc().Logout(c.Context(), p.Realm, u.ID); err != nil {
-			h.Log.Warn().Err(err).Str("user_id", u.ID).Msg("device logout after disable failed")
-		}
-	}
-	acc.Enabled = u.Enabled
-	middleware.SetAuditAfter(c, acc)
-	return c.JSON(acc)
 }

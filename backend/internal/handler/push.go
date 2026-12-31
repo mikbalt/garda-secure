@@ -448,7 +448,6 @@ func reviewReason(rec *model.AttendanceRecord) string {
 // deviceStatusText is the tablet-facing name of a device status.
 func deviceStatusText(status, lang string) string {
 	names := map[string][2]string{
-		"pending": {"menunggu persetujuan", "waiting for approval"},
 		"active":  {"aktif", "active"},
 		"revoked": {"dicabut", "revoked"},
 	}

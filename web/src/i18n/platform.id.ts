@@ -54,6 +54,8 @@ export const platformId: Record<keyof typeof platformEn, string> = {
   'flag.qr_unsigned': 'QR tanpa tanda tangan',
   'flag.qr_unsigned.desc': 'Kode QR titik ini belum bertanda tangan (dicetak sebelum kode bertanda tangan diperkenalkan). Cetak ulang lembar QR.',
   'flag.qr_stale': 'QR kedaluwarsa',
+  'flag.device_revoked_later': 'HP dilepas kemudian',
+  'flag.device_revoked_later.desc': 'Dikirim dari HP satpam setelah HP itu dilepas: tercatat sebelum waktu itu (antrean offline), atau SOS, yang selalu diterima.',
   'flag.qr_stale.desc': 'Kode QR asli tetapi dipindai di luar jendela waktu yang tercetak di dalamnya (cetakan lama, atau foto cetakan), atau tidak punya jendela waktu. Cetak ulang lembar QR.',
   'flag.unknown.desc': 'Server menandai data ini untuk diperiksa ({flag}).',
 

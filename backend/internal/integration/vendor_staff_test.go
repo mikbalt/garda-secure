@@ -120,11 +120,10 @@ func TestRouteMatrixAsVendorStaff(t *testing.T) {
 	}
 }
 
-// register is a new tablet of a realm waiting for approval.
-func (e *env) register(realm, name string) string {
+// unplaced is a paired tablet of a realm without a site (its site was deleted).
+func (e *env) unplaced(realm, name string) string {
 	e.t.Helper()
-	tablet := e.token(realm, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-	return e.expect(e.do("POST", "/api/v1/device/register", tablet, "", map[string]any{"name": name}), 200, "register "+name).str("id")
+	return e.tabletOn(realm, "tablet-"+uuid.NewString(), name, "")
 }
 
 func (e *env) approve(admin, device, site, status string) resp {
@@ -136,18 +135,17 @@ func (e *env) approve(admin, device, site, status string) resp {
 // put on a site of its own realm.
 func TestATabletStaysInItsRealm(t *testing.T) {
 	w := newWorld(clientsEnv(t))
-	vendorTablet, dedTablet := w.register(realmV, "v "+w.run), w.register(realmD, "d "+w.run)
+	vendorTablet, dedTablet := w.unplaced(realmV, "v "+w.run), w.unplaced(realmD, "d "+w.run)
 	w.wantCode(w.approve(w.admin, vendorTablet, w.d1, "active"), 409, "device_realm_mismatch", "a vendor tablet on a dedicated site")
-	w.wantCode(w.approve(w.admin, vendorTablet, w.d1, "pending"), 409, "device_realm_mismatch", "assigned without approving")
 	w.wantCode(w.approve(w.admin, dedTablet, w.a1, "active"), 409, "device_realm_mismatch", "a dedicated tablet on a vendor site")
 	w.expect(w.approve(w.admin, dedTablet, w.d1, "active"), 200, "approved by the vendor on a site of its realm")
 	// Revoking must not write another realm's site either: a reset would keep it.
 	w.wantCode(w.approve(w.admin, dedTablet, w.a1, "revoked"), 409, "device_realm_mismatch", "revoked onto a vendor site")
 	w.expect(w.approve(w.admin, dedTablet, w.d1, "revoked"), 200, "revoked where it is")
 
-	// A tablet waiting for a site, of another realm, is for unrestricted vendor
+	// A tablet without a site, of another realm, is for unrestricted vendor
 	// admins only.
-	waiting := w.register(realmD, "waiting "+w.run)
+	waiting := w.unplaced(realmD, "waiting "+w.run)
 	limited := w.webSites(realmV, "lim-"+w.run, []string{w.d1}, "admin")
 	all := w.expect(w.do("GET", "/api/v1/devices", w.admin, "", nil), 200, "devices").raw
 	some := w.expect(w.do("GET", "/api/v1/devices", limited, "", nil), 200, "devices").raw
@@ -276,26 +274,6 @@ func TestPushReachesVendorStaffAcrossRealms(t *testing.T) {
 	}
 	if g := got(); !sameSet(g, "admin", "supervisor", "onD", "dedStaff") {
 		t.Errorf("push of a dedicated site = %v", g)
-	}
-
-	// An event without a site (a tablet waiting) reaches unrestricted vendor
-	// admins only.
-	w.register(realmD, "push-wait "+w.run)
-	var pending []string
-	rows, err := e.pool.Query(context.Background(), `SELECT recipient FROM notification_log
-		WHERE channel = 'webpush' AND event_type = 'device_pending' AND subject LIKE '%push-wait ' || $1 || '%'`, w.run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			t.Fatal(err)
-		}
-		pending = append(pending, names[s])
-	}
-	if !sameSet(pending, "admin") {
-		t.Errorf("push of a waiting tablet = %v", pending)
 	}
 
 	// A vendor realm that is some client's own counts as unset.

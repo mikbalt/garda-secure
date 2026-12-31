@@ -37,8 +37,7 @@ func TestDeactivatedGuardOnShift(t *testing.T) {
 	away := vendor.site("TD away", "Asia/Jayapura")
 	tablet := func(realm string, admin roster, name, site string) string {
 		tok := e.token(realm, name, "securepatrol-tablet", "device")
-		id := e.expect(e.do("POST", "/api/v1/device/register", tok, "", map[string]any{"name": name}), 200, "register").str("id")
-		e.expect(e.do("PUT", "/api/v1/devices/"+id, admin.admin, "", map[string]any{"status": "active", "site_id": site}), 200, "approve")
+		e.tabletOn(realm, name, name, site)
 		return tok
 	}
 	atHome, atAway := tablet(realm4, home, "td-tab-home", homeSite), tablet(realm3, vendor, "td-tab-away", away)

@@ -4,9 +4,8 @@
  * audit, D-049 tablet health). Registered by mockApi/ with its router and
  * world, so the rules match docs/api.md (roles, self-protection, error codes).
  */
-import type { AttendanceRecord, AuditRow, Device, DeviceAccount, DeviceHealth, ManagedUser, Site } from '../types'
+import type { AttendanceRecord, AuditRow, Device, DeviceHealth, ManagedUser, Site } from '../types'
 import { getUserRoles } from '../keycloak'
-import { slug } from '../pages/settings/accountUtil'
 import { iso, uid, wib, type DemoWorld } from './world'
 
 type Params = Record<string, string | undefined>
@@ -65,7 +64,7 @@ export function demoHealth(d: Device, index: number): Pick<Device, 'health' | 'h
   const base: DeviceHealth = {
     app_version: '1.4.0', app_build: '42', platform: 'android', os_version: '14', outbox_pending: 0, outbox_failed: 0,
     outbox_paused: false, sos_pending: 0, last_sync: iso(new Date(now - 60_000)), roster_synced_at: iso(new Date(now - 40 * 60_000)),
-    clock_offset_ms: -800, private_ca: true, pin_failures: 0, errors: [], received_at: at,
+    clock_offset_ms: -800, pin_failures: 0, errors: [], received_at: at,
   }
   if (index % 2 === 1) {
     Object.assign(base, {
@@ -102,16 +101,6 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
       mk({ username: 'admin.dimas', first_name: 'Dimas', last_name: 'Prakoso', email: 'dimas@garda.co.id', roles: ['admin'], otp_configured: false, required_actions: ['UPDATE_PASSWORD', 'CONFIGURE_TOTP'] }, 1),
     ]
     return w.users
-  }
-
-  function accounts(): DeviceAccount[] {
-    if (w.device_accounts) return w.device_accounts
-    w.device_accounts = [
-      ...w.devices.map((d) => ({ id: d.keycloak_user_id, username: `device-${slug(d.name)}`, name: d.name, enabled: d.status !== 'revoked', created_at: d.created_at })),
-      { id: uid(), username: 'device-pos-parkir-sudirman', name: 'Pos Parkir Sudirman', enabled: true, created_at: daysAgo(2) },
-      { id: uid(), username: 'device-tablet-lama-gudang', name: 'Tablet Lama Gudang', enabled: false, created_at: daysAgo(200) },
-    ]
-    return w.device_accounts
   }
 
   /** One corrected attendance yesterday at the first location, with its F6 history. */
@@ -295,29 +284,6 @@ export function registerPeopleMocks({ on, world, fail, paged }: MockKit) {
     return { user_id: u.id, otp_removed: removed, otp_configured: false }
   })
   on('POST', '/users/:id/logout', ({ params }) => (admin(), userFor(params.id), { logged_out: true }))
-
-  // ── tablet accounts ─────────────────────────────────────────────────────────
-  const accountFor = (id?: string) => accounts().find((a) => a.id === id) ?? fail(404, 'user_not_found', 'device account not found')
-  const withDevice = (a: DeviceAccount) => ({ ...a, device: w.devices.find((d) => d.keycloak_user_id === a.id) })
-  on('GET', '/device-accounts', () => (admin(), accounts().map(withDevice)))
-  on('POST', '/device-accounts', ({ body }) => {
-    admin()
-    const name = String(body.name ?? '').trim()
-    const s = slug(name)
-    if (!s || name.length > 100) fail(400, 'invalid_name', 'name is required (max 100 characters, letters or digits)', 'name')
-    if (accounts().some((a) => a.username === `device-${s}`)) fail(409, 'username_taken', 'this username is already used', 'username')
-    const a: DeviceAccount = { id: uid(), username: `device-${s}`, name, enabled: true, created_at: iso(new Date()) }
-    accounts().push(a)
-    return { account: withDevice(a), password: password(24) }
-  })
-  on('POST', '/device-accounts/:id/reset-password', ({ params }) => (admin(), { account: withDevice(accountFor(params.id)), password: password(24) }))
-  on('PUT', '/device-accounts/:id', ({ params, body }) => {
-    admin()
-    const a = accountFor(params.id)
-    if (typeof body.enabled !== 'boolean') fail(400, 'invalid_body', 'enabled is required')
-    a.enabled = body.enabled as boolean
-    return withDevice(a)
-  })
 }
 
 /** Audit row for reading a visitor's full ID number (GET /visitors/:id is audited, D-046). */

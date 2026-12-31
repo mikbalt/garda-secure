@@ -60,6 +60,9 @@ class SecureKeys {
   static const accessExpiry = 'sp.access.exp';
   static const language = 'sp.lang';
 
+  /// 128 random bits made once per install, sent with every pair redeem (D-194).
+  static const installId = 'sp.install';
+
   /// AES key of the local database fields (MOB-6, [FieldCipher]).
   static const dbKey = 'sp.dbkey';
 

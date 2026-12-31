@@ -14,6 +14,7 @@ import { usersEn } from './users.en'
 import { patrol2En } from './patrol2.en'
 import { pushEn } from './push.en'
 import { onboardEn } from './onboard.en'
+import { jagaEn } from './jaga.en'
 
 /** English dictionary. Keys are the source of truth for the `Key` type. */
 export const en = {
@@ -398,12 +399,10 @@ export const en = {
   'dev.title': 'Tablets',
   'dev.hint': 'Tablets register themselves and stay pending until approved and assigned to a site.',
   'dev.lastSeen': 'Last seen',
-  'dev.approve': 'Approve',
   'dev.approveTitle': 'Approve tablet — {name}',
   'dev.revoke': 'Revoke',
   'dev.reassign': 'Change site',
   'dev.confirmRevoke': 'Revoke this tablet? It can no longer sync until approved again.',
-  'dev.approved': 'Tablet approved.',
   'dev.revoked': 'Tablet revoked.',
   'dev.empty': 'No tablets registered yet.',
   'rule.event': 'Event',
@@ -474,6 +473,7 @@ export const en = {
   ...patrol2En,
   ...pushEn,
   ...onboardEn,
+  ...jagaEn,
 } as const
 
 export type Key = keyof typeof en

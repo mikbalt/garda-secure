@@ -246,3 +246,14 @@ func GetActiveSessionForGuard(ctx context.Context, db DBTX, guardID, siteID stri
 	}
 	return &s, nil
 }
+
+// ScanNamesPhoto reports whether a scan by the guard references the photo key
+// (a damaged-QR photo uploaded after its scan, D-196).
+func ScanNamesPhoto(ctx context.Context, db DBTX, guardID, key string) (bool, error) {
+	var ok bool
+	err := db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM checkpoint_scans WHERE guard_id = $1 AND photo_object_key = $2)`, guardID, key).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("ScanNamesPhoto: %w", err)
+	}
+	return ok, nil
+}

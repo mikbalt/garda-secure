@@ -52,6 +52,8 @@ export const CAPABILITIES = {
   // schedules / guards
   editSchedules: ADMIN,
   editGuards: ADMIN,
+  /** Pair a guard's own phone by QR (POST /pair-tokens scope guard, D-196). */
+  pairGuardPhone: OPS,
   // patrol
   editRoutes: ADMIN,
   /** QR sticker sheet of a site's active routes (GET /sites/:id/qr-stickers, D-193). */
@@ -79,11 +81,8 @@ export const CAPABILITIES = {
   exportProofPack: OPS,
   // site creation
   manageSites: ADMIN,
-  // people & access (F1): web users and tablet accounts of the realm
+  // people & access (F1): web users of the realm
   manageUsers: ADMIN,
-  manageDeviceAccounts: ADMIN,
-  /** Reset a device back to pending (re-pairing). */
-  resetDevice: ADMIN,
   /** Attendance override history (GET /attendance/:id/history). */
   viewAttendanceHistory: STAFF,
   /** Full visitor ID number + photos (GET /visitors/:id, audited). */

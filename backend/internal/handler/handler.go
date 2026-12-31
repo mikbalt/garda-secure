@@ -74,6 +74,10 @@ func (h *Handler) Register(api fiber.Router) {
 		return middleware.RequireRolesOrGuard(h.DB, h.guardTokens, roles...)
 	}
 	isDevice := middleware.RequireRoles(middleware.RoleDevice)
+	// A guard's own phone (D-196): patrol and SOS only. Every other field
+	// route answers it 403 phone_not_allowed (CheckActiveDevice).
+	deviceOrPhone := middleware.RequireDeviceOrPhone()
+	patrol := middleware.RequirePatrolGuard(h.DB, h.guardTokens)
 
 	api.Get("/me", h.me)
 
@@ -81,15 +85,14 @@ func (h *Handler) Register(api fiber.Router) {
 	// Fiber group middleware matches by plain prefix, so "/device" would
 	// also catch "/devices".
 	dev := api.Group("/device")
-	dev.Post("/register", isDevice, h.registerDevice)
 	dev.Get("/me", isDevice, h.deviceMe)
-	dev.Get("/roster", device, h.deviceRoster)
-	dev.Get("/routes", device, h.deviceRoutes)
+	dev.Get("/roster", deviceOrPhone, h.deviceRoster) // a phone: its own guard only (offline PIN, D-196)
+	dev.Get("/routes", deviceOrPhone, h.deviceRoutes)
 	dev.Get("/shifts", append(field, h.deviceShifts)...)
 	dev.Get("/status", append(field, h.deviceStatus)...)
 	dev.Get("/sos", device, h.deviceSos)
 	dev.Post("/telemetry", device, h.deviceTelemetry)
-	dev.Post("/guard-sessions", device, h.createGuardSession)
+	dev.Post("/guard-sessions", deviceOrPhone, h.createGuardSession)
 	// Pending tablets register too, so they hear their approval.
 	dev.Put("/push-token", isDevice, h.putDevicePushToken)
 	dev.Delete("/push-token", isDevice, h.deleteDevicePushToken)
@@ -135,11 +138,22 @@ func (h *Handler) Register(api fiber.Router) {
 	guards.Put("/:id", web(rolesAdmin...), h.updateGuard)
 	guards.Put("/:id/sites", web(rolesAdmin...), h.putGuardSites)
 	guards.Put("/:id/pin", web(rolesAdmin...), h.setGuardPin)
+	// A guard's own phones (D-196): list and "Lepas HP". No Fiber prefix
+	// overlaps /phone.
+	guards.Get("/:id/phones", web(rolesOps...), h.listGuardPhones)
+	api.Delete("/guard-phones/:id", web(rolesOps...), h.revokeGuardPhone)
+
+	// Pair a tablet or a guard phone by QR (D-194, D-195, D-196): the issuer's side. POST /pair/redeem
+	// is public and mounted before the JWT chain (Mount).
+	api.Post("/pair-tokens", web(rolesOps...), h.issuePairToken)
+	api.Get("/pair-tokens/:id", web(rolesOps...), h.getPairToken)
+	api.Post("/pair-tokens/:id/approve", web(rolesOps...), h.approvePairToken)
+	api.Post("/pair-tokens/:id/deny", web(rolesOps...), h.denyPairToken)
+	api.Delete("/pair-tokens/:id", web(rolesOps...), h.cancelPairToken)
 
 	devices := api.Group("/devices", web(rolesAdmin...))
 	devices.Get("/", h.listDevices)
 	devices.Put("/:id", h.updateDevice)
-	devices.Post("/:id/reset", h.resetDevice)
 
 	tpl := api.Group("/shift-templates")
 	tpl.Get("/", web(rolesStaff...), h.listTemplates)
@@ -177,9 +191,9 @@ func (h *Handler) Register(api fiber.Router) {
 	pat.Get("/sessions", web(rolesOpsCli...), h.listSessions)
 	pat.Get("/sessions/:id", webOrField(rolesOpsCli...), h.getSession)
 	pat.Get("/scans/:id/chain", web(rolesOpsCli...), h.scanChain)
-	pat.Post("/sessions", append(field, h.startSession)...)
-	pat.Post("/sessions/:id/scans", append(field, h.recordScan)...)
-	pat.Post("/sessions/:id/end", append(field, h.endSession)...)
+	pat.Post("/sessions", patrol, h.startSession)
+	pat.Post("/sessions/:id/scans", patrol, h.recordScan)
+	pat.Post("/sessions/:id/end", patrol, h.endSession)
 
 	inc := api.Group("/incidents")
 	inc.Get("/", web(rolesOpsCli...), h.listIncidents)
@@ -207,7 +221,7 @@ func (h *Handler) Register(api fiber.Router) {
 	vis.Post("/", append(field, h.createVisitor)...)
 	vis.Post("/:id/exit", append(field, h.visitorExit)...)
 
-	api.Post("/media", append(duty, h.uploadMedia)...)
+	api.Post("/media", middleware.RequireMediaGuard(h.DB, h.guardTokens), h.uploadMedia)
 	api.Get("/media/url", web(rolesWeb...), h.mediaURL)
 
 	rep := api.Group("/reports")
@@ -297,7 +311,7 @@ func (h *Handler) Register(api fiber.Router) {
 	pu.Put("/preferences", anyWeb, h.putPushPreferences)
 	pu.Post("/test", anyWeb, h.testPush)
 
-	// User and tablet-account management via Keycloak (F1), caller's realm.
+	// User management via Keycloak (F1), caller's realm.
 	api.Get("/users", admin, h.listUsers)
 	api.Post("/users", admin, h.createUser)
 	api.Get("/users/:id", admin, h.getUser)
@@ -305,10 +319,6 @@ func (h *Handler) Register(api fiber.Router) {
 	api.Post("/users/:id/reset-password", admin, h.resetUserPassword)
 	api.Post("/users/:id/reset-otp", admin, h.resetUserOTP)
 	api.Post("/users/:id/logout", admin, h.logoutUser)
-	api.Get("/device-accounts", admin, h.listDeviceAccounts)
-	api.Post("/device-accounts", admin, h.createDeviceAccount)
-	api.Put("/device-accounts/:id", admin, h.updateDeviceAccount)
-	api.Post("/device-accounts/:id/reset-password", admin, h.resetDevicePassword)
 }
 
 // ── Error handling ───────────────────────────────────────────────────────────
@@ -329,7 +339,10 @@ func (h *Handler) renderErrors(c *fiber.Ctx) error {
 func renderError(c *fiber.Ctx, log zerolog.Logger, err error) error {
 	var se *service.Error
 	var fe *fiber.Error
+	var pr *phoneRevokedError
 	switch {
+	case errors.As(err, &pr):
+		return sendPhoneRevoked(c, pr.reason)
 	case errors.As(err, &se):
 		body := fiber.Map{"error": se.Msg}
 		if se.Code != "" {
@@ -413,8 +426,8 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 	if err != nil {
 		return nil, err
 	}
-	if d := middleware.GetDevice(c); d != nil {
-		if d.SiteID == nil || *d.SiteID != site.ID {
+	if a := middleware.GetFieldActor(c); a != nil {
+		if _, own := a.Source(); own != site.ID {
 			return nil, service.Forbidden("other_site", "device is not assigned to this site")
 		}
 		return site, nil
@@ -425,13 +438,13 @@ func (h *Handler) siteFor(c *fiber.Ctx, siteID string) (*model.Site, error) {
 	return site, nil
 }
 
-// deviceSite returns the site of the calling tablet.
+// deviceSite returns the site of the calling tablet or guard phone.
 func (h *Handler) deviceSite(c *fiber.Ctx) (*model.Site, error) {
-	d := middleware.GetDevice(c)
-	if d == nil || d.SiteID == nil {
+	_, site := middleware.GetFieldActor(c).Source()
+	if site == "" {
 		return nil, service.Forbidden("device_inactive", "device has no site")
 	}
-	return repository.GetSite(c.Context(), h.DB, *d.SiteID)
+	return repository.GetSite(c.Context(), h.DB, site)
 }
 
 // onDuty admits a deactivated guard, whom RequireClockOutGuard and

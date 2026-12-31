@@ -25,9 +25,9 @@ func (e *env) newFieldSite(realm, admin, name string) fieldSite {
 	f.site = e.expect(e.do("POST", "/api/v1/sites", admin, "", map[string]any{"name": name}), 201, "site "+name).str("id")
 	f.guard = e.expect(e.do("POST", "/api/v1/guards", admin, "", map[string]any{"name": name + " G1", "site_id": f.site}), 201, "guard").str("id")
 	f.guard2 = e.expect(e.do("POST", "/api/v1/guards", admin, "", map[string]any{"name": name + " G2", "site_id": f.site}), 201, "guard 2").str("id")
-	f.tablet = e.token(realm, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-	dev := e.expect(e.do("POST", "/api/v1/device/register", f.tablet, "", map[string]any{"name": name}), 200, "register").str("id")
-	e.expect(e.do("PUT", "/api/v1/devices/"+dev, admin, "", map[string]any{"status": "active", "site_id": f.site}), 200, "approve")
+	sub := "tablet-" + uuid.NewString()
+	f.tablet = e.token(realm, sub, "securepatrol-tablet", "device")
+	e.tabletOn(realm, sub, name, f.site)
 	// Both guards unlock online (server-verified PIN, D-035).
 	e.setPinAndLogin(admin, f.tablet, f.guard, "4826")
 	e.setPinAndLogin(admin, f.tablet, f.guard2, "5937")

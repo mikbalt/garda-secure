@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/securepatrol/backend/internal/model"
@@ -20,31 +21,17 @@ func scanDevice(row pgx.Row) (model.Device, error) {
 
 func scanDeviceRows(rows pgx.Rows) (model.Device, error) { return scanDevice(rows) }
 
-// RegisterDevice creates a pending device for a Keycloak device account, or
-// returns the existing one (renaming it only while still pending).
-func RegisterDevice(ctx context.Context, db DBTX, realm, userID, name string) (*model.Device, error) {
-	d, _, err := RegisterDeviceNew(ctx, db, realm, userID, name)
-	return d, err
-}
-
-// RegisterDeviceNew is RegisterDevice that also reports whether the device
-// was created by this call (device_pending push).
-func RegisterDeviceNew(ctx context.Context, db DBTX, realm, userID, name string) (*model.Device, bool, error) {
-	var d model.Device
-	var created bool
-	err := db.QueryRow(ctx, `
-		INSERT INTO devices (keycloak_realm, keycloak_user_id, name)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (keycloak_realm, keycloak_user_id) DO UPDATE
-		  SET name = CASE WHEN devices.status = 'pending' THEN EXCLUDED.name ELSE devices.name END,
-		      updated_at = now()
-		RETURNING `+deviceColumns+`, (xmax = 0)`, realm, userID, name).Scan(
-		&d.ID, &d.KeycloakRealm, &d.KeycloakUserID, &d.Name, &d.SiteID, &d.Status,
-		&d.ApprovedBy, &d.ApprovedAt, &d.LastSeenAt, &d.CreatedAt, &d.UpdatedAt, &d.PushEnabled, &created)
+// InsertPairedDevice creates the active device of a tablet paired by QR
+// (D-195): approved by the issuer at Setujui, already at its site.
+func InsertPairedDevice(ctx context.Context, db DBTX, realm, userID, name, siteID, approvedBy string, approvedAt time.Time) (*model.Device, error) {
+	d, err := scanDevice(db.QueryRow(ctx, `
+		INSERT INTO devices (keycloak_realm, keycloak_user_id, name, site_id, status, approved_by, approved_at)
+		VALUES ($1, $2, $3, $4, 'active', $5, $6)
+		RETURNING `+deviceColumns, realm, userID, name, siteID, approvedBy, approvedAt))
 	if err != nil {
-		return nil, false, fmt.Errorf("RegisterDevice: %w", err)
+		return nil, fmt.Errorf("InsertPairedDevice: %w", err)
 	}
-	return &d, created, nil
+	return &d, nil
 }
 
 // GetDeviceByIdentity looks a device up by its Keycloak account.
@@ -102,22 +89,6 @@ func UpdateDevice(ctx context.Context, db DBTX, id, name string, siteID *string,
 		    approved_at = CASE WHEN $4 = 'active' AND approved_at IS NULL THEN now() ELSE approved_at END
 		WHERE id = $1
 		RETURNING `+deviceColumns, id, name, siteID, status, actor))
-	if err != nil {
-		return nil, mapNoRows(err)
-	}
-	return &d, nil
-}
-
-// ResetDevice sets a device back to pending, clearing last_seen_at and
-// push_token so it must be re-paired. Idempotent: works even when already
-// pending.
-func ResetDevice(ctx context.Context, db DBTX, id string) (*model.Device, error) {
-	d, err := scanDevice(db.QueryRow(ctx, `
-		UPDATE devices
-		SET status = 'pending', last_seen_at = NULL, push_token = NULL,
-		    online_since = NULL, updated_at = now()
-		WHERE id = $1
-		RETURNING `+deviceColumns, id))
 	if err != nil {
 		return nil, mapNoRows(err)
 	}

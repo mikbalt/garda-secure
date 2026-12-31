@@ -19,7 +19,6 @@ var Tablet = []any{
 	VisitorBody{},
 	VisitorExitBody{},
 	SosBody{},
-	RegisterDeviceBody{},
 	GuardSessionBody{},
 	PushTokenBody{},
 	TelemetryBody{},
@@ -118,11 +117,6 @@ type SosBody struct {
 	FiredAt *time.Time `json:"fired_at,omitempty"`
 	GPSLat  *float64   `json:"gps_lat,omitempty"`
 	GPSLng  *float64   `json:"gps_lng,omitempty"`
-}
-
-// RegisterDeviceBody is POST /device/register (handler/admin.go registerDevice).
-type RegisterDeviceBody struct {
-	Name string `json:"name"`
 }
 
 // GuardSessionBody is POST /device/guard-sessions (handler/field.go createGuardSession).

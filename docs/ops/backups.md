@@ -132,8 +132,8 @@ copy on purpose).
    install -m 600 /tmp/sp-restore/cache/staging/config/infra.env .env
    mkdir -p nginx/certs && cp -a /tmp/sp-restore/cache/staging/config/certs/. nginx/certs/
    ```
-   If the server gets a new address, change `SERVER_HOST` and run `make certs`
-   (devices must then trust the new CA).
+   If the server gets a new address, change `SERVER_HOST` and get its Let's Encrypt
+   certificate ([Certificates](certificates.md)).
 4. **Databases:** `docker compose up -d postgres`, wait until healthy, then
    ```bash
    B=/tmp/sp-restore/cache/staging/$(grep ^MINIO_BUCKET_BACKUPS= .env | cut -d= -f2)

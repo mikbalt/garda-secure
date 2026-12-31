@@ -12,7 +12,6 @@ import type {
   ChannelSettings,
   DefectReport,
   Device,
-  DeviceAccount,
   Floorplan,
   Guard,
   Incident,
@@ -80,7 +79,6 @@ export interface DemoWorld {
   /** Realm users (F1), seeded on first use by mockPeople.ts. */
   users?: ManagedUser[]
   /** Tablet accounts (F1), seeded on first use by mockPeople.ts. */
-  device_accounts?: DeviceAccount[]
   /** Attendance override history (F6). */
   attendance_overrides?: AttendanceOverride[]
   /** Set once mockPeople.ts added its sample overrides. */
@@ -183,11 +181,10 @@ export function seedWorld(): DemoWorld {
     mkGuard('Dewi Lestari', siteB, 'GS-0204'),
   ]
 
-  // Devices: one active per site, one waiting for approval.
+  // Devices: one active per site.
   w.devices.push(
     { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-1', name: 'Tablet Pos Utama Cikarang', site_id: siteA.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -2)), created_at: created, updated_at: created, push_enabled: false },
     { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-sdm-1', name: 'Tablet Lobby Sudirman', site_id: siteB.id, status: 'active', approved_by: 'demo/admin', approved_at: created, last_seen_at: iso(minutes(now, -6)), created_at: created, updated_at: created, push_enabled: false },
-    { id: uid(), keycloak_realm: 'demo', keycloak_user_id: 'tablet-ckr-2', name: 'Tablet Pos Belakang', status: 'pending', created_at: iso(minutes(now, -50)), updated_at: iso(minutes(now, -50)), push_enabled: false },
   )
 
   // Shift templates: morning / afternoon / night rotations.
@@ -402,7 +399,7 @@ export function seedWorld(): DemoWorld {
   audit(45, 'admin.rina', ['admin'], 'POST', '/api/v1/notifications/rules', 'notifications.rules', undefined, { summary: { site_id: siteA.id, event_type: 'sla_missed', channel: 'email', recipient: 'ops@logistiknusantara.co.id' } })
   audit(20, 'admin.rina', ['admin'], 'PUT', '/api/v1/devices/:id', 'devices', w.devices[0].id, {
     params: { id: w.devices[0].id },
-    before: { status: 'pending', site_id: null },
+    before: { status: 'active', site_id: null },
     after: { status: 'active', site_id: siteA.id },
     summary: { status: 'active', site_id: siteA.id },
   })

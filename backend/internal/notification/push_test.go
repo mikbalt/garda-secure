@@ -18,7 +18,7 @@ import (
 
 func TestAvailablePushEventsByRole(t *testing.T) {
 	all := PushEvents()
-	if len(all) != 12 {
+	if len(all) != 11 {
 		t.Fatalf("push events = %v", all)
 	}
 	cases := map[string][]string{
@@ -45,7 +45,7 @@ func TestPushDefaultsAndPreferences(t *testing.T) {
 	sup := []string{roleSupervisor}
 	for ev, want := range map[string]bool{
 		EventSOS: true, EventSOSUnacknowledged: true, EventIncidentHigh: true, EventIncidentFiled: false,
-		EventLateClockIn: false, EventAbsent: true, EventDevicePending: false,
+		EventLateClockIn: false, EventAbsent: true, EventDeviceUnhealthy: false,
 	} {
 		if got := PushWanted(sup, nil, ev); got != want {
 			t.Errorf("supervisor default %s = %v, want %v", ev, got, want)
@@ -84,7 +84,6 @@ func TestWebPayloadFor(t *testing.T) {
 		{EventAttendanceReview, "r1", "/attendance?tab=review", "attendance_review-r1", "normal"},
 		{EventAbsent, "r2", "/attendance", "absent-r2", "high"},
 		{EventDefectOpened, "d1", "/incidents?tab=defects", "defect_opened-d1", "normal"},
-		{EventDevicePending, "dev", "/settings/locations/devices", "device_pending-dev", "normal"},
 		{EventDeviceUnhealthy, "dev", "/settings/locations/devices", "device_unhealthy-dev", "high"},
 		{EventPushTest, "", "/notifications", "test", "normal"},
 	}
@@ -111,7 +110,7 @@ func TestPushLanesAndTabletTypes(t *testing.T) {
 		tabletTypeFor(EventIncidentHigh) != "" {
 		t.Error("tablet message mapping")
 	}
-	if !IsPushOnly(EventDevicePending) || IsPushOnly(EventSOSUnacknowledged) || slices.Contains(EventTypes, EventAttendanceReview) {
+	if !IsPushOnly(EventDeviceUnhealthy) || IsPushOnly(EventSOSUnacknowledged) || slices.Contains(EventTypes, EventAttendanceReview) {
 		t.Error("push-only events must not be rule events")
 	}
 	if !slices.Contains(EventTypes, EventSOSUnacknowledged) {
@@ -122,7 +121,7 @@ func TestPushLanesAndTabletTypes(t *testing.T) {
 func TestPushTemplatesRenderInBothLanguages(t *testing.T) {
 	params := map[string]string{"guard": "Budi", "site": "Gudang A", "device": "Pos 1", "reason": "x", "minutes": "3",
 		"escalation": "1", "time": "10:00", "actor": "sari", "status": "aktif"}
-	for _, ev := range []string{EventSOSUnacknowledged, EventAttendanceReview, EventDevicePending, EventDeviceUnhealthy,
+	for _, ev := range []string{EventSOSUnacknowledged, EventAttendanceReview, EventDeviceUnhealthy,
 		push.TabletSOSAck, push.TabletDeviceStatus, EventPushTest} {
 		for _, lang := range []string{"id", "en"} {
 			s, b := Render(ev, lang, params)

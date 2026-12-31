@@ -12,6 +12,7 @@ import {
 import type { Lang } from '../lib/time'
 import { PATROL_ERROR_CODES, exportTooLargeText } from './errors.patrol'
 import { PUSH_ERROR_CODES } from './errors.push'
+import { PAIR_ERROR_CODES } from './errors.pair'
 
 type Pair = { en: string; id: string }
 
@@ -94,9 +95,10 @@ export const ERROR_CODES: Record<string, Pair> = {
   not_your_record: { en: 'This record belongs to someone else.', id: 'Data ini milik orang lain.' },
   // ── users & tablet accounts (F1, D-041) ─────────────────────────────────
   ...USER_ERROR_CODES,
+  // ── pair a tablet or a guard phone by QR (D-194, D-195, D-196) ─────────
+  ...PAIR_ERROR_CODES,
   // ── sites ────────────────────────────────────────────────────────────────
   name_required: { en: 'A name is required.', id: 'Nama wajib diisi.' },
-  invalid_name: { en: 'The name is not valid.', id: 'Nama tidak valid.' },
   invalid_timezone: { en: 'Unknown time zone.', id: 'Zona waktu tidak dikenal.' },
   invalid_config: { en: 'One of the site settings is out of range.', id: 'Salah satu pengaturan lokasi di luar batas.' },
   site_id_required: { en: 'Choose a site.', id: 'Pilih lokasi.' },
@@ -125,7 +127,6 @@ export const ERROR_CODES: Record<string, Pair> = {
   invalid_pin: { en: 'PIN must be 4–6 digits.', id: 'PIN harus 4–6 angka.' },
   device_inactive: { en: 'This tablet is not active.', id: 'Tablet ini tidak aktif.' },
   device_unregistered: { en: 'This tablet is not registered.', id: 'Tablet ini belum terdaftar.' },
-  device_pending: { en: 'This tablet is waiting for approval.', id: 'Tablet ini menunggu persetujuan.' },
   device_revoked: { en: 'Access for this tablet was revoked.', id: 'Akses tablet ini sudah dicabut.' },
   guard_unknown: { en: 'Unknown guard.', id: 'Satpam tidak dikenal.' },
   guard_not_allowed: { en: 'This guard may not use this tablet.', id: 'Satpam ini tidak boleh memakai tablet ini.' },

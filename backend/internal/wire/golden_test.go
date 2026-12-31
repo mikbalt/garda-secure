@@ -124,10 +124,6 @@ var samples = map[string]struct{ full, min any }{
 		},
 		min: SosBody{},
 	},
-	"RegisterDeviceBody": {
-		full: RegisterDeviceBody{Name: "Test Tablet"},
-		min:  RegisterDeviceBody{Name: "Test Tablet"},
-	},
 	"GuardSessionBody": {
 		full: GuardSessionBody{GuardID: "00000000-0000-4000-8000-000000000010", Pin: "0000"},
 		min:  GuardSessionBody{GuardID: "00000000-0000-4000-8000-000000000010", Pin: "0000"},
@@ -149,7 +145,6 @@ var samples = map[string]struct{ full, min any }{
 			LastSync:       ptr(at),
 			RosterSyncedAt: ptr(at),
 			ClockOffsetMs:  -1200,
-			PrivateCA:      true,
 			PinFailures:    ptr(3),
 			DBKeyReset:     ptr(true),
 			Errors:         []string{"Test error one", "Test error two"},

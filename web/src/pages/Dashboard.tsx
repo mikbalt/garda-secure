@@ -9,7 +9,6 @@ import {
   ListChecks,
   ShieldAlert,
   Siren,
-  Tablet,
   TimerOff,
   UserX,
   type LucideIcon,
@@ -23,7 +22,6 @@ import { buttonClass, type Tone } from '../components/ui/styles'
 import { SegmentedBar } from './patrol/kit'
 import { useNow } from './patrol/format'
 import { isGraphiteRoute } from '../lib/graphite'
-import { devices as devicesApi } from '../api/resources/devices'
 import { incidents as incidentsApi } from '../api/resources/incidents'
 import { dashboard } from '../api/resources/org'
 import { attendanceDaily } from '../api/resources/people'
@@ -161,7 +159,6 @@ function Today({ site }: { site: Site }) {
     enabled: can('manageIncidents'),
     refetchInterval: 120_000,
   })
-  const devices = useQuery({ ...devicesApi.list(), enabled: can('viewSetup') })
   // Same realm-wide list and poll as the SOS banner, so the card never says "all clear" under it.
   const openSos = useActiveSos().data ?? []
   const { sites } = useSite()
@@ -216,10 +213,6 @@ function Today({ site }: { site: Site }) {
       title: t('today.act.incident', { severity: t(`severity.${i.severity}` as Key), type: incidentTypeLabel(lang, i.type) }),
       hint: [i.location, i.guard_name].filter(Boolean).join(' · '), to: '/incidents', cta: t('today.act.view'),
     })
-  }
-  const pendingDevices = (devices.data ?? []).filter((d) => d.status === 'pending').length
-  if (pendingDevices > 0) {
-    actions.push({ id: 'devices', tone: 'blue', icon: Tablet, title: t('today.act.device', { n: pendingDevices }), to: '/settings/locations/devices', cta: t('today.act.approve') })
   }
 
   const weekly = (s?.weekly_attendance ?? []).map((d) => ({ ...d, label: formatDay(d.date, lang, false).replace(/ \d{4}$/, '') }))

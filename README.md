@@ -109,7 +109,8 @@ repo: [CLAUDE.md](CLAUDE.md).
 
 ## Security / TLS
 
-TLS uses a private CA the installer generates — see [docs/tls-ca.md](docs/tls-ca.md).
+Every server has a public DNS name and a Let's Encrypt certificate that the installer gets
+(D-197) — see [docs/ops/certificates.md](docs/ops/certificates.md).
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Support

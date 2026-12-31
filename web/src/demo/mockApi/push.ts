@@ -7,7 +7,7 @@ import { HttpError, WithStatus, bad, hasRole, notFound, now, on } from './core'
 
 // Push notifications (docs/api.md /push/*): in memory, reset on reload like a fresh browser session.
 const DEMO_VAPID_KEY = 'BMq1fmPg8AzlxBtu9BAMXXrnv7ZHddAm_OP_dwQGJNHzfDtLx_jfbPnTcbGpLln9Z9ffQpmSLrj8BM_Jdh5uM3c'
-const PUSH_EVENTS = ['sos', 'sos_unacknowledged', 'incident_high', 'incident_filed', 'patrol_not_started', 'sla_missed', 'absent', 'late_clock_in', 'attendance_review', 'defect_opened', 'device_pending', 'device_unhealthy']
+const PUSH_EVENTS = ['sos', 'sos_unacknowledged', 'incident_high', 'incident_filed', 'patrol_not_started', 'sla_missed', 'absent', 'late_clock_in', 'attendance_review', 'defect_opened', 'device_unhealthy']
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com|web\.push\.apple\.com|[\w.-]+\.push\.apple\.com|demo\.push\.invalid)$/
 const pushPrefs: Record<string, boolean> = {}
 const pushSubs: PushSubscriptionRow[] = [
@@ -24,7 +24,7 @@ const pushSubs: PushSubscriptionRow[] = [
 /** Push events a role can receive (backend: by the routes behind each event). */
 function pushAvailable(): string[] {
   if (hasRole('admin')) return PUSH_EVENTS
-  if (hasRole('supervisor')) return PUSH_EVENTS.filter((e) => e !== 'device_pending' && e !== 'device_unhealthy')
+  if (hasRole('supervisor')) return PUSH_EVENTS.filter((e) => e !== 'device_unhealthy')
   if (hasRole('hr')) return ['absent', 'late_clock_in']
   if (hasRole('client-readonly')) return ['incident_high', 'patrol_not_started']
   return []

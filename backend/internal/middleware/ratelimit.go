@@ -83,6 +83,34 @@ func (l *Limiter) run(ctx context.Context, key string, perMinute int, peek bool)
 	return res[0] == 1, time.Duration(res[1]) * time.Millisecond
 }
 
+// Struck reports whether key has collected max strikes in its current
+// window, and how long that window still runs. Fails open like Allow.
+func (l *Limiter) Struck(ctx context.Context, key string, max int) (bool, time.Duration) {
+	if l == nil || l.rdb == nil {
+		return false, 0
+	}
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	n, err := l.rdb.Get(ctx, "st:"+key).Int()
+	if err != nil || n < max {
+		return false, 0
+	}
+	ttl, _ := l.rdb.PTTL(ctx, "st:"+key).Result()
+	return true, ttl
+}
+
+// Strike counts one strike of key; the window starts at the first strike.
+func (l *Limiter) Strike(ctx context.Context, key string, window time.Duration) {
+	if l == nil || l.rdb == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+	defer cancel()
+	if n, err := l.rdb.Incr(ctx, "st:"+key).Result(); err == nil && n == 1 {
+		l.rdb.PExpire(ctx, "st:"+key, window)
+	}
+}
+
 // TooManyRequests renders the 429 response with Retry-After (seconds).
 func TooManyRequests(c *fiber.Ctx, retry time.Duration) error {
 	secs := int(math.Ceil(retry.Seconds()))

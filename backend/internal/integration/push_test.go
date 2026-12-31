@@ -277,18 +277,12 @@ func TestPushNotifications(t *testing.T) {
 		t.Fatalf("bad token: %d %s", r.status, r.raw)
 	}
 	e.expect(e.do("PUT", "/api/v1/device/push-token", admin, "", map[string]any{"token": "t", "platform": "android"}), 403, "web user sets a tablet token")
-	// A pending tablet registers its token, then hears its approval.
-	tabA2 := e.token(realm2, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-	devA2 := e.expect(e.do("POST", "/api/v1/device/register", tabA2, "", map[string]any{"name": "Pos A2 " + run}), 200, "register A2").str("id")
-	if got := e.recipients("device_pending:"+devA2, "webpush"); !sameSet(got, adminSub) {
-		t.Fatalf("device_pending push to %v, want only the admin", got)
-	}
-	e.expect(e.do("POST", "/api/v1/device/register", tabA2, "", map[string]any{"name": "Pos A2 " + run}), 200, "register again")
-	if n := e.count(`SELECT COUNT(*) FROM notification_log WHERE dedupe_key LIKE $1`, "device_pending:"+devA2+"%"); n != 1 {
-		t.Fatalf("re-registration staged %d device_pending deliveries", n)
-	}
-	e.expect(e.do("PUT", "/api/v1/device/push-token", tabA2, "", map[string]any{"token": "fcm-a2-" + run, "platform": "android"}), 204, "pending token")
-	e.expect(e.do("PUT", "/api/v1/devices/"+devA2, admin, "", map[string]any{"status": "active", "site_id": a.site}), 200, "approve A2")
+	// A tablet without a site registers its token, then hears it is placed.
+	subA2 := "tablet-" + uuid.NewString()
+	tabA2 := e.token(realm2, subA2, "securepatrol-tablet", "device")
+	devA2 := e.tabletOn(realm2, subA2, "Pos A2 "+run, "")
+	e.expect(e.do("PUT", "/api/v1/device/push-token", tabA2, "", map[string]any{"token": "fcm-a2-" + run, "platform": "android"}), 204, "token of a tablet without a site")
+	e.expect(e.do("PUT", "/api/v1/devices/"+devA2, admin, "", map[string]any{"status": "active", "site_id": a.site}), 200, "put A2 on a site")
 	if got := e.recipients("device_status:"+devA2, "fcm"); !sameSet(got, "fcm-a2-"+run) {
 		t.Fatalf("device_status to %v", got)
 	}
@@ -512,19 +506,17 @@ func TestPushNotifications(t *testing.T) {
 }
 
 // Only a registered, unrevoked tablet sets its push token. It needs no guard:
-// a pending or locked tablet must still hear its approval and an SOS.
+// a locked tablet must still hear its status and an SOS.
 func TestDevicePushTokenRoleMatrix(t *testing.T) {
 	e := newEnv(t)
 	run := uuid.NewString()[:8]
 	admin := e.web(realm2, "tok-admin-"+run, "admin")
 	site := e.newFieldSite(realm2, admin, "Push token "+run)
 	tablet := func(status string) string {
-		tok := e.token(realm2, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device")
-		id := e.expect(e.do("POST", "/api/v1/device/register", tok, "", map[string]any{"name": "Pos " + status + " " + run}), 200, "register").str("id")
-		if status != "pending" {
-			e.expect(e.do("PUT", "/api/v1/devices/"+id, admin, "", map[string]any{"status": status, "site_id": site.site}), 200, status)
-		}
-		return tok
+		sub := "tablet-" + uuid.NewString()
+		id := e.tabletOn(realm2, sub, "Pos "+status+" "+run, "")
+		e.expect(e.do("PUT", "/api/v1/devices/"+id, admin, "", map[string]any{"status": status, "site_id": site.site}), 200, status)
+		return e.token(realm2, sub, "securepatrol-tablet", "device")
 	}
 	for _, tc := range []struct {
 		name, token string
@@ -532,7 +524,6 @@ func TestDevicePushTokenRoleMatrix(t *testing.T) {
 		code        string // empty for a web role: refused by the role check, not for lacking a tablet
 	}{
 		{"active tablet", site.tablet, 204, ""},
-		{"pending tablet", tablet("pending"), 204, ""},
 		{"revoked tablet", tablet("revoked"), 403, "device_revoked"},
 		{"unregistered tablet", e.token(realm2, "tablet-"+uuid.NewString(), "securepatrol-tablet", "device"), 403, "device_unregistered"},
 		{"no token", "", 401, ""},

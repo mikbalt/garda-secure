@@ -198,7 +198,9 @@ void main() {
       await h.outbox.enqueue(OutboxOp(id: '1', kind: 'incident', method: 'POST', path: '/x', body: const {}), send: false);
       await expectLater(h.session.signOutDevice(), throwsA(isA<OutboxNotEmpty>()));
       expect(await h.db.outboxCount(), 1);
-      await expectLater(h.session.editServer(), throwsA(isA<OutboxNotEmpty>()));
+      // Pairing with another server would send them to the wrong installation.
+      await expectLater(h.session.checkPairServer('https://other.test'), throwsA(isA<OutboxNotEmpty>()));
+      await h.session.checkPairServer('https://patrol.test'); // the same server is fine
       await h.outbox.discard('1');
       await h.session.signOutDevice();
       expect(h.session.phase, Phase.login);

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/api/tls.dart';
 import '../../core/auth/auth_provider.dart';
 import '../../core/database/sync_service.dart';
 import '../../core/services/clock.dart';
@@ -115,8 +114,6 @@ class _DeviceInfoView extends StatelessWidget {
                 row(s.t('dev.server'), session.config?.serverUrl ?? '—'),
                 const Divider(),
                 row(s.t('dev.org'), session.config?.realm ?? '—'),
-                const Divider(),
-                row(s.t('dev.secureLink'), TrustStore.hasPrivateCa ? s.t('dev.privateCa') : s.t('dev.systemCa')),
                 const Divider(),
                 row(s.t('sync.title'), outbox.pending + outbox.failed == 0 ? s.t('sync.allSent') : s.t('sync.pending', {'n': outbox.pending + outbox.failed})),
                 const Divider(),

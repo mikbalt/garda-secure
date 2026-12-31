@@ -13,7 +13,7 @@ Agent tag format: `<pc-or-user>/<short-name>`, e.g. `muhamhad-pc1/claude`.
 
 ## Migration numbers
 
-Next free: **030**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
+Next free: **033**. Reserve it here with your claim; pushed ones are in `backend/migrations/`.
 
 ## Done
 
@@ -21,6 +21,13 @@ One line per merged task. Rows without a `#PR` were pushed straight to `init` an
 
 | Date | Task | Decision | PR |
 |---|---|---|---|
+| 2026-12-22 | Item 276: mutation gate CI job (tests/mutations/<TAQ-n>/*.patch must fail their target), advisory through 2027-01-05 | D-176 | #271 |
+| 2026-12-24 | TAQ-164: one `FieldActor` for tablet and guard phone requests; the parallel phone checks from #293 (`GetPhone`, `FieldSource`, phone branches in the guard middleware) are gone. No behaviour change | D-203 | #296 |
+| 2026-12-24 | TAQ-162 cleanup: a revoked tablet is no longer re-activated (409 `device_revoked`, "Re-activate" button gone); it pairs again by QR as a new device. Pairing audit rows are named `pair_issue`, `pair_redeem`, `pair_approve`, `pair_reject`, `pair_revoke` | D-202 | #295 |
+| 2026-12-23 | TAQ-163: the guard phone works offline: patrol records and SOS queue in an IndexedDB outbox and replay in order (SOS first) with client ids; the PIN is checked offline against the guard's own bcrypt hash (records flagged `guard_unverified`); a `/jaga/` service worker keeps the shell, routes and roster; install prompt; WASM QR fallback; damaged-QR photo | D-201 | #294 |
+| 2026-12-23 | TAQ-158: a guard QR ("Pasang HP satpam") pairs the guard's own phone as a PWA (`jaga.html`) after Setujui; the phone gets a session cookie, opens with the guard's PIN and may patrol and send SOS only; a new pairing replaces the guard's old phone (migration 032) | D-200 | #293 |
+| 2026-12-23 | TAQ-157: a tablet pairs by scanning a site QR from "Pasang tablet"; the issuer taps Setujui within 5 min and the tablet gets an offline token (migration 030, `POST /pair/redeem`); registration, the pending status, tablet accounts and the bundled private CA are gone (migration 031, D-195) | D-199 | #290 |
+| 2026-12-23 | TAQ-156 (folds TAQ-136): install.sh is non-interactive (flags or GARDA_*, secrets from files), checks public DNS, gets Let's Encrypt before the stack starts, creates the owner's realm-admin account once; exit 0/1/2; private CA removed (dev-certs for localhost only) | D-198 | #291 |
 | 2026-12-23 | TAQ-160 (folds TAQ-150): "Cetak stiker QR" on the site card downloads an A4 PDF of the site's active checkpoints, grouped by route, each sticker with "Berlaku sampai <date>"; the per-route QR sheet shows the expiry too | D-193 | #289 |
 | 2026-12-23 | TAQ-161: Pengaturan has four buckets (Lokasi & Perangkat, Peringatan, Perusahaan, Sistem) with pages as tabs at /settings/<bucket>/<page>; old ?tab= links redirect for one release | D-192 | #288 |
 | 2026-12-23 | TAQ-159: Keycloak login uses the GARDA theme (placeholder wordmark until TAQ-50, "Masuk ke GARDA"), Indonesian only; `en` dropped from client realms | D-191 | #286 |

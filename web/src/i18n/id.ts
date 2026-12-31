@@ -14,6 +14,7 @@ import { usersId } from './users.id'
 import { patrol2Id } from './patrol2.id'
 import { pushId } from './push.id'
 import { onboardId } from './onboard.id'
+import { jagaId } from './jaga.id'
 import type { Dict } from './en'
 
 /** Kamus Bahasa Indonesia (bahasa bawaan). */
@@ -384,12 +385,10 @@ export const id: Dict = {
   'dev.title': 'Tablet',
   'dev.hint': 'Tablet mendaftar sendiri dan menunggu sampai disetujui serta ditugaskan ke lokasi.',
   'dev.lastSeen': 'Terakhir aktif',
-  'dev.approve': 'Setujui',
   'dev.approveTitle': 'Setujui tablet — {name}',
   'dev.revoke': 'Cabut',
   'dev.reassign': 'Ganti lokasi',
   'dev.confirmRevoke': 'Cabut tablet ini? Tablet tidak dapat mengirim data sampai disetujui lagi.',
-  'dev.approved': 'Tablet disetujui.',
   'dev.revoked': 'Tablet dicabut.',
   'dev.empty': 'Belum ada tablet yang terdaftar.',
   'rule.event': 'Peristiwa',
@@ -460,4 +459,5 @@ export const id: Dict = {
   ...patrol2Id,
   ...pushId,
   ...onboardId,
+  ...jagaId,
 }

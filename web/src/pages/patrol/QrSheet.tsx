@@ -11,7 +11,7 @@ import { qrExpiry } from '../../lib/qr'
 import { formatDay, localDateOf, siteZone } from '../../lib/time'
 import type { PatrolRoute } from '../../types'
 
-function QrImage({ value, size, alt }: { value: string; size: number; alt: string }) {
+export function QrImage({ value, size, alt }: { value: string; size: number; alt: string }) {
   const [src, setSrc] = useState('')
   useEffect(() => {
     let alive = true

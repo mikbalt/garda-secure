@@ -24,6 +24,5 @@ describe('people & access strings (EN/ID)', () => {
       expect(usersEn).toHaveProperty(`acc.health.issue.${i}`)
       expect(usersEn).toHaveProperty(`acc.health.fix.${i}`)
     }
-    for (const s of ['pending', 'active', 'revoked']) expect(usersEn).toHaveProperty(`acc.dev.status.${s}`)
   })
 })

@@ -47,7 +47,7 @@ const (
 )
 
 // EventTypes lists every site event a rule can subscribe to. Push-only
-// events (attendance_review, device_pending, device_unhealthy) are not here.
+// events (attendance_review, device_unhealthy) are not here.
 var EventTypes = []string{
 	EventSOS, EventSLAMissed, EventAbsent, EventLateClockIn,
 	EventIncidentHigh, EventIncidentFiled, EventDefectOpened, EventMonthlyRecap, EventPatrolNotStarted,
@@ -120,7 +120,7 @@ type Event struct {
 	// RefID is the record behind the event (SOS, incident, device ...):
 	// push deep links and tablet messages carry it.
 	RefID string
-	// Realm is the tenant of an event without a site (device_pending);
+	// Realm is the tenant of an event without a site;
 	// otherwise the site's realm is used.
 	Realm string
 	// SourceDeviceID is the tablet that raised the event; it gets no tablet
@@ -350,8 +350,6 @@ var templates = map[string]map[string]template{
 			"Ini anchor harian catatan lokasi {site} untuk {date} ({timezone}). Simpan email ini.\n\nIsinya adalah salinan, di luar server, dari ujung rantai catatan (absensi Satpam, patroli, insiden) yang sudah ditandatangani.\n\nNomor entri: {seq}\nHash: {hash}\nDitandatangani: {signed}\nSidik jari kunci penandatangan: {key}\n{note}\nJika nomor entri sama dengan kemarin, tidak ada catatan baru yang ditandatangani.\n\nCara memeriksa kelak: minta ekspor bukti (bundle) lokasi ini yang mencakup tanggal {recorded}, simpan email ini sebagai berkas email.eml, lalu jalankan\ngarda-verify --pin <sidik jari yang Anda terima saat serah terima> --no-range-check --anchor email.eml bundle.zip\nPemeriksaan lolos hanya jika keluarannya berbunyi RESULT: VALID (range not checked) dan baris Anchor berbunyi MATCH. Pakai sidik jari dari serah terima, bukan dari email ini.\n\nMATCH menunjukkan bahwa rantai sampai entri {seq} adalah rantai yang ada saat email ini dikirim. MATCH tidak memeriksa catatan yang lebih lama: hanya catatan di dalam ekspor yang diperiksa. Untuk memeriksa yang lebih lama juga, minta ekspor yang mulai dari hari catatan itu dimasukkan dan berakhir pada tanggal di atas, lalu jalankan perintah yang sama; hasilnya harus lolos dengan cara yang sama. Satu ekspor mencakup paling banyak 93 hari: untuk periode yang lebih panjang, lihat docs/chain-verification.id.md."},
 		EventAttendanceReview: {"[Tinjau] Clock-in {guard} di {site}",
 			"Clock-in {guard} di {site} pada {time} masuk antrean tinjauan ({reason}). Periksa di Absensi > Tinjauan."},
-		EventDevicePending: {"[Tablet] {device} menunggu persetujuan",
-			"Tablet baru \"{device}\" terdaftar dan menunggu persetujuan. Setujui dan tetapkan lokasinya di Pengaturan > Tablet."},
 		EventDeviceUnhealthy: {"[Tablet] {device} bermasalah di {site}",
 			"Tablet \"{device}\" di {site}: {reason}. Periksa koneksi, jam dan aplikasi tablet."},
 		push.TabletSOSAck:       {"SOS ditanggapi", "SOS dari {guard} sudah ditanggapi oleh {actor}."},
@@ -394,8 +392,6 @@ var templates = map[string]map[string]template{
 			"This is the daily anchor of the records of {site} for {date} ({timezone}). Keep this email.\n\nIt is a copy, outside the server, of the signed end of the record chain (guard attendance, patrols, incidents).\n\nEntry number: {seq}\nHash: {hash}\nSigned at: {signed}\nSigner key fingerprint: {key}\n{note}\nIf the entry number is the same as yesterday, nothing new was signed.\n\nTo check later: ask for the evidence export (bundle) of this site that includes {recorded}, save this email as email.eml, and run\ngarda-verify --pin <the fingerprint you were given at handover> --no-range-check --anchor email.eml bundle.zip\nIt passes only if the output says RESULT: VALID (range not checked) and the Anchor line says MATCH. Use the fingerprint from the handover, not the one in this email.\n\nMATCH shows that the chain up to entry {seq} is the one that existed when this email was sent. It does not check older records: only the records in the export are checked. To check older ones too, ask for an export that starts on the day they were entered and ends on the date above, and run the same command; it must pass the same way. One export covers at most 93 days: for a longer period, see docs/chain-verification.md."},
 		EventAttendanceReview: {"[Review] Clock-in by {guard} at {site}",
 			"The clock-in of {guard} at {site} at {time} needs review ({reason}). See Attendance > Review."},
-		EventDevicePending: {"[Tablet] {device} awaits approval",
-			"A new tablet \"{device}\" registered and is waiting for approval. Approve it and assign its site in Settings > Tablets."},
 		EventDeviceUnhealthy: {"[Tablet] {device} has a problem at {site}",
 			"Tablet \"{device}\" at {site}: {reason}. Check the tablet's connection, clock and app."},
 		push.TabletSOSAck:       {"SOS acknowledged", "The SOS from {guard} was acknowledged by {actor}."},

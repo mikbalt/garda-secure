@@ -204,15 +204,6 @@ export interface Device {
   push_enabled: boolean
 }
 
-export interface DeviceAccount {
-  id: string
-  username: string
-  name: string
-  enabled: boolean
-  created_at: string
-  device?: Device
-}
-
 export interface FlagRow {
   kind: string
   record_id: string

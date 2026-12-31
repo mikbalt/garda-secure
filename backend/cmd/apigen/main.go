@@ -28,7 +28,6 @@ import (
 // webRoots are the Go types the web reads. Listed explicitly, never "a whole package".
 var webRoots = []any{
 	chainproof.RecordCheck{},
-	handler.DeviceAccount{},
 	handler.Photo{},
 	model.AttendanceOverride{},
 	model.AttendanceRecord{},

@@ -15,58 +15,22 @@ class AuthExpired implements Exception {
   String toString() => message;
 }
 
-/// Thrown by [KeycloakService.login] with a reason the UI can translate.
-class LoginFailure implements Exception {
-  const LoginFailure(this.reason, [this.detail]);
-
-  /// `bad_credentials`, `not_device`, `unreachable`, `insecure` or `server`.
-  final String reason;
-  final String? detail;
-  @override
-  String toString() => 'LoginFailure($reason${detail != null ? ': $detail' : ''})';
-}
-
-/// Device authentication against Keycloak (D-001): the tablet signs in once
-/// with its device account using the password grant and keeps an **offline
-/// token**, so it stays signed in across restarts until an admin revokes it.
+/// Device authentication against Keycloak: pairing by QR hands the tablet an
+/// **offline token** (D-195), so it stays signed in across restarts until an
+/// admin revokes it.
 class KeycloakService {
   KeycloakService(this._store, {Dio? dio})
-      : _dio = dio ?? TrustStore.dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 20)));
+      : _dio = dio ?? Dio(BaseOptions(connectTimeout: const Duration(seconds: 15), receiveTimeout: const Duration(seconds: 20)));
 
   final SecureStore _store;
   final Dio _dio;
   Future<String>? _refreshing;
 
-  Future<void> login(ServerConfig cfg, String username, String password) async {
-    if (!TrustStore.isAllowed(cfg.tokenEndpoint)) throw const LoginFailure('insecure');
-    final Response<dynamic> res;
-    try {
-      res = await _dio.post<dynamic>(
-        cfg.tokenEndpoint,
-        data: {
-          'grant_type': 'password',
-          'client_id': cfg.clientId,
-          'username': username.trim(),
-          'password': password,
-          'scope': 'openid offline_access',
-        },
-        options: Options(contentType: Headers.formUrlEncodedContentType, validateStatus: (_) => true),
-      );
-    } on DioException catch (e) {
-      throw LoginFailure('unreachable', e.message);
-    }
-    if (res.statusCode == 401 || res.statusCode == 400) {
-      throw const LoginFailure('bad_credentials');
-    }
-    if (res.statusCode != 200 || res.data is! Map) {
-      throw LoginFailure('server', 'status ${res.statusCode}');
-    }
-    final data = (res.data as Map).cast<String, dynamic>();
-    final roles = rolesOf(data['access_token'] as String? ?? '');
-    if (!roles.contains('device')) {
-      throw const LoginFailure('not_device');
-    }
-    await _save(data);
+  /// Keeps the offline token a pairing collected (D-195); the next call
+  /// refreshes an access token with it.
+  Future<void> adopt(String refreshToken) async {
+    await signOut();
+    await _store.write(SecureKeys.refreshToken, refreshToken);
   }
 
   /// Returns a valid access token, refreshing it with the offline token when
@@ -86,7 +50,7 @@ class KeycloakService {
   Future<String> _refresh(ServerConfig cfg) async {
     final refresh = await _store.read(SecureKeys.refreshToken);
     if (refresh == null) throw const AuthExpired();
-    TrustStore.checkUrl(cfg.tokenEndpoint);
+    Https.checkUrl(cfg.tokenEndpoint);
     final Response<dynamic> res;
     try {
       res = await _dio.post<dynamic>(
@@ -109,33 +73,6 @@ class KeycloakService {
   }
 
   Future<bool> get hasSession async => (await _store.read(SecureKeys.refreshToken)) != null;
-
-  /// `preferred_username` of the signed-in device account, if known.
-  Future<String?> get deviceUsername async => claimsOf(await _store.read(SecureKeys.accessToken) ?? '')['preferred_username'] as String?;
-
-  /// Checks the device account's password online (MOB-2: protected actions
-  /// on the tablet). The tokens of this check are discarded. Returns false
-  /// for wrong credentials or another account; throws [LoginFailure]
-  /// (`unreachable`) when Keycloak cannot be reached.
-  Future<bool> verifyDevicePassword(ServerConfig cfg, String username, String password) async {
-    if (!TrustStore.isAllowed(cfg.tokenEndpoint)) throw const LoginFailure('insecure');
-    final current = claimsOf(await _store.read(SecureKeys.accessToken) ?? '')['sub'];
-    final Response<dynamic> res;
-    try {
-      res = await _dio.post<dynamic>(
-        cfg.tokenEndpoint,
-        data: {'grant_type': 'password', 'client_id': cfg.clientId, 'username': username.trim(), 'password': password, 'scope': 'openid'},
-        options: Options(contentType: Headers.formUrlEncodedContentType, validateStatus: (_) => true),
-      );
-    } on DioException catch (e) {
-      throw LoginFailure('unreachable', e.message);
-    }
-    if (res.statusCode != 200 || res.data is! Map) return false;
-    final access = (res.data as Map)['access_token'] as String? ?? '';
-    if (!rolesOf(access).contains('device')) return false;
-    // Must be this tablet's own account when we know it.
-    return current == null || claimsOf(access)['sub'] == current;
-  }
 
   Future<void> signOut() async {
     await _store.write(SecureKeys.accessToken, null);

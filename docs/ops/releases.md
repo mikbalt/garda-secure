@@ -46,7 +46,8 @@ Registry access needs nothing extra: the job passes its short-lived `GITHUB_TOKE
 
 Clone to `/opt/securepatrol` with a read-only deploy key (the deploy user must be able
 to run `docker` and `git fetch`), create `infra/.env` (`make env`), set
-`IMAGE_REPO=ghcr.io/<owner>/securepatrol` in it, `make certs`, mount the off-site disk.
+`IMAGE_REPO=ghcr.io/<owner>/securepatrol` in it, get the Let's Encrypt certificate
+([Certificates](certificates.md)), mount the off-site disk.
 Do not edit tracked files on the server — the deploy refuses a dirty work tree;
 machine-specific settings belong in `.env`.
 

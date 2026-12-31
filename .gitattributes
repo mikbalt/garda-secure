@@ -32,3 +32,5 @@ infra/backup-offsite/offsite-health text eol=lf
 *.jar       binary
 *.keystore  binary
 *.jks       binary
+# Mutation patches apply to eol=lf sources (docs/mutation-gate.md).
+tests/mutations/**/*.patch text eol=lf
